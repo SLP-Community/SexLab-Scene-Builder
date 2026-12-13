@@ -24,7 +24,19 @@ impl App for SceneBuilderApp {
             }
         }
 
-        ctx.send_viewport_cmd(egui::ViewportCommand::Title(self.window_title()));
+        let title = self.window_title();
+        let title_changed = ctx.data_mut(|d| {
+            let last = d.get_temp_mut_or_default::<String>(egui::Id::unique("window_title"));
+            if *last == title {
+                false
+            } else {
+                last.clone_from(&title);
+                true
+            }
+        });
+        if title_changed {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+        }
 
         if self.stage_editor_bridge.is_none() {
             const SAVE_AS: KeyboardShortcut =
