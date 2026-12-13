@@ -96,7 +96,11 @@ else
   # Icon name must match Icon= in the .desktop file.
   cp "$assets/app-icon-256.png" "$appdir/scene_builder_app.png"
   cp "$assets/app-icon-256.png" "$appdir/.DirIcon"
-  ln -s usr/bin/scene_builder_app "$appdir/AppRun"
+  cat > "$appdir/AppRun" <<'EOF'
+#!/bin/sh
+exec "${APPDIR:-$(dirname "$(readlink -f "$0")")}/usr/bin/scene_builder_app" "$@"
+EOF
+  chmod +x "$appdir/AppRun"
 
   if command -v appimagetool >/dev/null 2>&1; then
     tool="$(command -v appimagetool)"
