@@ -2,7 +2,6 @@
 
 use super::add_stage_buttons::{compute_add_stage_buttons, draw_add_stage_buttons};
 use super::canvas_bg_mesh::draw_canvas_bg_mesh_grid;
-use super::canvas_help::{draw_canvas_help, help_badge_contains};
 use super::edge_links::{
     arrowhead_handle, compute_edge_path, dist_to_polyline, draw_edge_path,
 };
@@ -28,7 +27,7 @@ pub(crate) fn render_graph_canvas_ui(
     let mut dirty = false;
     // Node moved by dragging: undoable, but a view change, not an unsaved edit.
     let mut moved = false;
-    let mut opened_node_menu = false;
+    let mut opened_edge_menu = false;
     let (response, mut painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
     let is_dark = ui.visuals().dark_mode;
     let palette = colors::palette(is_dark);
@@ -189,43 +188,18 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // Right-click: on a node opens the stage context menu; on an edge reverses its direction.
+    // Right-click: on a link opens the link menu; anywhere else closes it.
     if response.secondary_clicked() {
+        view.edge_menu = None;
         if let Some(pos) = pointer_pos {
-            if let Some(id) = topmost_node_at(pos) {
-                view.node_menu = Some((id, pos));
-                opened_node_menu = true;
-            } else {
-                view.node_menu = None;
+            if topmost_node_at(pos).is_none() {
                 let hit = edge_paths
                     .iter()
                     .find(|(_, _, path)| dist_to_polyline(pos, path) <= constants::EDGE_HIT_DIST)
                     .map(|(a, b, _)| (a.clone(), b.clone()));
-                if let Some((from, to)) = hit {
-                    // A link that already exists the other way round can't be reversed
-                    // without duplicating it, so leave two-way links alone.
-                    let can_reverse = scene
-                        .graph
-                        .get(&from)
-                        .is_some_and(|n| n.dest.iter().any(|d| d == &to))
-                        && !scene
-                            .graph
-                            .get(&to)
-                            .is_some_and(|n| n.dest.iter().any(|d| d == &from));
-                    if can_reverse {
-                        view.push_undo(scene);
-                        if let Some(node) = scene.graph.get_mut(&from) {
-                            node.dest.retain(|d| d != &to);
-                        }
-                        ensure_graph_node(scene, &to, 0);
-                        if let Some(node) = scene.graph.get_mut(&to) {
-                            node.dest.push(from.clone());
-                        }
-                        if view.selected_edge.as_ref() == Some(&(from.clone(), to.clone())) {
-                            view.selected_edge = Some((to, from));
-                        }
-                        dirty = true;
-                    }
+                if let Some(edge) = hit {
+                    view.edge_menu = Some((edge, pos));
+                    opened_edge_menu = true;
                 }
             }
         }
@@ -266,16 +240,7 @@ pub(crate) fn render_graph_canvas_ui(
     if view.reconnect_drag.is_some() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     }
-    let hovered_help = hover_pos.is_some_and(|p| help_badge_contains(rect, p));
-    let mut help_toggled = false;
-    if hovered_help {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        if response.clicked() {
-            view.help_open = !view.help_open;
-            help_toggled = true;
-        }
-    }
-    let mut hover_button = hovered_add.is_some() || hovered_arrow.is_some() || hovered_help;
+    let mut hover_button = hovered_add.is_some() || hovered_arrow.is_some();
     // Pointer over a node's link-grab band: show it, so the drag-to-link zone is discoverable.
     let hovered_port: Option<NanoID> = if hover_button
         || view.reconnect_drag.is_some()
@@ -389,16 +354,6 @@ pub(crate) fn render_graph_canvas_ui(
             painter.circle_stroke(center, radius, Stroke::new(1.5, palette.accent));
         }
     }
-
-    draw_canvas_help(
-        ui,
-        &painter,
-        &palette,
-        rect,
-        hovered_help,
-        &mut view.help_open,
-        help_toggled,
-    );
 
     // Empty scene: nothing to hang a "+" on, so offer a single centred button.
     if scene.stages.is_empty() {
@@ -613,6 +568,18 @@ pub(crate) fn render_graph_canvas_ui(
             NodeHeaderButton::Clone => GraphAction::CloneStage(id),
             NodeHeaderButton::CloneTo => GraphAction::CloneStageTo(id),
             NodeHeaderButton::Root => GraphAction::SetRoot(id),
+            NodeHeaderButton::Unlink => {
+                view.push_undo(scene);
+                if let Some(node) = scene.graph.get_mut(&id) {
+                    node.dest.clear();
+                }
+                for node in scene.graph.values_mut() {
+                    node.dest.retain(|d| d != &id);
+                }
+                view.selected_edge = None;
+                dirty = true;
+                GraphAction::None
+            }
             NodeHeaderButton::Delete => GraphAction::DeleteStage(id),
         };
     } else if let Some(id) = double {
@@ -634,81 +601,77 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Right-click node context menu ──────────────────────────────
-    if let Some((id, pos)) = view.node_menu.clone() {
-        let mut picked: Option<GraphAction> = None;
-        let mut close = false;
-        let mut remove_links = false;
-        // Sink stages (no outgoing links, and not the start stage) extend the chain, so the
-        // entry reads "Add Stage"; anything that already branches or starts the scene keeps
-        // "Add branch".
-        let is_sink = scene
+    // ─── Right-click link menu ──────────────────────────────────────
+    if let Some(((from, to), pos)) = view.edge_menu.clone() {
+        let exists = scene
             .graph
-            .get(&id)
-            .map(|n| n.dest.is_empty())
-            .unwrap_or(true);
-        let add_label = if is_sink && scene.root != id {
-            "Add Stage"
-        } else {
-            "Add branch"
-        };
-        let popup = egui::Area::new(egui::Id::unique("stage_node_ctx"))
+            .get(&from)
+            .is_some_and(|n| n.dest.iter().any(|d| d == &to));
+        // A link that already exists the other way round can't be reversed without
+        // duplicating it, so two-way links can only be broken.
+        let can_reverse = exists
+            && !scene
+                .graph
+                .get(&to)
+                .is_some_and(|n| n.dest.iter().any(|d| d == &from));
+        let mut reverse = false;
+        let mut break_link = false;
+        let popup = egui::Area::new(egui::Id::unique("graph_link_ctx"))
             .order(egui::Order::Foreground)
             .fixed_pos(pos)
             .constrain(true)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.set_min_width(160.0);
-                    if ui.button("Edit").clicked() {
-                        picked = Some(GraphAction::OpenEditor(id.clone()));
-                    }
-                    if ui.button(add_label).clicked() {
-                        picked = Some(GraphAction::CloneStage(id.clone()));
-                    }
-                    if ui.button("Clone to…").clicked() {
-                        picked = Some(GraphAction::CloneStageTo(id.clone()));
-                    }
-                    if ui.button("Mark as root").clicked() {
-                        picked = Some(GraphAction::SetRoot(id.clone()));
-                    }
-                    if ui.button("Remove connections").clicked() {
-                        remove_links = true;
-                    }
-                    ui.separator();
+                    ui.set_min_width(140.0);
                     if ui
-                        .add(egui::Button::new(
-                            egui::RichText::new("Delete").color(colors::BTN_DANGER),
-                        ))
+                        .add_enabled(can_reverse, egui::Button::new("Reverse link"))
                         .clicked()
                     {
-                        picked = Some(GraphAction::DeleteStage(id.clone()));
+                        reverse = true;
+                    }
+                    if ui
+                        .add_enabled(
+                            exists,
+                            egui::Button::new(
+                                egui::RichText::new("Break link").color(colors::BTN_DANGER),
+                            ),
+                        )
+                        .clicked()
+                    {
+                        break_link = true;
                     }
                 });
             });
-        if remove_links {
+        if reverse {
             view.push_undo(scene);
-            if let Some(node) = scene.graph.get_mut(&id) {
-                node.dest.clear();
+            if let Some(node) = scene.graph.get_mut(&from) {
+                node.dest.retain(|d| d != &to);
             }
-            for node in scene.graph.values_mut() {
-                node.dest.retain(|d| d != &id);
+            ensure_graph_node(scene, &to, 0);
+            if let Some(node) = scene.graph.get_mut(&to) {
+                node.dest.push(from.clone());
+            }
+            if view.selected_edge.as_ref() == Some(&(from.clone(), to.clone())) {
+                view.selected_edge = Some((to.clone(), from.clone()));
             }
             dirty = true;
-            close = true;
         }
-        if picked.is_some() {
-            close = true;
+        if break_link {
+            view.push_undo(scene);
+            if let Some(node) = scene.graph.get_mut(&from) {
+                node.dest.retain(|d| d != &to);
+            }
+            if view.selected_edge.as_ref() == Some(&(from.clone(), to.clone())) {
+                view.selected_edge = None;
+            }
+            dirty = true;
         }
         // The RMB that opened the menu is "elsewhere" on this frame.
-        if popup.response.clicked_elsewhere() && !opened_node_menu {
-            close = true;
-        }
-        if let Some(act) = picked {
-            view.selected = Some(id.clone());
-            action = act;
-        }
-        if close {
-            view.node_menu = None;
+        if reverse
+            || break_link
+            || (popup.response.clicked_elsewhere() && !opened_edge_menu)
+        {
+            view.edge_menu = None;
         }
     }
 

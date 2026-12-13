@@ -13,6 +13,7 @@ pub(crate) enum NodeHeaderButton {
     Clone,
     CloneTo,
     Root,
+    Unlink,
     Delete,
 }
 
@@ -42,7 +43,7 @@ pub(crate) fn draw_node_header_buttons(
         + (6.0 * z).max(4.0);
     root_w = root_w.max(btn_size);
 
-    let strip_w = btn_size * 4.0 + root_w + gap * 4.0;
+    let strip_w = btn_size * 5.0 + root_w + gap * 5.0;
     let max_strip = (node_rect.width() * 0.62).max(btn_size);
     if strip_w > max_strip {
         let s = max_strip / strip_w;
@@ -52,7 +53,7 @@ pub(crate) fn draw_node_header_buttons(
         root_font = FontId::proportional(root_font_sz);
     }
 
-    let entries: [(NodeHeaderButton, &str, Color32); 5] = [
+    let entries: [(NodeHeaderButton, &str, Color32); 6] = [
         (NodeHeaderButton::Edit, "Edit", colors::GRAPH_NODE_TEXT),
         (NodeHeaderButton::Clone, "Add branch", colors::GRAPH_NODE_TEXT),
         (
@@ -63,6 +64,11 @@ pub(crate) fn draw_node_header_buttons(
         (
             NodeHeaderButton::Root,
             constants::INFO_MARK_AS_ROOT,
+            colors::GRAPH_NODE_TEXT,
+        ),
+        (
+            NodeHeaderButton::Unlink,
+            "Remove connections",
             colors::GRAPH_NODE_TEXT,
         ),
         (NodeHeaderButton::Delete, "Delete", colors::BTN_DANGER),
@@ -188,6 +194,24 @@ fn draw_node_header_icon(
                 color,
                 Stroke::NONE,
             ));
+        }
+        NodeHeaderButton::Unlink => {
+            // Two chain halves pulled apart, with a slash
+            let h = s * 0.32;
+            let left = Rect::from_min_max(
+                Pos2::new(c.x - s * 0.95, c.y - h),
+                Pos2::new(c.x - s * 0.15, c.y + h),
+            );
+            let right = Rect::from_min_max(
+                Pos2::new(c.x + s * 0.15, c.y - h),
+                Pos2::new(c.x + s * 0.95, c.y + h),
+            );
+            painter.rect_stroke(left, h, stroke, egui::StrokeKind::Middle);
+            painter.rect_stroke(right, h, stroke, egui::StrokeKind::Middle);
+            painter.line_segment(
+                [Pos2::new(c.x - s * 0.3, c.y + s * 0.7), Pos2::new(c.x + s * 0.3, c.y - s * 0.7)],
+                stroke,
+            );
         }
         NodeHeaderButton::Delete => {
             // X mark

@@ -23,15 +23,14 @@ pub struct GraphView {
     pub(crate) connect_drag: Option<NanoID>, // Port-drag connect in progress (source node ID).
     pub(crate) selected_edge: Option<(NanoID, NanoID)>, // Selected link (source, destination), if any.
     pub(crate) reconnect_drag: Option<(NanoID, NanoID)>, // Arrowhead drag in progress (source, destination being moved).
-    pub(crate) help_open: bool, // Whether the "?" help popup is showing.
     pub(crate) unedited: HashSet<NanoID>, // Cloned / inserted stages the user hasn't edited yet (this session).
     pub(crate) dragging_node: Option<NanoID>, // Currently dragging node ID, if any.
     pub(crate) pending_node: Option<NanoID>, // Node under pointer awaiting drag threshold before move begins.
     pub(crate) drag_accum: Vec2, // Accumulated drag delta since press (for threshold detection).
     pub(crate) panning_bg: bool, // Whether user is currently panning the background (not a node).
     pub(crate) drag_snapshot: Option<GraphSnapshot>, // Snapshot taken at drag start (for undo if position changes).
-    /// Right-click menu on a stage node (id + screen pos).
-    pub(crate) node_menu: Option<(NanoID, Pos2)>,
+    /// Right-click menu on a link ((source, destination) + screen pos).
+    pub(crate) edge_menu: Option<((NanoID, NanoID), Pos2)>,
 }
 
 impl Default for GraphView {
@@ -48,14 +47,13 @@ impl Default for GraphView {
             connect_drag: None,
             selected_edge: None,
             reconnect_drag: None,
-            help_open: false,
             unedited: HashSet::new(),
             dragging_node: None,
             pending_node: None,
             drag_accum: Vec2::ZERO,
             panning_bg: false,
             drag_snapshot: None,
-            node_menu: None,
+            edge_menu: None,
         }
     }
 }
