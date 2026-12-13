@@ -256,4 +256,9 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
             *tag = orig.clone();
         }
     }
+
+    if let Some(pos) = scene.tags.iter().position(|t| t == "postagged") {
+        let tag = scene.tags.remove(pos);
+        scene.tags.push(tag);
+    }
 }
