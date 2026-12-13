@@ -44,6 +44,7 @@ pub const SCALE_RANGE_MAX: f32 = 2.0; // Right end of the slider rail only; type
 // ─── Limits, Thresholds & Undo ────────────────────────────────────
 pub const GRAPH_UNDO_DEPTH: usize = 64; // Maximum number of undo snapshots kept for the graph canvas.
 pub const LOCAL_UNDO_DEPTH: usize = 50; // Local (stage editor) undo stack depth limit.
+pub const PACK_UNDO_DEPTH: usize = 64; // Maximum number of undo steps kept for project, scene and stage-update changes.
 pub const UNDO_COALESCE_IDLE_S: f64 = 0.6; // Idle time (seconds) after which a new undo snapshot is recorded (coalesces rapid edits into one step).
 
 pub const NAV_TEXT_CHAR_LIMIT: usize = 100; // Character limit for the navigation text field.

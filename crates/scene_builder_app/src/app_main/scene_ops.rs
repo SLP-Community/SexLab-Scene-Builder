@@ -48,11 +48,17 @@ impl SceneBuilderApp {
                 stage.positions.remove(idx);
             }
         }
-        // Undo snapshots cover stages but not `scene.positions`; replaying one would desync them.
+        self.clear_position_history(scene_id);
+        self.mark_dirty();
+    }
+
+    /// Adding or removing a position touches `scene.positions` and every stage's positions,
+    /// which neither history can replay safely, so both start over.
+    pub(crate) fn clear_position_history(&mut self, scene_id: &NanoID) {
         let view = Self::graph_view(&mut self.graph_views, scene_id);
         view.undo_stack.clear();
         view.redo_stack.clear();
-        self.mark_dirty();
+        self.history.clear(&self.package);
     }
 
     pub(crate) fn select_scene(&mut self, id: NanoID) {
@@ -437,6 +443,7 @@ impl SceneBuilderApp {
             .map(|(_, n)| n.clone())
             .unwrap_or_else(|| pack.pack_name.clone());
         self.package = pack;
+        self.reset_edit_history();
         self.slal_candidate_idx = idx;
         self.close_stage_editor();
         self.select_scene(to_scene.clone());

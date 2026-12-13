@@ -8,7 +8,10 @@ use scene_builder_core::package::project::scene::stage::Stage;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StageEditorAction {
     None,
-    Save,
+    /// Commit the draft into the project; the editor stays open.
+    Update,
+    /// Commit the draft, then close the editor (from the pending-changes prompt).
+    UpdateAndClose,
     Cancel,
     PickHkx {
         tab: usize,
@@ -37,6 +40,8 @@ pub struct StageEditorState {
     pub position_tag_states: Vec<TagCardState>, // Per-position tag card UI state.
     pub is_branching: bool,
     pub stage_list: Vec<(NanoID, String)>, // Every stage of the scene (id, name), for the stage switcher.
+    pub confirm_close: bool,
+    baseline: Stage, // Draft as opened or last updated; pending changes means differing from this.
     initial_name: String, // Name when the editor opened (fallback when nav text is cleared).
     undo_stack: Vec<Stage>, // Local undo/redo for this stage editor session
     redo_stack: Vec<Stage>,
@@ -95,7 +100,8 @@ impl StageEditorState {
         } else {
             "Stage".to_string()
         };
-        Self {
+        let baseline = draft.clone();
+        let mut state = Self {
             scene_id,
             draft,
             positions_info: infos,
@@ -112,6 +118,31 @@ impl StageEditorState {
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
             last_change_time: 0.0,
+            confirm_close: false,
+            baseline,
+        };
+        state.sync_auto_name();
+        state.baseline = state.draft.clone();
+        state
+    }
+
+    pub(crate) fn is_dirty(&self) -> bool {
+        self.draft != self.baseline
+    }
+
+    /// The draft was committed into the project as `committed` (which may differ from the
+    /// draft where the project normalises it): it becomes the new baseline and this editor's
+    /// undo history starts over.
+    pub(crate) fn mark_updated(&mut self, committed: Stage, scene_tags: Vec<String>) {
+        self.draft = committed.clone();
+        self.baseline = committed;
+        self.scene_tags = scene_tags;
+        self.undo_stack.clear();
+        self.redo_stack.clear();
+        self.last_change_time = 0.0;
+        self.error = None;
+        if let Some(entry) = self.stage_list.iter_mut().find(|(id, _)| *id == self.draft.id) {
+            entry.1 = self.draft.name.clone();
         }
     }
 
@@ -162,7 +193,7 @@ impl StageEditorState {
     /// Reset the draft to blank defaults: stage-level data (nav text, fixed length, tags, SLAL
     /// sound) and every position (events, offsets, anim object, stripping, tags, SLAL fields)
     /// are cleared. The number of positions and the scene-level actor info are kept. Nothing is
-    /// committed until Save, and the change is undoable.
+    /// committed until Update, and the change is undoable.
     pub(crate) fn clean_stage(&mut self) {
         // Make sure the form's change tracking records this as its own undo step instead of
         // coalescing it into whatever was being typed just before.

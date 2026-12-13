@@ -1,7 +1,7 @@
 //! Graph canvas structs, actions, and enums.
 
 use egui::{Pos2, Rect, Vec2};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::definitions::Node;
 use scene_builder_core::package::project::scene::stage::Stage;
@@ -15,7 +15,7 @@ pub struct GraphView {
     pub pan: Vec2,                                   // Pan offset in world units.
     pub zoom: f32,                                   // Current zoom factor (1.0 = 100%).
     pub selected: Option<NanoID>,                    // Currently selected stage ID, if any.
-    pub locked: bool,    // When true, panning and node dragging are disabled.
+    pub locked: bool,    // When true, panning, node dragging and arrange are disabled.
     pub needs_fit: bool, // If true, fit the view on next frame (e.g., after scene switch).
     pub(crate) last_canvas_rect: Rect, // Last graph canvas rect — used by the header toolbar Fit action.
     pub(crate) undo_stack: Vec<GraphSnapshot>, // Undo stack of graph snapshots.
@@ -102,32 +102,19 @@ pub(crate) fn backup_graph_snapshot(scene: &Scene) -> GraphSnapshot {
     }
 }
 
-/// True if `scene` differs from `before` in anything but node positions (stages, links, root).
-/// Moving nodes around is a view concern and must not count as an unsaved change.
-pub(crate) fn graph_topology_differs(before: &GraphSnapshot, scene: &Scene) -> bool {
-    if before.root != scene.root
-        || before.stages.len() != scene.stages.len()
-        || before
-            .stages
-            .iter()
-            .zip(&scene.stages)
-            .any(|(a, b)| a.id != b.id)
-    {
-        return true;
-    }
-    let dests_before: std::collections::HashMap<&NanoID, &Vec<NanoID>> =
-        before.nodes.iter().map(|(id, n)| (id, &n.dest)).collect();
-    if dests_before.len() != scene.graph.len() {
-        return true;
-    }
-    scene
-        .graph
-        .iter()
-        .any(|(id, n)| dests_before.get(id).map_or(true, |d| **d != n.dest))
-}
-
+/// Stages that still exist keep their live content: stage content belongs to the project undo
+/// (stage Update), so only which stages exist, their order, links, root and node positions
+/// come back from the snapshot.
 pub(crate) fn restore_graph_snapshot(scene: &mut Scene, snapshot: &GraphSnapshot) {
-    scene.stages = snapshot.stages.clone();
+    let mut live: HashMap<NanoID, Stage> = std::mem::take(&mut scene.stages)
+        .into_iter()
+        .map(|s| (s.id.clone(), s))
+        .collect();
+    scene.stages = snapshot
+        .stages
+        .iter()
+        .map(|s| live.remove(&s.id).unwrap_or_else(|| s.clone()))
+        .collect();
     scene.graph.clear();
     for (id, node) in &snapshot.nodes {
         scene.graph.insert(id.clone(), node.clone());

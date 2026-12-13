@@ -7,6 +7,7 @@ use super::edge_links::{
     arrowhead_handle, compute_edge_path, dist_to_polyline, draw_edge_path,
 };
 use super::graph_structs::{backup_graph_snapshot, GraphAction, GraphView};
+use super::graph_toolbar::render_graph_toolbar_ui;
 use super::node_header_buttons::NodeHeaderButton;
 use super::nodes_draw::{draw_graph_node, on_node_border};
 use super::nodes_layout::{ensure_graph_node, get_nodes_layout_hashmap};
@@ -444,9 +445,11 @@ pub(crate) fn render_graph_canvas_ui(
                 view.pending_node = None;
                 view.panning_bg = false;
             } else if let Some(id) = topmost_node_at(p) {
-                view.pending_node = Some(id.clone());
-                view.drag_accum = Vec2::ZERO;
-                view.drag_snapshot = Some(backup_graph_snapshot(scene));
+                if !view.locked {
+                    view.pending_node = Some(id.clone());
+                    view.drag_accum = Vec2::ZERO;
+                    view.drag_snapshot = Some(backup_graph_snapshot(scene));
+                }
                 view.selected = Some(id);
                 view.selected_edge = None;
                 view.panning_bg = false;
@@ -723,6 +726,11 @@ pub(crate) fn render_graph_canvas_ui(
             | GraphAction::Arrange => {}
             _ => action = GraphAction::Dirty,
         }
+    }
+
+    let dock_action = render_graph_toolbar_ui(view, ui, scene, rect);
+    if matches!(action, GraphAction::None) {
+        action = dock_action;
     }
 
     action

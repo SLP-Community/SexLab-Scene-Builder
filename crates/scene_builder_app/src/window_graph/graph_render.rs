@@ -4,7 +4,6 @@ use super::canvas_render;
 use super::graph_structs::{backup_graph_snapshot, restore_graph_snapshot, GraphAction, GraphView};
 use super::nodes_layout::{get_nodes_bound_rect, get_nodes_layout_hashmap};
 use crate::app_prefs::constants;
-use crate::window_graph::graph_toolbar;
 use egui::{Pos2, Rect, Vec2};
 use scene_builder_core::package::project::scene::Scene;
 
@@ -103,11 +102,8 @@ impl GraphView {
         Pos2::new(v.x, v.y)
     }
 
-    /// Run the graph canvas and toolbar UI and return the resulting actions.
+    /// Run the graph canvas UI (dock included) and return the resulting action.
     pub fn render_canvas_ui(&mut self, ui: &mut egui::Ui, scene: &mut Scene) -> GraphAction {
         canvas_render::render_graph_canvas_ui(self, ui, scene)
-    }
-    pub fn render_toolbar_ui(&mut self, ui: &mut egui::Ui, scene: &mut Scene) -> GraphAction {
-        graph_toolbar::render_graph_toolbar_ui(self, ui, scene)
     }
 }

@@ -1,5 +1,6 @@
-//! Handles drawing the custom-drawn toolbar icons (CenterNodes, FitNodes, ArrangeNodes) for the graph canvas.
+//! Handles drawing the custom-drawn toolbar icons (CenterNodes, FitNodes, ArrangeNodes, Pin) for the graph canvas.
 
+use crate::ui_base::colors;
 use crate::ui_base::sizing;
 use egui::{Color32, Pos2, Rect, Stroke};
 
@@ -9,6 +10,7 @@ pub(crate) enum GraphToolbarIcon {
     CenterNodes,
     FitNodes,
     ArrangeNodes,
+    Pin { locked: bool },
 }
 
 /// Draw a toolbar-style icon button with hover feedback.
@@ -27,7 +29,12 @@ pub(crate) fn toolbar_icon_button(
         visuals.bg_stroke,
         egui::StrokeKind::Inside,
     );
-    let color = visuals.fg_stroke.color;
+    let dark = ui.visuals().dark_mode;
+    let color = match icon {
+        GraphToolbarIcon::Pin { locked: true } => colors::accent(dark),
+        GraphToolbarIcon::Pin { locked: false } => colors::text_muted(dark),
+        _ => visuals.fg_stroke.color,
+    };
     draw_toolbar_icon(ui.painter(), icon, rect.shrink(3.0), color);
     resp.on_hover_text(tip)
 }
@@ -85,6 +92,20 @@ fn draw_toolbar_icon(painter: &egui::Painter, icon: GraphToolbarIcon, rect: Rect
                 let node = Rect::from_center_size(Pos2::new(c.x, y), egui::vec2(w, h));
                 painter.rect_stroke(node, 1.0, stroke, egui::StrokeKind::Middle);
             }
+        }
+        GraphToolbarIcon::Pin { locked } => {
+            // Push pin: filled head when locked, outline when unlocked
+            let head = Pos2::new(c.x, c.y - s * 0.4);
+            if locked {
+                painter.circle_filled(head, s * 0.42, color);
+            } else {
+                painter.circle_stroke(head, s * 0.42, stroke);
+            }
+            painter.line_segment(
+                [Pos2::new(c.x - s * 0.45, c.y + s * 0.1), Pos2::new(c.x + s * 0.45, c.y + s * 0.1)],
+                stroke,
+            );
+            painter.line_segment([Pos2::new(c.x, c.y + s * 0.1), Pos2::new(c.x, c.y + s)], stroke);
         }
     }
 }

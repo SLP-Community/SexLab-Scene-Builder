@@ -4,7 +4,7 @@ use crate::encode_binary::EncodeBinary;
 use serde::{Deserialize, Serialize};
 use std::mem::size_of;
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct PositionInfo {
     pub sex: Sex,
     pub race: String,

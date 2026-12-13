@@ -90,6 +90,31 @@ impl SceneBuilderApp {
                 });
         }
 
+        if self.confirm_discard {
+            egui::Window::new("Discard changes")
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(
+                        "Discard all unsaved changes? The project goes back to how it was when \
+                         last saved or opened. This cannot be undone.",
+                    );
+                    ui.horizontal(|ui| {
+                        if ui
+                            .button(RichText::new("Discard").color(colors::BTN_DANGER))
+                            .clicked()
+                        {
+                            self.confirm_discard = false;
+                            self.discard_changes();
+                        }
+                        if ui.button("Cancel").clicked() {
+                            self.confirm_discard = false;
+                        }
+                    });
+                });
+        }
+
         if let Some(confirm) = self.export_confirm.take() {
             let fnis_mod = self.package.fnis_mod_name();
             let mut keep = Some(confirm);
@@ -450,7 +475,7 @@ impl SceneBuilderApp {
                 });
 
             if save_now {
-                self.save_project(false);
+                self.save_project(ctx, false);
             }
             if let Some(choice) = pick_pack {
                 self.clone_to_search.clear();

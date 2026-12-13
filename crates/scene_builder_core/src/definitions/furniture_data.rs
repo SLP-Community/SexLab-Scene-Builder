@@ -2,7 +2,7 @@ use super::Offset;
 use crate::encode_binary::EncodeBinary;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct FurnitureData {
     pub furni_types: Vec<String>,
     pub allow_bed: bool,

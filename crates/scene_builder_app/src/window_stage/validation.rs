@@ -1,6 +1,6 @@
 use super::editor_states::{StageEditorAction, StageEditorState};
 
-pub(crate) fn try_validate_and_save(state: &mut StageEditorState) -> StageEditorAction {
+pub(crate) fn try_validate(state: &mut StageEditorState) -> StageEditorAction {
     if state.is_branching && state.draft.extra.nav_text.trim().is_empty() {
         state.error = Some(
             "This stage branches into more than one path, so it needs navigation \
@@ -32,7 +32,7 @@ pub(crate) fn try_validate_and_save(state: &mut StageEditorState) -> StageEditor
         pos.anim_obj = normalize_anim_obj(&pos.anim_obj);
     }
     state.error = None;
-    StageEditorAction::Save
+    StageEditorAction::Update
 }
 
 pub(crate) fn normalize_anim_obj(raw: &str) -> String {

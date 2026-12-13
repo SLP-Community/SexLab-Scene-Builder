@@ -14,7 +14,7 @@ use crate::encode_binary::EncodeBinary;
 use position_info::PositionInfo;
 use stage::Stage;
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Scene {
     pub id: NanoID,
     pub name: String,

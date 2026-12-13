@@ -51,6 +51,7 @@ impl SceneBuilderApp {
             self.slal_candidate_dropdown(ui, full);
         }
 
+        let mut changed = false;
         for (value, hint) in [
             (&mut self.package.pack_name, "Package Name"),
             (&mut self.package.anim_dir_name, "AnimDir Name"),
@@ -65,8 +66,11 @@ impl SceneBuilderApp {
                 )
                 .changed()
             {
-                self.dirty = true;
+                changed = true;
             }
+        }
+        if changed {
+            self.mark_dirty();
         }
 
         ui.separator();

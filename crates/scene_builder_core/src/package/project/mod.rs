@@ -13,7 +13,7 @@ use crate::definitions::NanoID;
 use scene::stage::Stage;
 use scene::Scene;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Package {
     #[serde(default)]
     pub version: u8,

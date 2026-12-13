@@ -1,3 +1,4 @@
+use super::pack_history::PackHistory;
 use crate::app_prefs::{constants, user_config::Prefs};
 use crate::ui_base::sizing;
 use crate::ui_element::{
@@ -66,6 +67,8 @@ pub(crate) enum ExportConfirm {
 pub struct SceneBuilderApp {
     pub(crate) package: Package,
     pub(crate) dirty: bool,
+    saved: Package, // Package as last saved/loaded; dirty means the content differs from it.
+    pub(crate) history: PackHistory, // Top-bar undo/redo; the canvas has its own in each `GraphView`.
     pub(crate) selected_scene: Option<NanoID>,
     pub(crate) selected_stage: Option<NanoID>,
     pub(crate) prefs: Prefs,
@@ -114,6 +117,7 @@ pub struct SceneBuilderApp {
         std::sync::mpsc::Receiver<Result<scene_builder_core::package::project::Package, String>>,
     )>,
     pub(crate) confirm_clear_canvas: bool,
+    pub(crate) confirm_discard: bool,
     pub(crate) confirm_delete_scene: Option<NanoID>,
     pub(crate) confirm_delete_position: Option<(NanoID, usize)>,
     pub(crate) export_confirm: Option<ExportConfirm>,
@@ -141,8 +145,11 @@ impl SceneBuilderApp {
     pub fn new(prefs: Prefs) -> Self {
         let (job_tx, job_rx) = mpsc::channel();
         let (dialog_tx, dialog_rx) = mpsc::channel();
+        let package = Package::new();
         Self {
-            package: Package::new(),
+            saved: package.clone(),
+            history: PackHistory::new(&package),
+            package,
             dirty: false,
             selected_scene: None,
             selected_stage: None,
@@ -180,6 +187,7 @@ impl SceneBuilderApp {
             clone_to_loaded: None,
             clone_to_loading: None,
             confirm_clear_canvas: false,
+            confirm_discard: false,
             confirm_delete_scene: None,
             confirm_delete_position: None,
             export_confirm: None,
@@ -239,7 +247,51 @@ impl SceneBuilderApp {
     }
 
     pub(crate) fn mark_dirty(&mut self) {
-        self.dirty = true;
+        self.history.record(&self.package);
+        self.dirty = self.package != self.saved;
+        self.status_bar_dismissed = false;
+    }
+
+    pub(crate) fn mark_clean(&mut self) {
+        self.saved = self.package.clone();
+        self.dirty = false;
+    }
+
+    pub(crate) fn can_save(&self) -> bool {
+        self.dirty || self.package.pack_path.as_os_str().is_empty()
+    }
+
+    /// Forget the top-bar history and every scene's canvas undo/redo (the package was replaced
+    /// or changed in a way neither history can follow).
+    pub(crate) fn reset_edit_history(&mut self) {
+        self.history.clear(&self.package);
+        for view in self.graph_views.values_mut() {
+            view.undo_stack.clear();
+            view.redo_stack.clear();
+        }
+    }
+
+    /// Throw away every unsaved change: the project goes back to how it was when last saved,
+    /// opened or created.
+    pub(crate) fn discard_changes(&mut self) {
+        self.close_stage_editor();
+        self.package = self.saved.clone();
+        self.reset_edit_history();
+        self.dirty = false;
+        if self
+            .selected_scene
+            .as_ref()
+            .is_some_and(|id| self.package.get_scene(id).is_none())
+        {
+            match self.package.scenes.keys().next().cloned() {
+                Some(id) => self.select_scene(id),
+                None => {
+                    self.selected_scene = None;
+                    self.selected_stage = None;
+                }
+            }
+        }
+        self.status = "Changes discarded".into();
         self.status_bar_dismissed = false;
     }
 
@@ -257,7 +309,8 @@ impl SceneBuilderApp {
             PendingAction::New => {
                 self.close_stage_editor();
                 self.package = Package::new();
-                self.dirty = false;
+                self.mark_clean();
+                self.reset_edit_history();
                 self.selected_scene = None;
                 self.selected_stage = None;
                 self.status = "New project".into();

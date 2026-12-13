@@ -67,11 +67,10 @@ mod bottom_panel {
     pub const MAX_SLACK: f32 = 40.0;
 }
 
-/// Center panel's top toolbar row (name | graph controls | actions).
+/// Center panel's top bar row (name | project actions).
 mod top_bar {
     pub const LEFT_MIN_W: f32 = 120.0; // narrowest scene-name field worth showing on one row
-    pub const RIGHT_STRIP_W: f32 = 210.0; // "Save Changes" + "Add Stage" + separator
-    pub const MID_STRIP_W: f32 = 340.0; // graph toolbar buttons
+    pub const RIGHT_STRIP_W: f32 = 290.0; // Undo + Redo + separator + Discard + Save
 }
 
 /// The stage editor window.
@@ -207,10 +206,14 @@ pub const EDGE_ARROW_LEN: f32 = 13.0; // Arrowhead length along the edge directi
 pub const EDGE_ARROW_HALF_H: f32 = 5.5; // Arrowhead half-height across the edge direction (world units).
 pub const LINK_CORNER_RADIUS: f32 = 14.0; // Rounded polyline corner radius (world units).
 
-pub const TOOLBAR_BTN_W: f32 = 22.0; // Toolbar button size (center panel / graph view).
+pub const TOOLBAR_BTN_W: f32 = 22.0; // Canvas dock button size.
 pub const TOOLBAR_BTN_H: f32 = 18.0;
-pub const TOOLBAR_ITEM_SPACING: f32 = 4.0; // Toolbar item spacing.
-pub const TOOLBAR_BTN_RADIUS: f32 = 2.0; // Toolbar button corner radius.
+pub const TOOLBAR_ITEM_SPACING: f32 = 4.0; // Canvas dock item spacing.
+pub const TOOLBAR_BTN_RADIUS: f32 = 2.0; // Canvas dock button corner radius.
+pub const DOCK_MARGIN_BOTTOM: f32 = 14.0; // Gap between the canvas dock and the canvas bottom edge.
+pub const DOCK_INNER_MARGIN_X: i8 = 8; // Canvas dock inner margin (x, y).
+pub const DOCK_INNER_MARGIN_Y: i8 = 5;
+pub const DOCK_RADIUS: u8 = 10; // Canvas dock corner radius.
 pub const NODE_NAME_TEXT_MARGIN: f32 = 24.0; // Horizontal margin subtracted from node width for the name label.
 
 // ─── Panels & Layout Spacing ────────────────────────────────────────
@@ -363,50 +366,35 @@ pub fn left_collapse_below() -> f32 {
 /// Where the center panel's top-bar strips go, and how much height they take.
 pub struct TopBarRects {
     pub left: egui::Rect,  // scene name
-    pub mid: egui::Rect,   // graph toolbar
-    pub right: egui::Rect, // Add Stage / Save Changes
+    pub right: egui::Rect, // Undo / Redo / Discard / Save
     pub height: f32,       // total height to reserve
-    pub two_rows: bool,    // toolbar wrapped onto its own row
 }
 
-/// One row (name | graph toolbar | actions) when it fits; otherwise two rows, with the name and
-/// actions on top and the graph toolbar underneath, so nothing collapses to zero width or
-/// gets clipped on a narrow canvas.
+/// One row (name | actions) when it fits; otherwise two rows, with the name on top and the
+/// actions underneath, so nothing collapses to zero width or gets clipped on a narrow canvas.
 pub fn top_bar_rects(full: egui::Rect, row_h: f32, row_gap: f32) -> TopBarRects {
     let avail = full.width().max(0.0);
     let size = |w: f32| Vec2::new(w, row_h);
-    let one_row_min = top_bar::LEFT_MIN_W + top_bar::MID_STRIP_W + top_bar::RIGHT_STRIP_W;
+    let right_w = top_bar::RIGHT_STRIP_W.min(avail);
 
-    if avail >= one_row_min {
-        let right_w = top_bar::RIGHT_STRIP_W;
-        let mid_w = top_bar::MID_STRIP_W;
-        let left_w = avail - right_w - mid_w;
-        let left = egui::Rect::from_min_size(full.min, size(left_w));
-        let mid = egui::Rect::from_min_size(egui::pos2(left.max.x, full.min.y), size(mid_w));
-        let right = egui::Rect::from_min_size(egui::pos2(mid.max.x, full.min.y), size(right_w));
+    if avail >= top_bar::LEFT_MIN_W + top_bar::RIGHT_STRIP_W {
+        let left = egui::Rect::from_min_size(full.min, size(avail - right_w));
+        let right = egui::Rect::from_min_size(egui::pos2(left.max.x, full.min.y), size(right_w));
         TopBarRects {
             left,
-            mid,
             right,
             height: row_h,
-            two_rows: false,
         }
     } else {
-        let right_w = top_bar::RIGHT_STRIP_W.min(avail);
-        let left_w = (avail - right_w).max(0.0);
-        let left = egui::Rect::from_min_size(full.min, size(left_w));
-        let right = egui::Rect::from_min_size(egui::pos2(left.max.x, full.min.y), size(right_w));
-        let mid_w = top_bar::MID_STRIP_W.min(avail);
-        let mid = egui::Rect::from_min_size(
-            egui::pos2(full.min.x, full.min.y + row_h + row_gap),
-            size(mid_w),
+        let left = egui::Rect::from_min_size(full.min, size(avail));
+        let right = egui::Rect::from_min_size(
+            egui::pos2(full.max.x - right_w, full.min.y + row_h + row_gap),
+            size(right_w),
         );
         TopBarRects {
             left,
-            mid,
             right,
             height: row_h * 2.0 + row_gap,
-            two_rows: true,
         }
     }
 }

@@ -20,17 +20,20 @@ impl SceneBuilderApp {
                     ui.close();
                 }
                 if ui
-                    .add(Button::new("Save").shortcut_text("Ctrl+S"))
+                    .add_enabled(
+                        self.can_save(),
+                        Button::new("Save").shortcut_text("Ctrl+S"),
+                    )
                     .clicked()
                 {
-                    self.save_project(false);
+                    self.save_project(ctx, false);
                     ui.close();
                 }
                 if ui
                     .add(Button::new("Save As…").shortcut_text("Ctrl+Shift+S"))
                     .clicked()
                 {
-                    self.save_project(true);
+                    self.save_project(ctx, true);
                     ui.close();
                 }
                 ui.separator();

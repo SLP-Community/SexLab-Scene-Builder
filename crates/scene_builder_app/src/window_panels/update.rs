@@ -46,9 +46,9 @@ impl App for SceneBuilderApp {
             const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
             const EXPORT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::B);
             if ctx.input_mut(|i| i.consume_shortcut(&SAVE_AS)) {
-                self.save_project(true);
-            } else if ctx.input_mut(|i| i.consume_shortcut(&SAVE)) {
-                self.save_project(false);
+                self.save_project(ctx, true);
+            } else if ctx.input_mut(|i| i.consume_shortcut(&SAVE)) && self.can_save() {
+                self.save_project(ctx, false);
             }
             if ctx.input_mut(|i| i.consume_shortcut(&NEW)) {
                 self.request_if_clean(PendingAction::New);

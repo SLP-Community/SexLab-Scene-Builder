@@ -1,7 +1,7 @@
 use crate::encode_binary::EncodeBinary;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Sex {
     pub male: bool,
     pub female: bool,

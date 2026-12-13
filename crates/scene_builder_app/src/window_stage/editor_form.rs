@@ -30,7 +30,7 @@ pub(crate) fn editor_form(
         return StageEditorAction::Cancel;
     }
 
-    // Ctrl/Cmd+Enter always saves; plain Enter saves unless a multiline has focus.
+    // Ctrl/Cmd+Enter always updates; plain Enter updates unless a multiline has focus.
     let ctrl_enter =
         ui.input(|i| i.key_pressed(Key::Enter) && (i.modifiers.command || i.modifiers.ctrl));
     let plain_enter = ui.input(|i| {
@@ -132,9 +132,10 @@ pub(crate) fn editor_form(
     // Enter inside an HKX field only confirms that field's name.
     let enter_in_hkx_field = hkx_field::enter_pressed_in_field(ui.ctx());
     if matches!(action, StageEditorAction::None)
+        && state.is_dirty()
         && (ctrl_enter || (plain_enter && !enter_in_hkx_field))
     {
-        action = validation::try_validate_and_save(state);
+        action = validation::try_validate(state);
     }
 
     // Nav text / imported HKX drive the stage name (before the undo snapshot below).
@@ -145,9 +146,7 @@ pub(crate) fn editor_form(
     // pushing a new "before" snapshot once enough idle time has passed since the
     // last recorded change.
     if matches!(action, StageEditorAction::None) {
-        let changed =
-            serde_json::to_string(&state.draft).ok() != serde_json::to_string(&prev_draft).ok();
-        if changed {
+        if state.draft != prev_draft {
             let now = ui.input(|i| i.time);
             state.record_change_if_idle(prev_draft, now);
         }

@@ -9,12 +9,19 @@ use std::path::PathBuf;
 use std::thread;
 
 impl SceneBuilderApp {
-    pub(crate) fn save_project(&mut self, save_as: bool) {
+    /// The one project-wide save: validates the selected scene, then writes the project
+    /// (a never-saved project, or Save As, asks for a file first).
+    pub(crate) fn save_project(&mut self, ctx: &Context, save_as: bool) {
+        if let Some(scene_id) = self.selected_scene.clone() {
+            if !self.store_scene(ctx, &scene_id) {
+                return;
+            }
+        }
         if !save_as && !self.package.pack_path.as_os_str().is_empty() {
             let path = self.package.pack_path.clone();
             match self.package.write(path) {
                 Ok(()) => {
-                    self.dirty = false;
+                    self.mark_clean();
                     self.status = "Saved".into();
                     self.status_bar_dismissed = false;
                 }
@@ -292,7 +299,12 @@ impl SceneBuilderApp {
                 } => {
                     let t0 = std::time::Instant::now();
                     self.package = package;
-                    self.dirty = dirty;
+                    if dirty {
+                        self.mark_dirty();
+                    } else {
+                        self.mark_clean();
+                    }
+                    self.reset_edit_history();
                     self.slal_candidates = slal_candidates;
                     self.slal_candidate_idx = slal_candidate_idx;
                     self.job.active = false;
@@ -315,7 +327,8 @@ impl SceneBuilderApp {
                 DialogResult::Open(path) => match package::project::Package::load_from_path(path) {
                     Ok(pack) => {
                         self.package = pack;
-                        self.dirty = false;
+                        self.mark_clean();
+                        self.reset_edit_history();
                         self.slal_candidates.clear();
                         self.slal_candidate_idx = 0;
                         self.close_stage_editor();
@@ -336,7 +349,7 @@ impl SceneBuilderApp {
                 DialogResult::OpenOffset(path) => {
                     match self.package.import_offset_from_path(path) {
                         Ok(()) => {
-                            self.dirty = true;
+                            self.mark_dirty();
                             self.status = "Imported offsets".into();
                         }
                         Err(e) => {
@@ -347,7 +360,7 @@ impl SceneBuilderApp {
                 }
                 DialogResult::SaveAs(path) => match self.package.write(path) {
                     Ok(()) => {
-                        self.dirty = false;
+                        self.mark_clean();
                         self.status = "Saved".into();
                         self.status_bar_dismissed = false;
                     }

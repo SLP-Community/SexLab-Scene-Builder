@@ -9,6 +9,9 @@ use crate::window_graph::nodes_layout::arrange_all_graph_nodes;
 use egui::RichText;
 use scene_builder_core::definitions::NanoID;
 
+const UNDO_SCOPE_TIP: &str = "Project, scene and stage-update changes \
+                              (canvas changes are undone from the canvas dock)";
+
 impl SceneBuilderApp {
     pub(crate) fn center_panel(&mut self, ui: &mut egui::Ui) {
         let Some(scene_id) = self.selected_scene.clone() else {
@@ -25,10 +28,16 @@ impl SceneBuilderApp {
             return;
         };
 
+        let can_save = self.can_save();
+        let dirty = self.dirty;
+        let can_undo = self.history.can_undo();
+        let can_redo = self.history.can_redo();
         let mut open_editor: Option<NanoID> = None;
-        let mut store = false;
+        let mut save = false;
+        let mut undo = false;
+        let mut redo = false;
+        let mut discard = false;
         let mut rename: Option<String> = None;
-        let mut toolbar_action = GraphAction::None;
 
         {
             let Some(scene) = self.package.get_scene_mut(&scene_id) else {
@@ -36,14 +45,12 @@ impl SceneBuilderApp {
                 return;
             };
 
-            // Three fixed strips: name | graph controls | scene actions (wrapping to two rows
-            // when the canvas is narrow). Nesting right_to_left + left_to_right still allowed
-            // the toolbar to grow under Add Stage, hence explicit rects per strip.
+            // Two fixed strips: name | project actions (wrapping to two rows when the canvas is
+            // narrow), each in an explicit rect so the actions can't push the name field around.
             let full = ui.available_rect_before_wrap();
             let row_h = ui.spacing().interact_size.y.max(sizing::TOOLBAR_ROW_H_MIN);
             let bar = sizing::top_bar_rects(full, row_h, ui.spacing().item_spacing.y);
-            let (left_rect, mid_rect, right_rect) = (bar.left, bar.mid, bar.right);
-            let two_rows = bar.two_rows;
+            let (left_rect, right_rect) = (bar.left, bar.right);
 
             ui.scope_builder(
                 egui::UiBuilder::new()
@@ -73,37 +80,45 @@ impl SceneBuilderApp {
 
             ui.scope_builder(
                 egui::UiBuilder::new()
-                    .max_rect(mid_rect)
-                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
-                |ui| {
-                    ui.set_clip_rect(mid_rect);
-                    if !two_rows {
-                        ui.separator();
-                    }
-                    toolbar_action = Self::graph_view(&mut self.graph_views, &scene_id)
-                        .render_toolbar_ui(ui, scene);
-                },
-            );
-
-            ui.scope_builder(
-                egui::UiBuilder::new()
                     .max_rect(right_rect)
                     .layout(egui::Layout::right_to_left(egui::Align::Center)),
                 |ui| {
                     ui.set_clip_rect(right_rect);
                     let accent = colors::accent(ui.visuals().dark_mode);
                     if ui
-                        .add(
-                            egui::Button::new(
-                                RichText::new("Save Changes").color(egui::Color32::WHITE),
-                            )
-                            .fill(accent),
+                        .add_enabled(
+                            can_save,
+                            egui::Button::new(RichText::new("Save").color(egui::Color32::WHITE))
+                                .fill(accent),
                         )
                         .clicked()
                     {
-                        store = true;
+                        save = true;
+                    }
+                    if ui
+                        .add_enabled(dirty, egui::Button::new("Discard"))
+                        .on_hover_text(
+                            "Throw away every unsaved change and go back to the last saved state",
+                        )
+                        .clicked()
+                    {
+                        discard = true;
                     }
                     ui.separator();
+                    if ui
+                        .add_enabled(can_redo, egui::Button::new("\u{27f3} Redo"))
+                        .on_hover_text(UNDO_SCOPE_TIP)
+                        .clicked()
+                    {
+                        redo = true;
+                    }
+                    if ui
+                        .add_enabled(can_undo, egui::Button::new("\u{27f2} Undo"))
+                        .on_hover_text(UNDO_SCOPE_TIP)
+                        .clicked()
+                    {
+                        undo = true;
+                    }
                 },
             );
 
@@ -122,10 +137,17 @@ impl SceneBuilderApp {
                 self.mark_dirty();
             }
         }
-        if store && self.store_scene(ui.ctx(), &scene_id) {
-            // "Save Changes" validates the scene and then saves the project, same as File > Save
-            // (a never-saved project gets the Save As dialog).
-            self.save_project(false);
+        if save {
+            self.save_project(ui.ctx(), false);
+        }
+        if undo && self.history.undo(&mut self.package) {
+            self.mark_dirty();
+        }
+        if redo && self.history.redo(&mut self.package) {
+            self.mark_dirty();
+        }
+        if discard {
+            self.confirm_discard = true;
         }
 
         let action = {
@@ -136,12 +158,6 @@ impl SceneBuilderApp {
             egui::Frame::canvas(ui.style())
                 .show(ui, |ui| gv.render_canvas_ui(ui, scene))
                 .inner
-        };
-
-        let action = if !matches!(action, GraphAction::None) {
-            action
-        } else {
-            toolbar_action
         };
 
         match action {

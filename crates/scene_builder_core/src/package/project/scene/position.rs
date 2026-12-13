@@ -41,7 +41,7 @@ where
     deserializer.deserialize_any(DeserializeVecOrString)
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Position {
     #[serde(deserialize_with = "deserialize_vec_or_string")]
     pub event: Vec<String>,
@@ -213,7 +213,7 @@ impl EncodeBinary for Position {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 pub struct Extra {
     pub submissive: bool,
     pub vampire: bool,

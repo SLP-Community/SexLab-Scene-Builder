@@ -13,6 +13,12 @@ pub struct Node {
     pub y: f32,
 }
 
+impl PartialEq for Node {
+    fn eq(&self, other: &Self) -> bool {
+        self.dest == other.dest
+    }
+}
+
 impl Default for Node {
     fn default() -> Self {
         Self {

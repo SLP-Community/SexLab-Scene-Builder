@@ -1,5 +1,6 @@
 use super::editor_form;
 use super::editor_states::{StageEditorAction, StageEditorState};
+use super::validation::try_validate;
 use crate::app_main::app_base::SceneBuilderApp;
 use crate::ui_base::{colors, sizing};
 use crate::ui_element::{hkx_field, panel_collapse};
@@ -7,6 +8,7 @@ use crate::window_graph::nodes_layout;
 use crate::window_stage::preview::{state::Shared, view::panel as preview_panel};
 use egui::{Context, ViewportBuilder, ViewportCommand, ViewportId};
 use scene_builder_core::definitions::NanoID;
+use scene_builder_core::package::project::scene::stage::Stage;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     {Arc, Mutex},
@@ -49,32 +51,41 @@ impl SceneBuilderApp {
         ))
     }
 
-    /// Write the editor's draft back into the package.
-    fn commit_stage_editor(&mut self, editor: &StageEditorState) {
+    /// Write the editor's draft back into the package. Returns the stage and the scene's tags
+    /// as the package now holds them (shared stage tags are promoted to the scene).
+    fn commit_stage_editor(&mut self, editor: &StageEditorState) -> Option<(Stage, Vec<String>)> {
         let stage = editor.draft.clone();
         let stage_id = stage.id.clone();
-        let mut edited = false;
-        if let Some(scene) = self.package.get_scene_mut(&editor.scene_id) {
-            if let Some(existing) = scene.get_stage_mut(&stage.id) {
-                // Saving without changing anything doesn't count as editing a copied stage.
-                edited = serde_json::to_string(&*existing).ok() != serde_json::to_string(&stage).ok();
-                *existing = stage.clone();
-            } else {
-                edited = true;
-                let idx = scene.stages.len();
-                nodes_layout::ensure_graph_node(scene, &stage.id, idx);
-                scene.stages.push(stage);
-            }
-            scene.positions = editor.positions_info.clone();
-            scene.promote_universal_stage_tags();
-            self.mark_dirty();
-            self.status = "Stage saved".into();
+        let edited;
+        let scene = self.package.get_scene_mut(&editor.scene_id)?;
+        let before = (scene.tags.clone(), scene.stages.clone());
+        if let Some(existing) = scene.get_stage_mut(&stage.id) {
+            // Updating without changing anything doesn't count as editing a copied stage.
+            edited = serde_json::to_string(&*existing).ok() != serde_json::to_string(&stage).ok();
+            *existing = stage.clone();
+        } else {
+            edited = true;
+            let idx = scene.stages.len();
+            nodes_layout::ensure_graph_node(scene, &stage.id, idx);
+            scene.stages.push(stage);
         }
+        scene.positions = editor.positions_info.clone();
+        scene.promote_universal_stage_tags();
+        let committed = scene.get_stage(&stage_id).cloned();
+        let tags = scene.tags.clone();
+        let changed = scene.tags != before.0 || scene.stages != before.1;
+        if changed {
+            self.history
+                .record_stage_update(editor.scene_id.clone(), before.0, before.1, &self.package);
+        }
+        self.mark_dirty();
+        self.status = "Stage updated".into();
         if edited {
             Self::graph_view(&mut self.graph_views, &editor.scene_id)
                 .unedited
                 .remove(&stage_id);
         }
+        committed.map(|stage| (stage, tags))
     }
 
     pub(crate) fn open_stage_editor(
@@ -160,9 +171,15 @@ impl SceneBuilderApp {
                 let mut b = bridge.lock().unwrap();
                 // User pressed X on the OS window.
                 if ctx.input(|i| i.viewport().close_requested()) {
-                    b.pending_action = Some(StageEditorAction::Cancel);
+                    if b.editor.is_dirty() {
+                        ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+                        b.editor.confirm_close = true;
+                    } else {
+                        b.pending_action = Some(StageEditorAction::Cancel);
+                    }
                     return;
                 }
+                let prompt_was_open = b.editor.confirm_close;
                 // Resize the fixed-size window when the preview panel is toggled.
                 if b.preview_open != b.sized_for_preview {
                     b.sized_for_preview = b.preview_open;
@@ -190,8 +207,12 @@ impl SceneBuilderApp {
                         custom_position_tags,
                         &hkx_index,
                     );
-                    if action != StageEditorAction::None {
-                        *pending_action = Some(action);
+                    if !editor.confirm_close {
+                        if action == StageEditorAction::Cancel && editor.is_dirty() {
+                            editor.confirm_close = true;
+                        } else if action != StageEditorAction::None {
+                            *pending_action = Some(action);
+                        }
                     }
                     // Let the HKX preview follow what is being edited (all actors + active tab).
                     // A suggestion hovered in a field's dropdown is previewed in its place.
@@ -205,6 +226,9 @@ impl SceneBuilderApp {
                         ui.ctx().request_repaint();
                     }
                 });
+                if b.editor.confirm_close {
+                    unsaved_prompt(&ctx, &mut b, prompt_was_open);
+                }
             },
         );
     }
@@ -269,12 +293,17 @@ impl SceneBuilderApp {
             StageEditorAction::Cancel => {
                 self.close_stage_editor();
             }
-            StageEditorAction::Save => {
+            StageEditorAction::Update => {
+                if let Some((stage, scene_tags)) = self.commit_stage_editor(&b.editor) {
+                    b.editor.mark_updated(stage, scene_tags);
+                }
+            }
+            StageEditorAction::UpdateAndClose => {
                 self.commit_stage_editor(&b.editor);
                 self.close_stage_editor();
             }
             StageEditorAction::SwitchStage { index } => {
-                // The switcher is disabled while there are unsaved edits, so nothing is lost here.
+                // The switcher is disabled while the draft has pending edits, so nothing is lost here.
                 let scene_id = b.editor.scene_id.clone();
                 let target = b.editor.stage_list.get(index).map(|(id, _)| id.clone());
                 if let Some(new) = target.and_then(|id| self.build_stage_editor(&scene_id, &id)) {
@@ -302,6 +331,34 @@ impl SceneBuilderApp {
             sig.store(true, Ordering::Relaxed);
         }
         // Cleanup happens in maybe_render_stage_editor_viewport on the next frame.
+    }
+}
+
+fn unsaved_prompt(ctx: &Context, b: &mut StageEditorBridge, dismissable_with_esc: bool) {
+    egui::Window::new("Pending changes")
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            ui.label("Update the stage with your changes before closing?");
+            ui.horizontal(|ui| {
+                if ui.button("Update").clicked() {
+                    b.editor.confirm_close = false;
+                    if try_validate(&mut b.editor) != StageEditorAction::None {
+                        b.pending_action = Some(StageEditorAction::UpdateAndClose);
+                    }
+                }
+                if ui.button("Discard").clicked() {
+                    b.editor.confirm_close = false;
+                    b.pending_action = Some(StageEditorAction::Cancel);
+                }
+                if ui.button("Keep editing").clicked() {
+                    b.editor.confirm_close = false;
+                }
+            });
+        });
+    if dismissable_with_esc && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        b.editor.confirm_close = false;
     }
 }
 

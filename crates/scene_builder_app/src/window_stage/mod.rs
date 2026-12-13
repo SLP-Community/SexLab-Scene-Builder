@@ -1,11 +1,11 @@
-//! The stage editor: name/save/cancel, local undo/redo, the Position stepper,
+//! The stage editor: name/update/cancel, local undo/redo, the Position stepper,
 //! Navigation/Fixed-Duration/Sound, Stage Tags, and per-position fields.
 //!
 //! Split into focused submodules rather than one large file:
 //! - [`editor_form`] — top-level form orchestrator.
 //! - [`state`] — `StageEditorState`, `StageEditorAction`, undo/redo behavior.
-//! - [`validation`] — save-time validation.
-//! - [`header`] — name/save/cancel row, undo/redo buttons, Position stepper,
+//! - [`validation`] — update-time validation.
+//! - [`header`] — name/update/cancel row, undo/redo buttons, Position stepper,
 //!   Navigation/Fixed-Duration/Sound column.
 //! - [`hkx_preview`] — decodes `.hkx` skeletons/clips to joint positions for [`preview`];
 //!   no rendering lives here, only [`preview`] uses it.

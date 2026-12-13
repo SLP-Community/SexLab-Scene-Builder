@@ -7,16 +7,17 @@ use crate::ui_element::panel_collapse::{chevron_button, Chevron};
 use crate::ui_element::widgets;
 
 use super::editor_states::{StageEditorAction, StageEditorState};
-use super::validation::try_validate_and_save;
+use super::validation::try_validate;
 
 /// SLAL sound categories offered in the Sound dropdown (empty = inherit/none).
 const SLAL_SOUNDS: &[&str] = &["", "Squishing", "Sucking", "SexMix", "none", "NoSound"];
 
-/// Top bar: Undo / Redo on the left, Clean Stage / Save / Close on the right. Returns `Save`/`Cancel`
+/// Top bar: Undo / Redo on the left, Clean Stage / Update / Close on the right. Returns `Update`/`Cancel`
 /// if either button was clicked this frame, `None` otherwise.
 pub(crate) fn header_row(ui: &mut egui::Ui, state: &mut StageEditorState) -> StageEditorAction {
     let mut action = StageEditorAction::None;
     let mut switch_to = None;
+    let dirty = state.is_dirty();
     ui.horizontal(|ui| {
         let row = ui.available_rect_before_wrap();
         if ui
@@ -43,27 +44,30 @@ pub(crate) fn header_row(ui: &mut egui::Ui, state: &mut StageEditorState) -> Sta
                 egui::UiBuilder::new()
                     .max_rect(rect)
                     .layout(egui::Layout::left_to_right(egui::Align::Center)),
-                |ui| stage_switcher(ui, state),
+                |ui| stage_switcher(ui, state, dirty),
             )
             .inner;
-        // right_to_left: first added = rightmost, so this reads "Save  Close".
+        // right_to_left: first added = rightmost, so this reads "Update  Close".
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button("Close").clicked() {
                 action = StageEditorAction::Cancel;
             }
             let accent = colors::accent(ui.visuals().dark_mode);
             if ui
-                .add(egui::Button::new(RichText::new("Save").color(Color32::WHITE)).fill(accent))
+                .add_enabled(
+                    dirty,
+                    egui::Button::new(RichText::new("Update").color(Color32::WHITE)).fill(accent),
+                )
                 .clicked()
             {
-                action = try_validate_and_save(state);
+                action = try_validate(state);
             }
             if ui
                 .button("Clean Stage")
                 .on_hover_text(
                     "Reset this stage: clears navigation text, fixed length and stage tags, and \
                      removes every position's animation and tags (actor setup and offsets stay). \
-                     Nothing is saved until you press Save; Undo brings it back.",
+                     Nothing is applied until you press Update; Undo brings it back.",
                 )
                 .clicked()
             {
@@ -82,9 +86,9 @@ pub(crate) fn header_row(ui: &mut egui::Ui, state: &mut StageEditorState) -> Sta
 }
 
 /// Previous / next buttons around a dropdown to edit another stage of the scene in this window.
-/// Disabled while the draft has unsaved changes (save or discard first). Returns the picked index.
-fn stage_switcher(ui: &mut egui::Ui, state: &StageEditorState) -> Option<usize> {
-    const DIRTY_TIP: &str = "Save or close (discard) your changes before switching stages";
+/// Disabled while the draft has pending changes (update or discard first). Returns the picked index.
+fn stage_switcher(ui: &mut egui::Ui, state: &StageEditorState, dirty: bool) -> Option<usize> {
+    const DIRTY_TIP: &str = "Update or close (discard) your changes before switching stages";
     let n = state.stage_list.len();
     let label = |i: usize, name: &str| {
         format!(
@@ -98,7 +102,6 @@ fn stage_switcher(ui: &mut egui::Ui, state: &StageEditorState) -> Option<usize> 
         .iter()
         .position(|(id, _)| *id == state.draft.id);
     let shown = label(current.unwrap_or(0), &state.draft.name);
-    let dirty = state.can_undo();
     let tip = |r: egui::Response| {
         if dirty {
             r.on_disabled_hover_text(DIRTY_TIP)

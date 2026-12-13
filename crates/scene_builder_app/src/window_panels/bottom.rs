@@ -80,6 +80,7 @@ impl SceneBuilderApp {
                         for stage in &mut scene.stages {
                             stage.positions.push(Position::new(None));
                         }
+                        self.clear_position_history(&scene_id);
                         self.mark_dirty();
                     }
                 }

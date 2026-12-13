@@ -8,7 +8,7 @@ use crate::definitions::{
 };
 use crate::encode_binary::EncodeBinary;
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Stage {
     pub id: NanoID,
     pub name: String,
@@ -18,7 +18,7 @@ pub struct Stage {
     pub extra: Extra,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 pub struct Extra {
     pub fixed_len: f32,
     pub nav_text: String,
@@ -158,12 +158,6 @@ impl EncodeBinary for Stage {
 
     fn write_byte(&self, buf: &mut Vec<u8>) {
         self.write_byte_with_scene_tags(&[], buf);
-    }
-}
-
-impl PartialEq for Stage {
-    fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
     }
 }
 
