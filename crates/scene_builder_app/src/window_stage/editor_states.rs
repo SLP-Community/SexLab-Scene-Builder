@@ -159,21 +159,18 @@ impl StageEditorState {
         }
     }
 
-    /// Reset the draft to a clean stage: navigation text, fixed length and stage tags are
-    /// cleared, and every position loses its animation (HKX) events, tags and climax flag
-    /// while keeping its actor setup (offset, anim object, stripping, ...). That is the same
-    /// carry-forward a brand-new stage gets. Nothing is committed until Save, and the change
-    /// is undoable.
+    /// Reset the draft to blank defaults: stage-level data (nav text, fixed length, tags, SLAL
+    /// sound) and every position (events, offsets, anim object, stripping, tags, SLAL fields)
+    /// are cleared. The number of positions and the scene-level actor info are kept. Nothing is
+    /// committed until Save, and the change is undoable.
     pub(crate) fn clean_stage(&mut self) {
         // Make sure the form's change tracking records this as its own undo step instead of
         // coalescing it into whatever was being typed just before.
         self.last_change_time = f64::NEG_INFINITY;
-        self.draft.extra.nav_text.clear();
-        self.draft.extra.fixed_len = 0.0;
+        self.draft.extra = Default::default();
         self.draft.tags.clear();
         for pos in &mut self.draft.positions {
-            let fresh = Position::new(Some(pos));
-            *pos = fresh;
+            *pos = Position::new(None);
         }
         self.tag_state = TagCardState::default();
         self.position_tag_states = vec![TagCardState::default(); self.draft.positions.len()];

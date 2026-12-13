@@ -83,6 +83,10 @@ pub fn controls(ui: &mut Ui, st: &mut PreviewState) -> bool {
     ui.add_space(4.0);
 
     let has_clip = duration > 0.0;
+    if !has_clip {
+        *time = 0.0;
+        *playing = false;
+    }
     ui.horizontal(|ui| {
         if ui
             .add_enabled(
