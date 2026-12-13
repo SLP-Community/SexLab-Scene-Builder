@@ -2,8 +2,9 @@
 
 use crate::app_prefs::constants;
 use crate::ui_base::colors;
+use crate::ui_base::fonts;
 use crate::ui_base::sizing;
-use egui::{Color32, FontId, Pos2, Rect, Stroke};
+use egui::{Color32, FontFamily, FontId, Pos2, Rect, Stroke};
 use scene_builder_core::package::project::scene::stage::Stage;
 
 /// Button types in the node card header.
@@ -35,7 +36,8 @@ pub(crate) fn draw_node_header_buttons(
         .min(header_h - 2.0)
         .max(6.0);
     let mut edit_font_sz = (12.0 * z).max(8.0);
-    let mut edit_font = FontId::proportional(edit_font_sz);
+    let bold = FontFamily::Name(fonts::BOLD_FAMILY.into());
+    let mut edit_font = FontId::new(edit_font_sz, bold.clone());
     let mut edit_w = painter
         .layout_no_wrap("EDIT".to_string(), edit_font.clone(), Color32::BLACK)
         .size()
@@ -50,7 +52,7 @@ pub(crate) fn draw_node_header_buttons(
         btn_size = (btn_size * s).max(6.0);
         edit_w = (edit_w * s).max(btn_size);
         edit_font_sz = (edit_font_sz * s).max(7.0);
-        edit_font = FontId::proportional(edit_font_sz);
+        edit_font = FontId::new(edit_font_sz, bold);
     }
 
     let entries: [(NodeHeaderButton, &str, Color32); 6] = [

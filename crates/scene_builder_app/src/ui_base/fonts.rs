@@ -5,6 +5,9 @@
 use egui::FontFamily;
 use std::path::{Path, PathBuf};
 
+/// Named family for bold labels.
+pub const BOLD_FAMILY: &str = "slsb_bold";
+
 /// Attempts to load fonts from common system paths, falling back to egui defaults if none are found.
 pub fn configure_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
@@ -78,6 +81,31 @@ pub fn configure_fonts(ctx: &egui::Context) {
             "slsb_symbols",
         );
     }
+
+    let bold_candidates = [
+        "C:\\Windows\\Fonts\\tahomabd.ttf",
+        "C:\\Windows\\Fonts\\verdanab.ttf",
+        "C:\\Windows\\Fonts\\segoeuib.ttf",
+        "/usr/share/fonts/TTF/tahomabd.ttf",
+        "/usr/share/fonts/truetype/msttcorefonts/tahomabd.ttf",
+        "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/TTF/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ];
+    // Always registered, since egui panics on an unknown family
+    let mut bold = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    if let Some(data) = load_first_font(&bold_candidates) {
+        fonts.font_data.insert(
+            BOLD_FAMILY.into(),
+            egui::FontData::from_owned(strip_embedded_bitmaps(data)).into(),
+        );
+        bold.insert(0, BOLD_FAMILY.into());
+    }
+    fonts.families.insert(FontFamily::Name(BOLD_FAMILY.into()), bold);
 
     ctx.set_fonts(fonts);
 }
