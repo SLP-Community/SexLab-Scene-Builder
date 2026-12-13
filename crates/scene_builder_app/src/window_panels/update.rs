@@ -349,6 +349,7 @@ impl App for SceneBuilderApp {
         self.poll_hkx_preview();
         self.modals(ctx);
         self.toasts.ui(ctx);
+        self.wake_closing_stage_editor(ctx);
 
         // Persist the OS window geometry (size, position, maximized state).
         if self.prefs.capture_viewport(ctx) {

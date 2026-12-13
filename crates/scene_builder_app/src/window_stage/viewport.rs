@@ -176,6 +176,7 @@ impl SceneBuilderApp {
                         b.editor.confirm_close = true;
                     } else {
                         b.pending_action = Some(StageEditorAction::Cancel);
+                        ctx.request_repaint_of(egui::ViewportId::ROOT);
                     }
                     return;
                 }
@@ -187,6 +188,14 @@ impl SceneBuilderApp {
                     ctx.send_viewport_cmd(ViewportCommand::MaxInnerSize(size));
                     ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(size));
                     ctx.send_viewport_cmd(ViewportCommand::InnerSize(size));
+                    ctx.request_repaint();
+                }
+                let want = sizing::stage_editor_window_size(b.preview_open);
+                if ctx
+                    .input(|i| i.viewport().inner_rect)
+                    .is_some_and(|r| (r.size() - want).abs().max_elem() > 2.0)
+                {
+                    ctx.request_repaint();
                 }
                 preview_side_panel(ui, &mut b, preview.as_ref());
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -228,6 +237,10 @@ impl SceneBuilderApp {
                 });
                 if b.editor.confirm_close {
                     unsaved_prompt(&ctx, &mut b, prompt_was_open);
+                }
+                // Actions are carried out by the main window, which sleeps until woken.
+                if b.pending_action.is_some() {
+                    ctx.request_repaint_of(egui::ViewportId::ROOT);
                 }
             },
         );
@@ -319,9 +332,28 @@ impl SceneBuilderApp {
             }
         }
         drop(b);
+        if let Some(vp) = self.stage_editor_viewport_id {
+            ctx.request_repaint_of(vp);
+        }
         if let Some(tab) = preview_request {
             self.open_hkx_preview(ctx, tab);
         }
+    }
+
+    /// After a close was signalled, wake the editor window (to close itself) and this one (to
+    /// clean up); both would otherwise sleep until the mouse moves over them.
+    pub(crate) fn wake_closing_stage_editor(&self, ctx: &Context) {
+        let closing = self
+            .stage_editor_close_signal
+            .as_ref()
+            .is_some_and(|s| s.load(Ordering::Relaxed));
+        if !closing {
+            return;
+        }
+        if let Some(vp) = self.stage_editor_viewport_id {
+            ctx.request_repaint_of(vp);
+        }
+        ctx.request_repaint();
     }
 
     /// Signal the child viewport to close.

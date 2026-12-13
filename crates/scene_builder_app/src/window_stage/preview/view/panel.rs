@@ -5,7 +5,7 @@ use egui::{pos2, vec2, Align, Color32, Context, Layout, Rect, Sense, Stroke, Ui}
 use crate::ui_element::panel_collapse::{paint_rail_header, Chevron};
 use crate::window_stage::preview::dialogs::spawn_skeleton_dialog;
 use crate::window_stage::preview::loader::sync;
-use crate::window_stage::preview::state::{PreviewState, Shared};
+use crate::window_stage::preview::state::{PreviewState, Shared, SkelPhase};
 
 use super::draw;
 
@@ -39,6 +39,9 @@ pub(crate) fn show(ui: &mut Ui, sh: &Shared) -> bool {
 
 /// Advance the playback clock. Call once per frame before drawing.
 pub fn advance(ctx: &Context, st: &mut PreviewState) {
+    if !matches!(st.skel, SkelPhase::Ready(_)) {
+        return;
+    }
     let duration = st.duration();
     if !st.playing || duration <= 0.0 {
         return;
