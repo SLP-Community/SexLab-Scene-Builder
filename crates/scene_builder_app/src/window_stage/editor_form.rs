@@ -3,7 +3,7 @@
 use egui::Key;
 
 use crate::ui_base::sizing;
-use crate::ui_element::widgets;
+use crate::ui_element::{hkx_field, widgets};
 
 use super::editor_states::{StageEditorAction, StageEditorState};
 use super::header;
@@ -129,7 +129,11 @@ pub(crate) fn editor_form(
         }
     }
 
-    if matches!(action, StageEditorAction::None) && (ctrl_enter || plain_enter) {
+    // Enter inside an HKX field only confirms that field's name.
+    let enter_in_hkx_field = hkx_field::enter_pressed_in_field(ui.ctx());
+    if matches!(action, StageEditorAction::None)
+        && (ctrl_enter || (plain_enter && !enter_in_hkx_field))
+    {
         action = validation::try_validate_and_save(state);
     }
 

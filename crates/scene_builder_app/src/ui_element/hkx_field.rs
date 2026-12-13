@@ -35,9 +35,22 @@ fn hover_key() -> egui::Id {
     egui::Id::unique("hkx_field_hovered_suggestion")
 }
 
-/// Call once per frame *before* drawing the fields: forgets last frame's hover.
+fn enter_key() -> egui::Id {
+    egui::Id::unique("hkx_field_enter_pressed")
+}
+
+/// Call once per frame *before* drawing the fields: forgets last frame's hover and Enter.
 pub(crate) fn begin_hover_frame(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.remove::<HkxHover>(hover_key()));
+    ctx.data_mut(|d| {
+        d.remove::<HkxHover>(hover_key());
+        d.remove::<bool>(enter_key());
+    });
+}
+
+/// True if Enter was pressed in an HKX field this frame (it confirms the typed name, so
+/// the stage editor must not treat it as "save and close"). Call after drawing the fields.
+pub(crate) fn enter_pressed_in_field(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(enter_key())).unwrap_or(false)
 }
 
 /// Call after each field with its response: records the hovered suggestion (if any).
@@ -187,6 +200,12 @@ pub(crate) fn hkx_filename_field(
     let popup_id = id.with("suggest");
     if field_resp.gained_focus() || field_resp.changed() {
         egui::Popup::open_id(ui.ctx(), popup_id);
+    }
+    // Enter in a single-line edit ends the edit (the field loses focus on that frame):
+    // it confirms the name, so close the dropdown and tell the editor it was consumed.
+    if field_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        egui::Popup::close_id(ui.ctx(), popup_id);
+        ui.ctx().data_mut(|d| d.insert_temp(enter_key(), true));
     }
     // Checked via memory rather than `field_resp.has_focus()`: clicking a suggestion
     // below makes the field surrender focus on this very frame (the click lands
