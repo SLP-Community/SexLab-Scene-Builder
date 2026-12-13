@@ -26,6 +26,8 @@ const HOVER_DWELL_S: f64 = 0.12;
 #[derive(Clone)]
 pub(crate) struct HkxHover {
     pub tab: usize,
+    /// Which of the position's chained events the field edits (0 = the first).
+    pub slot: usize,
     pub stem: String,
 }
 
@@ -39,10 +41,16 @@ pub(crate) fn begin_hover_frame(ctx: &egui::Context) {
 }
 
 /// Call after each field with its response: records the hovered suggestion (if any).
-pub(crate) fn publish_hover(ctx: &egui::Context, tab: usize, resp: &HkxFieldResponse) {
+pub(crate) fn publish_hover(
+    ctx: &egui::Context,
+    tab: usize,
+    slot: usize,
+    resp: &HkxFieldResponse,
+) {
     if let Some(stem) = &resp.hovered {
         let hover = HkxHover {
             tab,
+            slot,
             stem: stem.clone(),
         };
         ctx.data_mut(|d| d.insert_temp(hover_key(), hover));

@@ -10,8 +10,6 @@ use super::snapshot::StageSnapshot;
 use super::view::{camera::Camera, fit::Fit};
 
 pub(crate) enum ActorState {
-    /// The position has no hkx chosen yet.
-    Empty,
     /// Named, but no file with that name is known. See [`HkxIndex`].
     Missing,
     Loading,
@@ -19,11 +17,43 @@ pub(crate) enum ActorState {
     Ready(Box<Clip>),
 }
 
-/// One actor (position) of the stage.
-pub(crate) struct Actor {
+/// One animation file of an actor.
+pub(crate) struct Part {
     pub event: String,
     pub path: Option<PathBuf>,
     pub state: ActorState,
+}
+
+/// One actor (position) of the stage. A position can chain several events; the game
+/// plays them back to back as one animation, so the actor is a sequence of parts.
+/// No parts at all means the position has no `.hkx` yet.
+#[derive(Default)]
+pub(crate) struct Actor {
+    pub parts: Vec<Part>,
+}
+
+impl Actor {
+    /// `(event, clip)` of every part that is ready and fits a skeleton of `bones` bones,
+    /// in playing order. Everything else is skipped when playing.
+    pub fn playable(&self, bones: usize) -> Vec<(&str, &Clip)> {
+        self.parts
+            .iter()
+            .filter_map(|p| match &p.state {
+                ActorState::Ready(c) if c.fits(bones) => Some((p.event.as_str(), &**c)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Length of the whole sequence, if any part is playable.
+    pub fn duration(&self, bones: usize) -> Option<f32> {
+        let parts = self.playable(bones);
+        if parts.is_empty() {
+            None
+        } else {
+            Some(parts.iter().map(|(_, c)| c.duration).sum())
+        }
+    }
 }
 
 pub(crate) enum SkelPhase {
@@ -40,7 +70,7 @@ pub(crate) struct PreviewState {
     pub actors: Vec<Actor>,
     /// Decoded clips of recently shown actors, so hovering back and forth over the
     /// dropdown's suggestions does not re-read and re-decode the same files.
-    pub(super) cache: Vec<Actor>,
+    pub(super) cache: Vec<Part>,
     pub active: usize,
     pub playing: bool,
     pub looping: bool,
@@ -74,12 +104,18 @@ impl PreviewState {
         }
     }
 
-    /// Length of the timeline: the active animation, else the longest loaded one.
+    /// Bone count of the loaded skeleton (unbounded while there is none).
+    pub fn bones(&self) -> usize {
+        match &self.skel {
+            SkelPhase::Ready(s) => s.names.len(),
+            _ => usize::MAX,
+        }
+    }
+
+    /// Length of the timeline: the active position's whole sequence, else the longest loaded one.
     pub fn duration(&self) -> f32 {
-        let of = |a: &Actor| match &a.state {
-            ActorState::Ready(c) => Some(c.duration),
-            _ => None,
-        };
+        let bones = self.bones();
+        let of = |a: &Actor| a.duration(bones);
         self.actors
             .get(self.active)
             .and_then(of)

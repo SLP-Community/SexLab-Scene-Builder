@@ -13,8 +13,8 @@ use super::state::{HkxPreview, PreviewState, Shared};
 
 impl SceneBuilderApp {
     /// Expand the preview panel of the open stage editor, creating the preview on first use.
-    /// `tab`/`event_idx` is the position and event the user asked about.
-    pub(crate) fn open_hkx_preview(&mut self, ctx: &Context, tab: usize, event_idx: usize) {
+    /// `tab` is the position the user asked about.
+    pub(crate) fn open_hkx_preview(&mut self, ctx: &Context, tab: usize) {
         let Some(viewport) = self.stage_editor_viewport_id else {
             return;
         };
@@ -27,7 +27,6 @@ impl SceneBuilderApp {
                 }
             }
             snap.active_tab = tab;
-            snap.active_event = event_idx;
             snap.version += 1;
         }
 

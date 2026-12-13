@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use crate::window_stage::hkx_preview::load::{load_clip, load_skeleton};
 use egui::Context;
 
-use super::state::{Actor, ActorState, PreviewState, Shared, SkelPhase};
+use super::state::{Actor, ActorState, Part, PreviewState, Shared, SkelPhase};
 
 pub(super) fn start_skeleton_load(
     sh: &Shared,
@@ -41,13 +41,13 @@ fn start_clip_load(sh: &Shared, ctx: &Context, event: String, path: PathBuf) {
     std::thread::spawn(move || {
         let result = load_clip(&path);
         let mut st = sh.state.lock().unwrap();
-        let slot = st.actors.iter_mut().find(|a| {
-            a.event == event
-                && a.path.as_ref() == Some(&path)
-                && matches!(a.state, ActorState::Loading)
+        let slot = st.actors.iter_mut().flat_map(|a| a.parts.iter_mut()).find(|p| {
+            p.event == event
+                && p.path.as_ref() == Some(&path)
+                && matches!(p.state, ActorState::Loading)
         });
-        if let Some(actor) = slot {
-            actor.state = match result {
+        if let Some(part) = slot {
+            part.state = match result {
                 Ok(clip) => ActorState::Ready(Box::new(clip)),
                 Err(e) => ActorState::Failed(e),
             };
@@ -57,23 +57,16 @@ fn start_clip_load(sh: &Shared, ctx: &Context, event: String, path: PathBuf) {
     });
 }
 
-fn new_actor(sh: &Shared, ctx: &Context, event: String, path: Option<PathBuf>) -> Actor {
-    if event.is_empty() {
-        return Actor {
-            event,
-            path,
-            state: ActorState::Empty,
-        };
-    }
+fn new_part(sh: &Shared, ctx: &Context, event: String, path: Option<PathBuf>) -> Part {
     match path {
-        None => Actor {
+        None => Part {
             event,
             path: None,
             state: ActorState::Missing,
         },
         Some(p) => {
             start_clip_load(sh, ctx, event.clone(), p.clone());
-            Actor {
+            Part {
                 event,
                 path: Some(p),
                 state: ActorState::Loading,
@@ -83,7 +76,7 @@ fn new_actor(sh: &Shared, ctx: &Context, event: String, path: Option<PathBuf>) -
 }
 
 /// How many decoded clips to keep around besides the ones on screen.
-const CLIP_CACHE_MAX: usize = 6;
+const CLIP_CACHE_MAX: usize = 12;
 
 /// Bring the actor list in line with the stage editor and the file index.
 pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
@@ -95,53 +88,60 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
     st.seen_snapshot = snap.version;
     st.seen_index = index_version;
 
-    // Anything that was shown or cached before can be reused (oldest first, so what is
+    // Any part that was shown or cached before can be reused (oldest first, so what is
     // left over can be cached in order).
-    let mut old: Vec<Option<Actor>> = std::mem::take(&mut st.cache)
+    let mut old: Vec<Option<Part>> = std::mem::take(&mut st.cache)
         .into_iter()
-        .chain(std::mem::take(&mut st.actors))
+        .chain(
+            std::mem::take(&mut st.actors)
+                .into_iter()
+                .flat_map(|a| a.parts),
+        )
         .map(Some)
         .collect();
     let mut next = Vec::with_capacity(snap.events.len());
     for (i, events) in snap.events.iter().enumerate() {
-        let slot = if i == snap.active_tab {
-            snap.active_event.min(events.len().saturating_sub(1))
-        } else {
-            0
-        };
-        // A suggestion hovered in this position's dropdown stands in for its field's value.
-        let event = match &snap.hover {
-            Some((tab, stem)) if *tab == i => stem.trim().to_string(),
-            _ => events
-                .get(slot)
-                .map(|e| e.trim().to_string())
-                .unwrap_or_default(),
-        };
-        let path = if event.is_empty() {
-            None
-        } else {
-            sh.index.lookup(&event)
-        };
-        // Keep an actor (and its decoded clip) if nothing about it changed.
-        let reused = old
-            .iter_mut()
-            .find(|a| {
-                a.as_ref()
-                    .map_or(false, |a| a.event == event && a.path == path)
+        // The position's events as the game would chain them. A suggestion hovered in
+        // one of its dropdowns stands in for that field's value.
+        let names: Vec<String> = events
+            .iter()
+            .enumerate()
+            .map(|(slot, e)| match &snap.hover {
+                Some((tab, hslot, stem)) if *tab == i && *hslot == slot => stem.trim().to_string(),
+                _ => e.trim().to_string(),
             })
-            .and_then(|a| a.take());
-        next.push(match reused {
-            Some(actor) => actor,
-            None => new_actor(sh, ctx, event, path),
-        });
+            .collect();
+        // Only the first event is called; the rest follow it. Without a first one nothing plays.
+        let names: Vec<String> = if names.first().map_or(true, |n| n.is_empty()) {
+            Vec::new()
+        } else {
+            names.into_iter().filter(|n| !n.is_empty()).collect()
+        };
+        let mut parts = Vec::with_capacity(names.len());
+        for event in names {
+            let path = sh.index.lookup(&event);
+            // Keep a part (and its decoded clip) if nothing about it changed.
+            let reused = old
+                .iter_mut()
+                .find(|p| {
+                    p.as_ref()
+                        .map_or(false, |p| p.event == event && p.path == path)
+                })
+                .and_then(|p| p.take());
+            parts.push(match reused {
+                Some(part) => part,
+                None => new_part(sh, ctx, event, path),
+            });
+        }
+        next.push(Actor { parts });
     }
     st.actors = next;
     // Keep finished clips that just went off screen; unfinished loads are dropped (their
-    // thread finds no matching actor and discards the result).
+    // thread finds no matching part and discards the result).
     st.cache = old
         .into_iter()
         .flatten()
-        .filter(|a| matches!(a.state, ActorState::Ready(_)))
+        .filter(|p| matches!(p.state, ActorState::Ready(_)))
         .collect();
     if st.cache.len() > CLIP_CACHE_MAX {
         let excess = st.cache.len() - CLIP_CACHE_MAX;

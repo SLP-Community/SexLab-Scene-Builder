@@ -100,7 +100,7 @@ impl SceneBuilderApp {
         })));
         // Remembered from a previous session: bring the preview panel back up already expanded.
         if self.prefs.hkx_preview_open {
-            self.open_hkx_preview(ctx, 0, 0);
+            self.open_hkx_preview(ctx, 0);
         }
     }
 
@@ -195,7 +195,7 @@ impl SceneBuilderApp {
                     }
                     // Let the HKX preview follow what is being edited (all actors + active tab).
                     // A suggestion hovered in a field's dropdown is previewed in its place.
-                    let hover = hkx_field::take_hover(ui.ctx()).map(|h| (h.tab, h.stem));
+                    let hover = hkx_field::take_hover(ui.ctx()).map(|h| (h.tab, h.slot, h.stem));
                     let changed = snapshot.lock().map_or(false, |mut s| {
                         let stage_changed = s.update(&editor.draft, editor.active_tab);
                         let hover_changed = s.set_hover(hover);
@@ -260,13 +260,13 @@ impl SceneBuilderApp {
             StageEditorAction::PickHkx { tab, event_idx } => {
                 self.spawn_position_hkx_dialog(tab, event_idx);
             }
-            StageEditorAction::PreviewHkx { tab, event_idx } => {
-                preview_request = Some((tab, event_idx));
+            StageEditorAction::PreviewHkx { tab } => {
+                preview_request = Some(tab);
             }
         }
         drop(b);
-        if let Some((tab, event_idx)) = preview_request {
-            self.open_hkx_preview(ctx, tab, event_idx);
+        if let Some(tab) = preview_request {
+            self.open_hkx_preview(ctx, tab);
         }
     }
 
@@ -344,7 +344,7 @@ fn preview_side_panel(ui: &mut egui::Ui, b: &mut StageEditorBridge, preview: Opt
             // The preview is created on first open (needs the main app), so ask for it.
             if expand {
                 let tab = b.editor.active_tab;
-                b.pending_action = Some(StageEditorAction::PreviewHkx { tab, event_idx: 0 });
+                b.pending_action = Some(StageEditorAction::PreviewHkx { tab });
             }
         }
     }

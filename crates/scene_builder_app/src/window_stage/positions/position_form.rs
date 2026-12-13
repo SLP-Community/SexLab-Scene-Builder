@@ -80,7 +80,7 @@ pub(crate) fn render_position_form(
                             &mut pos.event[0],
                             hkx_index,
                         );
-                        hkx_field::publish_hover(ui.ctx(), tab, &resp);
+                        hkx_field::publish_hover(ui.ctx(), tab, 0, &resp);
                         if resp.pick_clicked {
                             pick_request = Some(StageEditorAction::PickHkx { tab, event_idx: 0 });
                         }
@@ -109,7 +109,7 @@ pub(crate) fn render_position_form(
                                 &mut pos.event[i],
                                 hkx_index,
                             );
-                            hkx_field::publish_hover(ui.ctx(), tab, &resp);
+                            hkx_field::publish_hover(ui.ctx(), tab, i, &resp);
                             if resp.pick_clicked {
                                 pick_request =
                                     Some(StageEditorAction::PickHkx { tab, event_idx: i });

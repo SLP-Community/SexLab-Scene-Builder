@@ -8,11 +8,10 @@ pub(crate) struct StageSnapshot {
     /// `events[position][event slot]`; slot 0 is the animation, more are a sequence.
     pub events: Vec<Vec<String>>,
     pub active_tab: usize,
-    /// Which event of the active position to show (sequence animations).
-    pub active_event: usize,
-    /// Suggestion hovered in the HKX dropdown of a position's field: `(position, stem)`.
-    /// While set, that position previews this stem instead of what its field holds.
-    pub hover: Option<(usize, String)>,
+    /// Suggestion hovered in the HKX dropdown of a position's field:
+    /// `(position, event slot, stem)`. While set, that slot previews this stem instead
+    /// of what its field holds.
+    pub hover: Option<(usize, usize, String)>,
     pub version: u64,
 }
 
@@ -27,7 +26,6 @@ impl StageSnapshot {
         }
         if active_tab != self.active_tab {
             self.active_tab = active_tab;
-            self.active_event = 0;
             changed = true;
         }
         if changed {
@@ -37,7 +35,7 @@ impl StageSnapshot {
     }
 
     /// Returns true if the hovered suggestion changed.
-    pub fn set_hover(&mut self, hover: Option<(usize, String)>) -> bool {
+    pub fn set_hover(&mut self, hover: Option<(usize, usize, String)>) -> bool {
         if hover == self.hover {
             return false;
         }

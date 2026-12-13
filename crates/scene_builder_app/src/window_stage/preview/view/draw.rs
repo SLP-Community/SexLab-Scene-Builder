@@ -80,17 +80,45 @@ fn clip_time(duration: f32, time: f32, looping: bool) -> f32 {
     }
 }
 
+/// Why (part of) an actor cannot be shown, or `None` if every part is ready.
+fn problem_text(a: &Actor) -> Option<String> {
+    if a.parts.is_empty() {
+        return Some("This position has no .hkx yet.\nUse Choose\u{2026} in the stage editor.".into());
+    }
+    a.parts.iter().find_map(|p| match &p.state {
+        ActorState::Missing => Some(format!(
+            "Can't find \"{}.hkx\".\nImport its SLAL pack, or pick the file with Choose\u{2026}.",
+            p.event
+        )),
+        ActorState::Loading => Some("Loading animation\u{2026}".into()),
+        ActorState::Failed(e) => Some(format!("Cannot preview \"{}\":\n{e}", p.event)),
+        ActorState::Ready(_) => None,
+    })
+}
+
 fn status_text(actors: &[Actor], active: usize) -> String {
     match actors.get(active) {
         None => "No stage is being edited.".into(),
-        Some(a) => match &a.state {
-            ActorState::Empty => "This position has no .hkx yet.\nUse Choose\u{2026} in the stage editor.".into(),
-            ActorState::Missing => format!("Can't find \"{}.hkx\".\nImport its SLAL pack, or pick the file with Choose\u{2026}.", a.event),
-            ActorState::Loading => "Loading animation\u{2026}".into(),
-            ActorState::Failed(e) => format!("Cannot preview \"{}\":\n{e}", a.event),
-            ActorState::Ready(_) => "This animation doesn't fit the human skeleton (a creature animation?).".into(),
-        },
+        Some(a) => problem_text(a).unwrap_or_else(|| {
+            "This animation doesn't fit the human skeleton (a creature animation?).".into()
+        }),
     }
+}
+
+/// Joint positions of an actor's whole sequence at `time`: its clips play back to back
+/// (parts that are not ready or don't fit the skeleton are skipped).
+fn sample_actor(skel: &Skeleton, a: &Actor, time: f32, looping: bool) -> Option<Vec<V3>> {
+    let clips = a.playable(skel.names.len());
+    let total: f32 = clips.iter().map(|(_, c)| c.duration).sum();
+    let mut t = clip_time(total, time, looping);
+    let last = clips.len().checked_sub(1)?;
+    for (i, (_, clip)) in clips.iter().enumerate() {
+        if t < clip.duration || i == last {
+            return Some(sample::pose(skel, clip, t));
+        }
+        t -= clip.duration;
+    }
+    None
 }
 
 fn message(ui: &mut Ui, text: &str) {
@@ -110,16 +138,10 @@ fn draw_scene(
     cam: &mut Camera,
     fit_slot: &mut Option<(usize, Fit)>,
 ) {
-    let bones = skel.names.len();
     let mut drawn: Vec<(usize, Vec<V3>)> = Vec::new();
     for (i, a) in actors.iter().enumerate() {
-        if let ActorState::Ready(clip) = &a.state {
-            if clip.fits(bones) {
-                drawn.push((
-                    i,
-                    sample::pose(&skel, clip, clip_time(clip.duration, time, looping)),
-                ));
-            }
+        if let Some(pose) = sample_actor(skel, a, time, looping) {
+            drawn.push((i, pose));
         }
     }
     if drawn.is_empty() {
@@ -128,12 +150,12 @@ fn draw_scene(
     }
 
     if fit_slot.as_ref().map_or(true, |(n, _)| *n != drawn.len()) {
+        // Frame every clip of every drawn actor, at its first moment.
+        let bones = skel.names.len();
         let rest: Vec<Vec<V3>> = drawn
             .iter()
-            .filter_map(|(i, _)| match &actors[*i].state {
-                ActorState::Ready(c) => Some(sample::pose(&skel, c, 0.0)),
-                _ => None,
-            })
+            .flat_map(|(i, _)| actors[*i].playable(bones))
+            .map(|(_, c)| sample::pose(&skel, c, 0.0))
             .collect();
         *fit_slot = Some((drawn.len(), Fit::from_poses(&skel, &rest)));
     }
@@ -195,8 +217,13 @@ fn draw_scene(
         };
         draw_figure(&painter, &proj, fit, &skel, joints, style, neutral);
     }
-    if !drawn.iter().any(|(i, _)| *i == active) {
-        let first = status_text(actors, active);
+    // The highlighted actor is missing altogether, or some part of its sequence is.
+    let notice = if drawn.iter().any(|(i, _)| *i == active) {
+        actors.get(active).and_then(problem_text)
+    } else {
+        Some(status_text(actors, active))
+    };
+    if let Some(first) = notice {
         let at = rect.left_top() + Vec2::splat(8.0);
         painter.text(
             at,

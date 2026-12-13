@@ -16,7 +16,6 @@ pub enum StageEditorAction {
     },
     PreviewHkx {
         tab: usize,
-        event_idx: usize,
     },
     /// Edit another stage of the scene in this window (`index` into [`StageEditorState::stage_list`]).
     SwitchStage {
