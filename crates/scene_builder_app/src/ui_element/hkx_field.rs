@@ -13,6 +13,72 @@ pub(crate) struct HkxFieldResponse {
     /// The "browse for file" icon button was clicked; the caller owns the actual
     /// file-picker (it knows which `event_idx`/tab this field belongs to).
     pub pick_clicked: bool,
+    /// Suggestion the pointer has rested on for a moment (without it being picked), so
+    /// the caller can preview it. `None` when nothing is hovered or the dropdown is closed.
+    pub hovered: Option<String>,
+}
+
+/// How long the pointer must rest on a suggestion before it is reported as hovered, so
+/// sweeping the mouse down the list does not start a clip load for every row passed.
+const HOVER_DWELL_S: f64 = 0.12;
+
+/// The suggestion currently hovered in some field of the stage editor, for the preview.
+#[derive(Clone)]
+pub(crate) struct HkxHover {
+    pub tab: usize,
+    pub stem: String,
+}
+
+fn hover_key() -> egui::Id {
+    egui::Id::unique("hkx_field_hovered_suggestion")
+}
+
+/// Call once per frame *before* drawing the fields: forgets last frame's hover.
+pub(crate) fn begin_hover_frame(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.remove::<HkxHover>(hover_key()));
+}
+
+/// Call after each field with its response: records the hovered suggestion (if any).
+pub(crate) fn publish_hover(ctx: &egui::Context, tab: usize, resp: &HkxFieldResponse) {
+    if let Some(stem) = &resp.hovered {
+        let hover = HkxHover {
+            tab,
+            stem: stem.clone(),
+        };
+        ctx.data_mut(|d| d.insert_temp(hover_key(), hover));
+    }
+}
+
+/// Call once per frame *after* drawing the fields: the suggestion hovered this frame.
+pub(crate) fn take_hover(ctx: &egui::Context) -> Option<HkxHover> {
+    ctx.data(|d| d.get_temp::<HkxHover>(hover_key()))
+}
+
+/// Debounce for the hovered row: `Some(row)` once the pointer has stayed on it for
+/// [`HOVER_DWELL_S`]; asks for a repaint when the wait is not over yet.
+fn settle_hover(ui: &egui::Ui, id: egui::Id, row: Option<&str>) -> Option<String> {
+    let key = id.with("hover_dwell");
+    let Some(row) = row else {
+        ui.ctx().data_mut(|d| d.remove::<(String, f64, f64)>(key));
+        return None;
+    };
+    let now = ui.input(|i| i.time);
+    let prev = ui.ctx().data(|d| d.get_temp::<(String, f64, f64)>(key));
+    // Same row seen on a recent frame: keep its start time, otherwise start over.
+    let since = match prev {
+        Some((r, since, last)) if r == row && now - last < 0.5 => since,
+        _ => now,
+    };
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(key, (row.to_string(), since, now)));
+    let waited = now - since;
+    if waited >= HOVER_DWELL_S {
+        Some(row.to_string())
+    } else {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs_f64(HOVER_DWELL_S - waited));
+        None
+    }
 }
 
 /// Key under which the field's measured outer height is stored between frames.
@@ -118,13 +184,21 @@ pub(crate) fn hkx_filename_field(
     // below makes the field surrender focus on this very frame (the click lands
     // outside it), so gating on focus here would drop that same click.
     if !egui::Popup::is_id_open(ui.ctx(), popup_id) {
-        return HkxFieldResponse { pick_clicked };
+        settle_hover(ui, id, None);
+        return HkxFieldResponse {
+            pick_clicked,
+            hovered: None,
+        };
     }
 
     let suggestions = index.suggest(stem);
     if suggestions.is_empty() {
         egui::Popup::close_id(ui.ctx(), popup_id);
-        return HkxFieldResponse { pick_clicked };
+        settle_hover(ui, id, None);
+        return HkxFieldResponse {
+            pick_clicked,
+            hovered: None,
+        };
     }
 
     // Dropdown placement: open directly below the field when there's room, otherwise
@@ -146,6 +220,14 @@ pub(crate) fn hkx_filename_field(
     };
     // Frame padding eats a little of the height too.
     let max_list_h = (avail_h - 12.0).clamp(40.0, sizing::HKX_SUGGEST_MAX_H);
+    // The list's height is computed here instead of left to the scroll area's
+    // auto-shrink: that one sizes itself from the *previous* frame's content, which
+    // does not exist yet when the popup first opens (it came out two rows tall).
+    let row_h = ui.spacing().interact_size.y;
+    let row_gap = ui.spacing().item_spacing.y;
+    let content_h = suggestions.len() as f32 * (row_h + row_gap) - row_gap;
+    let list_h = content_h.min(max_list_h);
+    let mut hovered_row: Option<String> = None;
 
     egui::Popup::from_response(&field_resp)
         .id(popup_id)
@@ -163,16 +245,20 @@ pub(crate) fn hkx_filename_field(
             // dropdown's outer edge lines up with the field's.
             let pad = egui::Frame::popup(ui.style()).total_margin().sum().x;
             ui.set_width((field_rect.width().max(180.0) - pad).max(0.0));
-            let row_h = ui.spacing().interact_size.y;
             egui::ScrollArea::vertical()
-                .max_height(max_list_h)
-                .auto_shrink([false, true])
+                .max_height(list_h)
+                .min_scrolled_height(list_h)
+                .auto_shrink([false, false])
                 .show_rows(ui, row_h, suggestions.len(), |ui, range| {
                     // Justified layout: rows fill the width and keep their text left-aligned.
                     ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
                         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
                         for s in &suggestions[range] {
-                            if ui.selectable_label(false, format!("{s}.hkx")).clicked() {
+                            let row = ui.selectable_label(false, format!("{s}.hkx"));
+                            if row.hovered() {
+                                hovered_row = Some(s.clone());
+                            }
+                            if row.clicked() {
                                 *stem = s.clone();
                                 egui::Popup::close_id(ui.ctx(), popup_id);
                             }
@@ -181,5 +267,8 @@ pub(crate) fn hkx_filename_field(
                 });
         });
 
-    HkxFieldResponse { pick_clicked }
+    HkxFieldResponse {
+        pick_clicked,
+        hovered: settle_hover(ui, id, hovered_row.as_deref()),
+    }
 }

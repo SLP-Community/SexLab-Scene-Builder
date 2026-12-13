@@ -2,7 +2,7 @@ use super::editor_form;
 use super::editor_states::{StageEditorAction, StageEditorState};
 use crate::app_main::app_base::SceneBuilderApp;
 use crate::ui_base::{colors, sizing};
-use crate::ui_element::panel_collapse;
+use crate::ui_element::{hkx_field, panel_collapse};
 use crate::window_graph::nodes_layout;
 use crate::window_stage::preview::{state::Shared, view::panel as preview_panel};
 use egui::{Context, ViewportBuilder, ViewportCommand, ViewportId};
@@ -182,6 +182,7 @@ impl SceneBuilderApp {
                         pending_action,
                         ..
                     } = &mut *b;
+                    hkx_field::begin_hover_frame(ui.ctx());
                     let action = editor_form::editor_form(
                         ui,
                         editor,
@@ -193,9 +194,13 @@ impl SceneBuilderApp {
                         *pending_action = Some(action);
                     }
                     // Let the HKX preview follow what is being edited (all actors + active tab).
-                    let changed = snapshot
-                        .lock()
-                        .map_or(false, |mut s| s.update(&editor.draft, editor.active_tab));
+                    // A suggestion hovered in a field's dropdown is previewed in its place.
+                    let hover = hkx_field::take_hover(ui.ctx()).map(|h| (h.tab, h.stem));
+                    let changed = snapshot.lock().map_or(false, |mut s| {
+                        let stage_changed = s.update(&editor.draft, editor.active_tab);
+                        let hover_changed = s.set_hover(hover);
+                        stage_changed || hover_changed
+                    });
                     if changed {
                         ui.ctx().request_repaint();
                     }

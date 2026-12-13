@@ -61,15 +61,26 @@ impl HkxIndex {
     }
 
     /// All known stems (original on-disk casing) whose name contains `query`, closest
-    /// (prefix) matches first, then by length. Empty `query` returns nothing.
+    /// (prefix) matches first, then by length. Empty `query` returns every known stem,
+    /// alphabetically.
     pub fn suggest(&self, query: &str) -> Vec<String> {
         let q = key(query);
-        if q.is_empty() {
-            return Vec::new();
-        }
         let Ok(g) = self.files.lock() else {
             return Vec::new();
         };
+        if q.is_empty() {
+            let mut all: Vec<String> = g
+                .iter()
+                .map(|(k, path)| {
+                    path.file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(k.as_str())
+                        .to_string()
+                })
+                .collect();
+            all.sort_by_cached_key(|n| (n.to_lowercase(), n.clone()));
+            return all;
+        }
         let mut starts: Vec<String> = Vec::new();
         let mut contains: Vec<String> = Vec::new();
         for (k, path) in g.iter() {

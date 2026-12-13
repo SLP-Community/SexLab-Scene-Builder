@@ -10,6 +10,9 @@ pub(crate) struct StageSnapshot {
     pub active_tab: usize,
     /// Which event of the active position to show (sequence animations).
     pub active_event: usize,
+    /// Suggestion hovered in the HKX dropdown of a position's field: `(position, stem)`.
+    /// While set, that position previews this stem instead of what its field holds.
+    pub hover: Option<(usize, String)>,
     pub version: u64,
 }
 
@@ -31,5 +34,15 @@ impl StageSnapshot {
             self.version += 1;
         }
         changed
+    }
+
+    /// Returns true if the hovered suggestion changed.
+    pub fn set_hover(&mut self, hover: Option<(usize, String)>) -> bool {
+        if hover == self.hover {
+            return false;
+        }
+        self.hover = hover;
+        self.version += 1;
+        true
     }
 }

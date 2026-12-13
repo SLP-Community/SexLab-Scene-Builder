@@ -82,6 +82,9 @@ fn new_actor(sh: &Shared, ctx: &Context, event: String, path: Option<PathBuf>) -
     }
 }
 
+/// How many decoded clips to keep around besides the ones on screen.
+const CLIP_CACHE_MAX: usize = 6;
+
 /// Bring the actor list in line with the stage editor and the file index.
 pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
     let index_version = sh.index.version();
@@ -92,8 +95,11 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
     st.seen_snapshot = snap.version;
     st.seen_index = index_version;
 
-    let mut old: Vec<Option<Actor>> = std::mem::take(&mut st.actors)
+    // Anything that was shown or cached before can be reused (oldest first, so what is
+    // left over can be cached in order).
+    let mut old: Vec<Option<Actor>> = std::mem::take(&mut st.cache)
         .into_iter()
+        .chain(std::mem::take(&mut st.actors))
         .map(Some)
         .collect();
     let mut next = Vec::with_capacity(snap.events.len());
@@ -103,10 +109,14 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
         } else {
             0
         };
-        let event = events
-            .get(slot)
-            .map(|e| e.trim().to_string())
-            .unwrap_or_default();
+        // A suggestion hovered in this position's dropdown stands in for its field's value.
+        let event = match &snap.hover {
+            Some((tab, stem)) if *tab == i => stem.trim().to_string(),
+            _ => events
+                .get(slot)
+                .map(|e| e.trim().to_string())
+                .unwrap_or_default(),
+        };
         let path = if event.is_empty() {
             None
         } else {
@@ -126,6 +136,17 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
         });
     }
     st.actors = next;
+    // Keep finished clips that just went off screen; unfinished loads are dropped (their
+    // thread finds no matching actor and discards the result).
+    st.cache = old
+        .into_iter()
+        .flatten()
+        .filter(|a| matches!(a.state, ActorState::Ready(_)))
+        .collect();
+    if st.cache.len() > CLIP_CACHE_MAX {
+        let excess = st.cache.len() - CLIP_CACHE_MAX;
+        st.cache.drain(..excess);
+    }
     st.active = snap.active_tab.min(st.actors.len().saturating_sub(1));
     st.fit = None;
 }

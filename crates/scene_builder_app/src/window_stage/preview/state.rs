@@ -38,6 +38,9 @@ pub(crate) struct PreviewState {
     pub skel: SkelPhase,
     pub(super) skel_gen: u64,
     pub actors: Vec<Actor>,
+    /// Decoded clips of recently shown actors, so hovering back and forth over the
+    /// dropdown's suggestions does not re-read and re-decode the same files.
+    pub(super) cache: Vec<Actor>,
     pub active: usize,
     pub playing: bool,
     pub looping: bool,
@@ -57,6 +60,7 @@ impl PreviewState {
             skel: SkelPhase::Need,
             skel_gen: 0,
             actors: Vec::new(),
+            cache: Vec::new(),
             active: 0,
             playing: true,
             looping: true,
