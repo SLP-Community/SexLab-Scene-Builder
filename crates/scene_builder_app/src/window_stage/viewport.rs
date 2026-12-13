@@ -209,6 +209,31 @@ impl SceneBuilderApp {
         );
     }
 
+    /// The stage editor is modal: while it is open nothing in the main window may be
+    /// edited. The window is drawn as usual, with an invisible layer over it that takes
+    /// every click, drag and scroll. It sits below dialogs and toasts, which stay usable.
+    pub(crate) fn block_input_behind_stage_editor(&mut self, ctx: &Context) {
+        if self.stage_editor_bridge.is_none() {
+            return;
+        }
+        // A text field focused before the editor opened must not keep taking keystrokes.
+        ctx.memory_mut(|m| {
+            if let Some(id) = m.focused() {
+                m.surrender_focus(id);
+            }
+        });
+        let screen = ctx.content_rect();
+        egui::Area::new(egui::Id::unique("stage_editor_input_blocker"))
+            .order(egui::Order::Middle)
+            .fixed_pos(screen.min)
+            .constrain(false)
+            .interactable(true)
+            .show(ctx, |ui| {
+                ui.allocate_response(screen.size(), egui::Sense::click_and_drag())
+                    .on_hover_cursor(egui::CursorIcon::NotAllowed);
+            });
+    }
+
     /// Poll the bridge for actions produced by the child viewport's callback.
     /// Called from the main viewport's update, **after**
     /// `maybe_render_stage_editor_viewport`.
