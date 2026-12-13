@@ -85,7 +85,6 @@ pub fn controls(ui: &mut Ui, st: &mut PreviewState) -> bool {
     let has_clip = duration > 0.0;
     if !has_clip {
         *time = 0.0;
-        *playing = false;
     }
     ui.horizontal(|ui| {
         if ui

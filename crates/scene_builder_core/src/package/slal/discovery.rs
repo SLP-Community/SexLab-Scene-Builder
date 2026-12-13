@@ -216,13 +216,15 @@ pub fn collect_slal_enrich_files_shallow(
     Ok(())
 }
 
-/// Collect FNIS list files and source.txt files from a SLAL pack directory.
+/// Collect FNIS list files and source.txt files from a SLAL pack directory, plus the stem of
+/// every `.hkx` file found along the way.
 pub fn collect_slal_enrich_files(
     dir: &Path,
     fnis_lists: &mut Vec<PathBuf>,
     source_files: &mut Vec<PathBuf>,
+    hkx_stems: &mut Vec<String>,
 ) -> Result<(), String> {
-    collect_slal_enrich_files_rec(dir, fnis_lists, source_files, 0)
+    collect_slal_enrich_files_rec(dir, fnis_lists, source_files, hkx_stems, 0)
 }
 
 fn classify_enrich_file(
@@ -278,6 +280,7 @@ fn collect_slal_enrich_files_rec(
     dir: &Path,
     fnis_lists: &mut Vec<PathBuf>,
     source_files: &mut Vec<PathBuf>,
+    hkx_stems: &mut Vec<String>,
     depth: usize,
 ) -> Result<(), String> {
     if depth > MAX_WALK_DEPTH {
@@ -287,8 +290,21 @@ fn collect_slal_enrich_files_rec(
     for entry in entries {
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
-        if path.is_dir() {
-            collect_slal_enrich_files_rec(&path, fnis_lists, source_files, depth + 1)?;
+        let is_dir = match entry.file_type() {
+            Ok(ft) if !ft.is_symlink() => ft.is_dir(),
+            _ => path.is_dir(),
+        };
+        if is_dir {
+            collect_slal_enrich_files_rec(&path, fnis_lists, source_files, hkx_stems, depth + 1)?;
+            continue;
+        }
+        if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("hkx"))
+        {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                hkx_stems.push(stem.to_string());
+            }
             continue;
         }
         classify_enrich_file(path, fnis_lists, source_files);

@@ -290,6 +290,7 @@ impl SceneBuilderApp {
                     slal_candidates,
                     slal_candidate_idx,
                 } => {
+                    let t0 = std::time::Instant::now();
                     self.package = package;
                     self.dirty = dirty;
                     self.slal_candidates = slal_candidates;
@@ -303,6 +304,7 @@ impl SceneBuilderApp {
                         self.selected_scene = None;
                         self.selected_stage = None;
                     }
+                    info!("apply imported package took {:?}", t0.elapsed());
                 }
             }
             ctx.request_repaint();

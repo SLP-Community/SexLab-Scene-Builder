@@ -8,9 +8,23 @@ use crate::package::project::scene::Scene;
 use serde::{Deserialize, Serialize};
 
 use super::super::fnis::parse::{
-    anim_objs_to_csv, lookup_fnis_objects, parse_fnis_event_files, parse_fnis_footik_keys,
-    parse_fnis_list_file, FnisAnimObjects,
+    anim_objs_to_csv, fnis_tail_index, lookup_fnis_objects_in, parse_fnis_event_files,
+    parse_fnis_footik_keys, parse_fnis_list, FnisAnimObjects,
 };
+
+/// An FNIS AnimList's path and decoded text, read once and shared by every import step.
+pub(crate) type FnisText = (PathBuf, String);
+
+/// Read FNIS lists once; they are often not UTF-8, so decoding is lossy.
+pub(crate) fn read_fnis_lists(paths: &[PathBuf]) -> Result<Vec<FnisText>, String> {
+    paths
+        .iter()
+        .map(|p| {
+            let bytes = std::fs::read(p).map_err(|e| e.to_string())?;
+            Ok((p.clone(), String::from_utf8_lossy(&bytes).into_owned()))
+        })
+        .collect()
+}
 
 /// Result summary of an enrich pass (from FNIS lists).
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -54,29 +68,35 @@ impl Package {
         fnis_lists: &[PathBuf],
         pack_dir: &Path,
     ) -> usize {
-        self.resolve_events_to_hkx_files_opt(fnis_lists, Some(pack_dir))
+        let texts: Vec<FnisText> = fnis_lists
+            .iter()
+            .filter_map(|p| read_fnis_lists(std::slice::from_ref(p)).ok())
+            .flatten()
+            .collect();
+        let mut on_disk: Vec<String> = Vec::new();
+        collect_hkx_stems(pack_dir, 0, &mut on_disk);
+        self.resolve_events_with(&texts, &on_disk)
     }
 
-    /// Same as [`Self::resolve_events_to_hkx_files`], but only scans disk for `.hkx` stems
-    /// when `pack_dir` is `Some`.
-    pub(crate) fn resolve_events_to_hkx_files_opt(
+    /// Same as [`Self::resolve_events_to_hkx_files`], with the lists and the on-disk `.hkx`
+    /// stems already gathered.
+    pub(crate) fn resolve_events_with(
         &mut self,
-        fnis_lists: &[PathBuf],
-        pack_dir: Option<&Path>,
+        fnis_lists: &[FnisText],
+        on_disk: &[String],
     ) -> usize {
         let mut by_event: HashMap<String, String> = HashMap::new();
-        for list in fnis_lists {
-            // lists are often not UTF-8
-            let Ok(bytes) = std::fs::read(list) else {
-                continue;
-            };
-            for (event, stem) in parse_fnis_event_files(&String::from_utf8_lossy(&bytes)) {
+        for (_, text) in fnis_lists {
+            for (event, stem) in parse_fnis_event_files(text) {
                 by_event.entry(event).or_insert(stem);
             }
         }
-        let mut on_disk: Vec<String> = Vec::new();
-        if let Some(dir) = pack_dir {
-            collect_hkx_stems(dir, 0, &mut on_disk);
+        let mut stems: HashMap<String, (&str, usize)> = HashMap::new();
+        for s in on_disk {
+            stems
+                .entry(s.to_ascii_lowercase())
+                .and_modify(|(_, n)| *n += 1)
+                .or_insert((s.as_str(), 1));
         }
 
         let mut rewritten = 0;
@@ -93,7 +113,7 @@ impl Package {
                         let stem = by_event
                             .get(&key)
                             .cloned()
-                            .or_else(|| unique_prefixed_match(&key, &on_disk));
+                            .or_else(|| unique_prefixed_match(&key, &stems));
                         if let Some(stem) = stem {
                             if *ev != stem {
                                 *ev = stem;
@@ -121,7 +141,7 @@ impl Package {
     /// one mod root and `SLAnims/source/` may be absent.
     pub(crate) fn resolve_anim_dir_from_fnis_lists(
         &self,
-        fnis_lists: &[PathBuf],
+        fnis_lists: &[FnisText],
     ) -> Option<String> {
         let mut pack_events: HashSet<String> = HashSet::new();
         for scene in self.scenes.values() {
@@ -147,15 +167,12 @@ impl Package {
         // Accumulate match counts per AnimDirName (a single pack can have both human and
         // creature lists under separate races sharing the same `<AnimDirName>`).
         let mut counts: HashMap<String, (String, usize)> = HashMap::new();
-        for list in fnis_lists {
+        for (list, text) in fnis_lists {
             let Some(anim_dir) = anim_dir_from_fnis_list_path(list) else {
                 continue;
             };
-            let Ok(bytes) = std::fs::read(list) else {
-                continue;
-            };
             let mut list_events: HashSet<String> = HashSet::new();
-            for (ev, _) in parse_fnis_event_files(&String::from_utf8_lossy(&bytes)) {
+            for (ev, _) in parse_fnis_event_files(text) {
                 list_events.insert(ev);
             }
             let hits = pack_events
@@ -187,29 +204,35 @@ impl Package {
         &mut self,
         paths: &[PathBuf],
     ) -> Result<EnrichSummary, String> {
+        self.enrich_from_fnis_texts(&read_fnis_lists(paths)?)
+    }
+
+    /// [`Self::enrich_from_fnis_animlists`] over lists that are already read.
+    pub(crate) fn enrich_from_fnis_texts(
+        &mut self,
+        lists: &[FnisText],
+    ) -> Result<EnrichSummary, String> {
         let mut summary = EnrichSummary {
-            files: paths.len(),
+            files: lists.len(),
             ..Default::default()
         };
         let mut merged: HashMap<String, FnisAnimObjects> = HashMap::new();
         let mut footik: HashMap<String, FnisAnimObjects> = HashMap::new();
-        for path in paths {
-            // lists are often not UTF-8
-            if let Ok(bytes) = std::fs::read(path) {
-                for key in parse_fnis_footik_keys(&String::from_utf8_lossy(&bytes)) {
-                    footik.insert(key, FnisAnimObjects::default());
-                }
+        for (_, text) in lists {
+            for key in parse_fnis_footik_keys(text) {
+                footik.insert(key, FnisAnimObjects::default());
             }
-            let parsed = parse_fnis_list_file(path)?;
-            for (event, objs) in parsed {
+            for (event, objs) in parse_fnis_list(text) {
                 merged.insert(event, objs);
             }
         }
         summary.animations_in_source = merged.len();
 
+        let merged_tails = fnis_tail_index(&merged);
         let mut matched_events: HashSet<String> = HashSet::new();
         for scene in self.scenes.values_mut() {
-            let updated = apply_fnis_animlist_objects(scene, &merged, &mut matched_events);
+            let updated =
+                apply_fnis_animlist_objects(scene, &merged, &merged_tails, &mut matched_events);
             if updated > 0 {
                 summary.scenes_enriched += 1;
                 summary.positions_updated += updated;
@@ -223,13 +246,14 @@ impl Package {
         summary.unmatched_ids.sort();
 
         if !footik.is_empty() {
+            let footik_tails = fnis_tail_index(&footik);
             for scene in self.scenes.values_mut() {
                 for stage in &mut scene.stages {
                     for pos in &mut stage.positions {
                         let Some(event) = pos.event.first().filter(|e| !e.is_empty()) else {
                             continue;
                         };
-                        if lookup_fnis_objects(&footik, event).is_some() {
+                        if lookup_fnis_objects_in(&footik, &footik_tails, event).is_some() {
                             pos.foot_ik_disable = true;
                         }
                     }
@@ -258,6 +282,7 @@ fn anim_dir_from_fnis_list_path(list_path: &Path) -> Option<String> {
 fn apply_fnis_animlist_objects(
     scene: &mut Scene,
     map: &HashMap<String, FnisAnimObjects>,
+    tails: &HashMap<&str, &str>,
     matched_events: &mut HashSet<String>,
 ) -> usize {
     let mut updated = 0;
@@ -266,7 +291,7 @@ fn apply_fnis_animlist_objects(
             let Some(event) = pos.event.first().filter(|e| !e.is_empty()) else {
                 continue;
             };
-            let Some((map_key, objs)) = lookup_fnis_objects(map, event) else {
+            let Some((map_key, objs)) = lookup_fnis_objects_in(map, tails, event) else {
                 continue;
             };
             matched_events.insert(map_key.to_string());
@@ -306,16 +331,16 @@ fn collect_hkx_stems(dir: &Path, depth: usize, out: &mut Vec<String>) {
     }
 }
 
-/// The single stem equal to `event` minus a leading `<prefix>_`.
-fn unique_prefixed_match(event_lower: &str, stems: &[String]) -> Option<String> {
-    let mut hits = stems.iter().filter(|s| {
-        let s = s.to_ascii_lowercase();
-        event_lower.len() > s.len()
-            && event_lower.ends_with(&s)
-            && event_lower.as_bytes()[event_lower.len() - s.len() - 1] == b'_'
-    });
-    match (hits.next(), hits.next()) {
-        (Some(s), None) => Some(s.clone()),
-        _ => None,
+/// The single stem equal to `event` minus a leading `<prefix>_`. `stems` maps each lowercase
+/// stem to its original spelling and how many files carry it.
+fn unique_prefixed_match(event_lower: &str, stems: &HashMap<String, (&str, usize)>) -> Option<String> {
+    let mut found: Option<&str> = None;
+    let mut total = 0;
+    for (i, _) in event_lower.match_indices('_') {
+        if let Some(&(orig, n)) = stems.get(&event_lower[i + 1..]) {
+            total += n;
+            found = Some(orig);
+        }
     }
+    found.filter(|_| total == 1).map(str::to_string)
 }

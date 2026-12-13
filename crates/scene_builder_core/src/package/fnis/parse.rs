@@ -153,9 +153,25 @@ pub fn parse_fnis_list_file(path: &Path) -> Result<HashMap<String, FnisAnimObjec
 }
 
 /// Match a project event id against FNIS map keys (exact, or strip 4-char SLSB hash prefix).
-/// Returns `(map_key, objects)`.
+/// Returns `(map_key, objects)`. Builds the lookup index per call; use
+/// [`lookup_fnis_objects_in`] with one [`fnis_tail_index`] when matching many events.
 pub fn lookup_fnis_objects<'a>(
     map: &'a HashMap<String, FnisAnimObjects>,
+    event: &str,
+) -> Option<(&'a str, &'a FnisAnimObjects)> {
+    lookup_fnis_objects_in(map, &fnis_tail_index(map), event)
+}
+
+/// Map from each key minus its first 4 chars to the full key, for [`lookup_fnis_objects_in`].
+pub fn fnis_tail_index(map: &HashMap<String, FnisAnimObjects>) -> HashMap<&str, &str> {
+    map.keys()
+        .filter_map(|k| k.get(4..).map(|tail| (tail, k.as_str())))
+        .collect()
+}
+
+pub fn lookup_fnis_objects_in<'a>(
+    map: &'a HashMap<String, FnisAnimObjects>,
+    tails: &HashMap<&'a str, &'a str>,
     event: &str,
 ) -> Option<(&'a str, &'a FnisAnimObjects)> {
     let key = event.to_ascii_lowercase();
@@ -163,27 +179,12 @@ pub fn lookup_fnis_objects<'a>(
         return Some((k.as_str(), v));
     }
     // SLSB events are often `{4-char-hash}{classicEvent}`
-    if key.len() > 4 {
-        let rest = &key[4..];
-        if rest
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphanumeric())
-        {
-            if let Some((k, v)) = map.get_key_value(rest) {
-                return Some((k.as_str(), v));
-            }
-        }
+    if let Some((k, v)) = key.get(4..).and_then(|rest| map.get_key_value(rest)) {
+        return Some((k.as_str(), v));
     }
-    // Classic list event may include a hash the project event already has — try ±4 len suffix
-    for (k, v) in map {
-        if key.ends_with(k.as_str()) || k.ends_with(key.as_str()) {
-            if key.len() >= 4 && (key.len() == k.len() + 4 || k.len() == key.len() + 4) {
-                return Some((k.as_str(), v));
-            }
-        }
-    }
-    None
+    // Classic list event may include a hash the project event already has
+    let k = tails.get(key.as_str())?;
+    map.get_key_value(*k).map(|(k, v)| (k.as_str(), v))
 }
 
 pub fn anim_objs_to_csv(objs: &[String]) -> String {

@@ -1,4 +1,4 @@
-use std::{fs, io::BufReader, path::PathBuf};
+use std::{fs, io::BufReader, path::PathBuf, time::Instant};
 
 use crate::definitions::{
     racekeys::map_legacy_to_racekey,
@@ -12,6 +12,7 @@ use super::super::project::{
     scene::{position::Position, stage::Stage, Scene},
     Package,
 };
+use super::super::io::enrich::read_fnis_lists;
 use super::discovery;
 use super::offsets::{
     apply_legacy_center_adjust, invisfurn_furniture_offset, invisfurn_furniture_types,
@@ -27,6 +28,7 @@ impl Package {
         path: PathBuf,
         progress: Option<&dyn Progress>,
     ) -> Result<Package, String> {
+        let t0 = Instant::now();
         if let Some(p) = progress {
             p.set_message("Reading SLAL JSON…");
         }
@@ -42,12 +44,18 @@ impl Package {
 
         let mut fnis_lists = Vec::new();
         let mut source_files = Vec::new();
+        let mut on_disk_hkx = Vec::new();
         if let Some(p) = progress {
             p.set_message("Scanning FNIS lists and sources…");
             p.set_fraction(0.25);
         }
         if let Some(ref dir) = pack_dir {
-            discovery::collect_slal_enrich_files(dir, &mut fnis_lists, &mut source_files)?;
+            discovery::collect_slal_enrich_files(
+                dir,
+                &mut fnis_lists,
+                &mut source_files,
+                &mut on_disk_hkx,
+            )?;
         } else if let Some(parent) = json_path.parent().filter(|p| p.is_dir()) {
             discovery::collect_slal_enrich_files_shallow(
                 parent,
@@ -56,7 +64,10 @@ impl Package {
             )?;
         }
 
+        log::info!("import timing: scan files {:?}", t0.elapsed());
+        let fnis_texts = read_fnis_lists(&fnis_lists)?;
         let mut prjct = Package::parse_slal_json(json_path.clone())?;
+        log::info!("import timing: parse json {:?}", t0.elapsed());
 
         // Resolve the real on-disk AnimDirName:
         // 1. Author source file matching the JSON stem (`anim_dir("...")`)
@@ -64,7 +75,7 @@ impl Package {
         //    mods like Anubs and creature-only packs even when source files aren't shipped)
         // 3. Fallback to `meshes/actors/character/animations` stem or single-dir lookup
         let resolved_anim_dir = discovery::resolve_anim_dir_from_sources(&json_path, &source_files)
-            .or_else(|| prjct.resolve_anim_dir_from_fnis_lists(&fnis_lists))
+            .or_else(|| prjct.resolve_anim_dir_from_fnis_lists(&fnis_texts))
             .or_else(|| {
                 pack_dir
                     .as_deref()
@@ -110,7 +121,7 @@ impl Package {
                 p.set_message("Enriching from FNIS lists…");
                 p.set_fraction(0.5);
             }
-            let summary = prjct.enrich_from_fnis_animlists(&fnis_lists)?;
+            let summary = prjct.enrich_from_fnis_texts(&fnis_texts)?;
             log::info!(
                 "FNIS enrich: {} list(s), {} event(s), {} position(s) updated, {} unmatched",
                 summary.files,
@@ -120,9 +131,11 @@ impl Package {
             );
         }
 
+        log::info!("import timing: fnis enrich {:?}", t0.elapsed());
         // after the FNIS enrich, which matches by event name
-        let resolved = prjct.resolve_events_to_hkx_files_opt(&fnis_lists, pack_dir.as_deref());
+        let resolved = prjct.resolve_events_with(&fnis_texts, &on_disk_hkx);
         log::info!("Resolved {} event(s) to their .hkx file names", resolved);
+        log::info!("import timing: resolve hkx {:?}", t0.elapsed());
 
         // Run the SLAL -> SexLab P+ repair pass (tag cleanup, SLATE logs if present,
         // actor flags/scaling, furniture allow_bed/invisfurn, and per-position InterType
@@ -142,6 +155,7 @@ impl Package {
             })
             .unwrap_or_default();
         repair_package(&mut prjct, &slate_entries);
+        log::info!("import timing: repair {:?}", t0.elapsed());
         // Re-canonicalize official tag casing for the GUI (custom tags stay unchanged).
         for scene in prjct.scenes.values_mut() {
             let mut canonical_scene = Vec::with_capacity(scene.tags.len());
