@@ -623,23 +623,34 @@ pub(crate) fn render_graph_canvas_ui(
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.set_min_width(140.0);
-                    if ui
-                        .add_enabled(can_reverse, egui::Button::new("Reverse link"))
-                        .clicked()
-                    {
-                        reverse = true;
-                    }
-                    if ui
-                        .add_enabled(
-                            exists,
-                            egui::Button::new(
-                                egui::RichText::new("Break link").color(colors::BTN_DANGER),
-                            ),
-                        )
-                        .clicked()
-                    {
-                        break_link = true;
-                    }
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.with_layout(
+                        egui::Layout::top_down_justified(egui::Align::LEFT),
+                        |ui| {
+                            if ui
+                                .add_enabled_ui(can_reverse, |ui| {
+                                    ui.selectable_label(false, "Reverse link")
+                                })
+                                .inner
+                                .clicked()
+                            {
+                                reverse = true;
+                            }
+                            if ui
+                                .add_enabled_ui(exists, |ui| {
+                                    ui.selectable_label(
+                                        false,
+                                        egui::RichText::new("Break link")
+                                            .color(colors::BTN_DANGER),
+                                    )
+                                })
+                                .inner
+                                .clicked()
+                            {
+                                break_link = true;
+                            }
+                        },
+                    );
                 });
             });
         if reverse {

@@ -126,7 +126,7 @@ pub(crate) fn draw_graph_node(
             "Fixed Length Stage",
         ));
     }
-    let icon_draw = (sizing::NODE_ICON_HIT * z.clamp(0.55, 1.35)).max(14.0);
+    let icon_draw = (sizing::NODE_ICON_HIT * z.max(0.55)).max(14.0);
     let icon_y = node_rect.top() + sizing::NODE_HEADER_H * 0.5 * z;
     let mut icon_x = node_rect.left() + 10.0 * z;
     for (kind, color, tip) in &status {
@@ -148,7 +148,7 @@ pub(crate) fn draw_graph_node(
                 });
             }
         }
-        icon_x = icon_rect.right() + 6.0 * z.clamp(0.5, 1.2);
+        icon_x = icon_rect.right() + 6.0 * z.max(0.5);
     }
 
     // Unedited copy: nudge the user toward editing it. Only over the card body, so it never
@@ -182,7 +182,7 @@ pub(crate) fn draw_graph_node(
     } else {
         stage.name.clone()
     };
-    let base_px = (sizing::NODE_NAME_FONT_PX * z.clamp(0.7, 1.25)).max(11.0);
+    let base_px = (sizing::NODE_NAME_FONT_PX * z.max(0.7)).max(11.0);
     let max_w = node_rect.width() - sizing::NODE_NAME_TEXT_MARGIN * z;
     // Shrink the font to fit the card first; only truncate with "…" if even the
     // smallest allowed size can't fit the whole name.

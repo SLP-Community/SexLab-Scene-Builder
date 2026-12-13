@@ -29,28 +29,28 @@ pub(crate) fn draw_node_header_buttons(
     let mut buttons: Vec<(Rect, NodeHeaderButton)> = Vec::new();
     let header_h = (sizing::NODE_HEADER_H * z).max(1.0);
     let pad = (6.0 * z).max(2.0);
-    let gap = (3.0 * z).clamp(1.0, 3.0);
+    let gap = (3.0 * z).max(1.0);
     let mut btn_size = (sizing::NODE_ICON_HIT * z)
-        .clamp(7.0, sizing::NODE_ICON_HIT)
+        .max(7.0)
         .min(header_h - 2.0)
         .max(6.0);
-    let mut root_font_sz = (12.0 * z).clamp(8.0, 12.0);
-    let mut root_font = FontId::proportional(root_font_sz);
-    let mut root_w = painter
-        .layout_no_wrap("Root".to_string(), root_font.clone(), Color32::BLACK)
+    let mut edit_font_sz = (12.0 * z).max(8.0);
+    let mut edit_font = FontId::proportional(edit_font_sz);
+    let mut edit_w = painter
+        .layout_no_wrap("EDIT".to_string(), edit_font.clone(), Color32::BLACK)
         .size()
         .x
         + (6.0 * z).max(4.0);
-    root_w = root_w.max(btn_size);
+    edit_w = edit_w.max(btn_size);
 
-    let strip_w = btn_size * 5.0 + root_w + gap * 5.0;
+    let strip_w = btn_size * 5.0 + edit_w + gap * 5.0;
     let max_strip = (node_rect.width() * 0.62).max(btn_size);
     if strip_w > max_strip {
         let s = max_strip / strip_w;
         btn_size = (btn_size * s).max(6.0);
-        root_w = (root_w * s).max(btn_size);
-        root_font_sz = (root_font_sz * s).max(7.0);
-        root_font = FontId::proportional(root_font_sz);
+        edit_w = (edit_w * s).max(btn_size);
+        edit_font_sz = (edit_font_sz * s).max(7.0);
+        edit_font = FontId::proportional(edit_font_sz);
     }
 
     let entries: [(NodeHeaderButton, &str, Color32); 6] = [
@@ -76,8 +76,8 @@ pub(crate) fn draw_node_header_buttons(
 
     let mut right = node_rect.right() - pad;
     for (btn, tip, color) in entries.iter().rev() {
-        let w = if *btn == NodeHeaderButton::Root {
-            root_w
+        let w = if *btn == NodeHeaderButton::Edit {
+            edit_w
         } else {
             btn_size
         };
@@ -105,12 +105,12 @@ pub(crate) fn draw_node_header_buttons(
             });
         }
         match btn {
-            NodeHeaderButton::Root => {
+            NodeHeaderButton::Edit => {
                 painter.text(
                     btn_rect.center(),
                     egui::Align2::CENTER_CENTER,
-                    "Root",
-                    root_font.clone(),
+                    "EDIT",
+                    edit_font.clone(),
                     *color,
                 );
             }
@@ -135,83 +135,47 @@ fn draw_node_header_icon(
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.5;
     let stroke = Stroke::new((s * 0.18).max(1.25), color);
+    let p = |x: f32, y: f32| Pos2::new(c.x + x * s, c.y + y * s);
     match btn {
-        NodeHeaderButton::Edit => {
-            // Pencil icon
-            let a = Pos2::new(c.x - s * 0.55, c.y + s * 0.55);
-            let b = Pos2::new(c.x + s * 0.25, c.y - s * 0.25);
-            painter.line_segment([a, b], stroke);
-            painter.add(egui::Shape::convex_polygon(
-                vec![
-                    a,
-                    Pos2::new(a.x + s * 0.22, a.y - s * 0.08),
-                    Pos2::new(a.x + s * 0.08, a.y - s * 0.22),
-                ],
-                color,
-                Stroke::NONE,
-            ));
-            let e0 = Pos2::new(c.x + s * 0.15, c.y - s * 0.55);
-            let e1 = Pos2::new(c.x + s * 0.55, c.y - s * 0.15);
-            painter.line_segment([e0, e1], stroke);
-            painter.line_segment([Pos2::new(c.x + s * 0.05, c.y - s * 0.35), e0], stroke);
-            painter.line_segment([Pos2::new(c.x + s * 0.35, c.y - s * 0.05), e1], stroke);
-        }
         NodeHeaderButton::Clone => {
-            // Two overlapping squares
-            let back = Rect::from_min_max(
-                Pos2::new(c.x - s * 0.15, c.y - s * 0.55),
-                Pos2::new(c.x + s * 0.55, c.y + s * 0.15),
-            );
-            let front = Rect::from_min_max(
-                Pos2::new(c.x - s * 0.55, c.y - s * 0.15),
-                Pos2::new(c.x + s * 0.15, c.y + s * 0.55),
-            );
-            painter.rect_stroke(back, 2.0, stroke, egui::StrokeKind::Middle);
-            painter.rect_filled(front, 2.0, colors::GRAPH_NODE_BG);
-            painter.rect_stroke(front, 2.0, stroke, egui::StrokeKind::Middle);
+            // Git-style branch with a plus
+            painter.line_segment([p(-0.45, -0.55), p(-0.45, 0.55)], stroke);
+            painter.circle_filled(p(-0.45, -0.55), s * 0.19, color);
+            painter.circle_filled(p(-0.45, 0.55), s * 0.19, color);
+            painter.add(egui::Shape::line(
+                vec![p(-0.45, 0.2), p(0.0, 0.2), p(0.35, -0.15)],
+                stroke,
+            ));
+            painter.line_segment([p(0.08, -0.4), p(0.68, -0.4)], stroke);
+            painter.line_segment([p(0.38, -0.7), p(0.38, -0.1)], stroke);
         }
         NodeHeaderButton::CloneTo => {
-            // Two squares with arrow (clone to another scene)
-            let back = Rect::from_min_max(
-                Pos2::new(c.x - s * 0.55, c.y - s * 0.45),
-                Pos2::new(c.x + s * 0.05, c.y + s * 0.15),
-            );
-            let front = Rect::from_min_max(
-                Pos2::new(c.x - s * 0.35, c.y - s * 0.2),
-                Pos2::new(c.x + s * 0.25, c.y + s * 0.4),
-            );
-            painter.rect_stroke(back, 1.5, stroke, egui::StrokeKind::Middle);
-            painter.rect_filled(front, 1.5, colors::GRAPH_NODE_BG);
-            painter.rect_stroke(front, 1.5, stroke, egui::StrokeKind::Middle);
-            let tip = Pos2::new(c.x + s * 0.65, c.y + s * 0.05);
-            painter.line_segment([Pos2::new(c.x + s * 0.2, c.y + s * 0.05), tip], stroke);
-            painter.add(egui::Shape::convex_polygon(
+            // Arrow leaving a box (clone to another scene or pack)
+            painter.add(egui::Shape::line(
                 vec![
-                    tip,
-                    Pos2::new(tip.x - s * 0.28, tip.y - s * 0.22),
-                    Pos2::new(tip.x - s * 0.28, tip.y + s * 0.22),
+                    p(-0.1, -0.5),
+                    p(-0.6, -0.5),
+                    p(-0.6, 0.6),
+                    p(0.5, 0.6),
+                    p(0.5, 0.1),
                 ],
-                color,
-                Stroke::NONE,
+                stroke,
+            ));
+            painter.line_segment([p(-0.1, 0.1), p(0.6, -0.6)], stroke);
+            painter.add(egui::Shape::line(
+                vec![p(0.1, -0.6), p(0.6, -0.6), p(0.6, -0.1)],
+                stroke,
             ));
         }
         NodeHeaderButton::Unlink => {
-            // Two chain halves pulled apart, with a slash
-            let h = s * 0.32;
-            let left = Rect::from_min_max(
-                Pos2::new(c.x - s * 0.95, c.y - h),
-                Pos2::new(c.x - s * 0.15, c.y + h),
-            );
-            let right = Rect::from_min_max(
-                Pos2::new(c.x + s * 0.15, c.y - h),
-                Pos2::new(c.x + s * 0.95, c.y + h),
-            );
-            painter.rect_stroke(left, h, stroke, egui::StrokeKind::Middle);
-            painter.rect_stroke(right, h, stroke, egui::StrokeKind::Middle);
-            painter.line_segment(
-                [Pos2::new(c.x - s * 0.3, c.y + s * 0.7), Pos2::new(c.x + s * 0.3, c.y - s * 0.7)],
-                stroke,
-            );
+            // Two interlocked rings cut by a slash
+            let r = s * 0.35;
+            painter.circle_stroke(p(-0.28, 0.0), r, stroke);
+            painter.circle_stroke(p(0.28, 0.0), r, stroke);
+            let a = p(-0.39, 0.56);
+            let b = p(0.39, -0.56);
+            painter.line_segment([a, b], Stroke::new(stroke.width * 3.0, colors::GRAPH_NODE_BG));
+            painter.line_segment([a, b], stroke);
         }
         NodeHeaderButton::Delete => {
             // X mark
@@ -226,7 +190,16 @@ fn draw_node_header_icon(
             );
         }
         NodeHeaderButton::Root => {
-            // Root is drawn as text by the caller
+            // Flag marking the start stage
+            painter.line_segment([p(-0.4, -0.6), p(-0.4, 0.65)], stroke);
+            painter.add(egui::Shape::convex_polygon(
+                vec![p(-0.4, -0.6), p(0.6, -0.3), p(-0.4, 0.05)],
+                color,
+                Stroke::NONE,
+            ));
+        }
+        NodeHeaderButton::Edit => {
+            // Drawn as text by the caller
         }
     }
 }
