@@ -53,8 +53,8 @@ impl Package {
         let display_name = self.display_pack_name();
 
         let root = serde_json::json!({
-            "name": display_name,
             "animations": animations,
+            "name": display_name,
         });
 
         let target_dir = root_dir.join(SLAL_JSON_DIR);
@@ -199,6 +199,15 @@ pub fn slal_timer_seconds(fixed_len_ms: f32) -> f32 {
     }
 }
 
+/// Whole values are written as integers, as hand-written SLAL packs do.
+fn slal_number(value: f32) -> serde_json::Value {
+    if value.fract() == 0.0 {
+        serde_json::json!(value as i64)
+    } else {
+        serde_json::json!(value)
+    }
+}
+
 /// Convert a Scene to a SLAL animation JSON value.
 pub fn scene_to_slal_animation(scene: &Scene) -> Result<serde_json::Value, String> {
     let use_names = scene_has_unique_event_names(&linear_stage_order(scene)?);
@@ -231,7 +240,8 @@ pub fn scene_to_slal_animation_with(
             }
         }
     }
-    tag_set.retain(|t| !t.is_empty());
+    // `postagged` describes position tags, which SLAL does not have
+    tag_set.retain(|t| !t.is_empty() && !t.eq_ignore_ascii_case("postagged"));
     let tags = tag_set.join(",");
 
     let stage_forward_comp: Vec<f32> = stages
@@ -265,23 +275,26 @@ pub fn scene_to_slal_animation_with(
 
             let mut stage_obj = serde_json::json!({ "id": event_id });
             let off = &pos.offset;
-            let raw_forward = off.y + stage_forward_comp[stage_idx];
-            let forward = if raw_forward == 0.0 { 0.0 } else { raw_forward };
-            if off.x != 0.0 || forward != 0.0 || off.z != 0.0 || off.r != 0.0 {
-                // Match Skyrim Location: X=side, Y=forward, Z=up
-                stage_obj["side"] = serde_json::json!(off.x);
-                stage_obj["forward"] = serde_json::json!(forward);
-                stage_obj["up"] = serde_json::json!(off.z);
-                stage_obj["rotate"] = serde_json::json!(off.r);
+            let forward = off.y + stage_forward_comp[stage_idx];
+            // Match Skyrim Location: X=side, Y=forward, Z=up
+            for (key, value) in [
+                ("side", off.x),
+                ("forward", forward),
+                ("up", off.z),
+                ("rotate", off.r),
+            ] {
+                if value != 0.0 {
+                    stage_obj[key] = slal_number(value);
+                }
+            }
+            if pos.strap_on || strap_on {
+                stage_obj["strap_on"] = serde_json::json!(true);
             }
             if pos.open_mouth {
                 stage_obj["open_mouth"] = serde_json::json!(true);
             }
             if pos.silent {
                 stage_obj["silent"] = serde_json::json!(true);
-            }
-            if pos.strap_on || strap_on {
-                stage_obj["strap_on"] = serde_json::json!(true);
             }
             if pos.schlong != 0 {
                 stage_obj["sos"] = serde_json::json!(pos.schlong as i64);
@@ -296,16 +309,15 @@ pub fn scene_to_slal_animation_with(
             actor_stages.push(stage_obj);
         }
 
-        let mut actor = serde_json::json!({
-            "type": actor_type,
-            "stages": actor_stages,
-        });
-        if let Some(race) = race_legacy {
-            actor["race"] = serde_json::json!(race);
-        }
+        let mut actor = serde_json::json!({});
         if info.add_cum != 0 {
             actor["add_cum"] = serde_json::json!(info.add_cum as i64);
         }
+        if let Some(race) = race_legacy {
+            actor["race"] = serde_json::json!(race);
+        }
+        actor["stages"] = serde_json::json!(actor_stages);
+        actor["type"] = serde_json::json!(actor_type);
         actors.push(actor);
     }
 
@@ -351,18 +363,18 @@ pub fn scene_to_slal_animation_with(
     }
 
     let mut anim = serde_json::json!({
+        "actors": actors,
         "id": anim_id,
         "name": anim_name,
-        "actors": actors,
     });
+    if let Some(sound) = anim_sound {
+        anim["sound"] = serde_json::json!(sound);
+    }
     if !tags.is_empty() {
         anim["tags"] = serde_json::json!(tags);
     }
     if let Some(race) = creature_race {
         anim["creature_race"] = serde_json::json!(race);
-    }
-    if let Some(sound) = anim_sound {
-        anim["sound"] = serde_json::json!(sound);
     }
     if !stage_params.is_empty() {
         anim["stages"] = serde_json::json!(stage_params);

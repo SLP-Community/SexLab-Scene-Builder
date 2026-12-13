@@ -37,6 +37,7 @@
 #[path = "../../../../tests/unit/repairer_pipeline.rs"]
 mod tests;
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use crate::package::project::scene::Scene;
@@ -116,7 +117,15 @@ pub fn repair_slal_pack(pkg: &mut Package, pack_dir: &Path) -> Result<(), String
 /// `anim_dir_name` is the pack's resolved `AnimDirName` (`Package::pack_name` after
 /// `discovery::resolve_anim_dir_name`, see the handoff doc §1), not the raw SLAL JSON `name`.
 pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[SlateEntry]) {
-    // All ported repair rules compare tags as lowercase strings (matching slsb-convert.py).
+    // All ported repair rules compare tags as lowercase strings (matching slsb-convert.py),
+    // so tags are lowercased for the duration of this function. Original casing is restored
+    // below for any tag that survives unchanged; official tags get re-capitalized afterward
+    // by the caller's canonical-tag pass, and tags the rules add use their own literal case.
+    let original_casing: HashMap<String, String> = scene
+        .tags
+        .iter()
+        .map(|t| (t.to_lowercase(), t.clone()))
+        .collect();
     for tag in &mut scene.tags {
         *tag = tag.to_lowercase();
     }
@@ -240,5 +249,11 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
     // Python: `if anim_dir_name in ('ZaZAnimsSLSB', 'DDSL'): scene['private'] = True`
     if anim_dir_name == "ZaZAnimsSLSB" || anim_dir_name == "DDSL" {
         scene.private = true;
+    }
+
+    for tag in &mut scene.tags {
+        if let Some(orig) = original_casing.get(tag) {
+            *tag = orig.clone();
+        }
     }
 }
