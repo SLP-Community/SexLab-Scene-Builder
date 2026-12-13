@@ -3,7 +3,7 @@ use crate::behavior_gen::{
     behavior_path_for_list,
     error::HkxPackError,
     generate::visit_lists,
-    generate_behavior_for_list, generate_behavior_to,
+    generate_behavior_for_list,
     hkx_conv::{hkx_bytes_to_xml, xml_to_hkx_bytes},
     race_events::fixed_events_for_race,
     xml_graph::build_behavior_xml,
@@ -15,90 +15,6 @@ use std::{
     hash::{Hash, Hasher},
     path::{Path, PathBuf},
 };
-
-fn object_id_sequence(xml: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    for line in xml.lines() {
-        let t = line.trim_start();
-        if let Some(rest) = t.strip_prefix("<hkobject name=\"") {
-            let (id, rest) = rest.split_once('"').unwrap();
-            if let Some(idx) = rest.find("class=\"") {
-                let rest = &rest[idx + 7..];
-                let (cls, _) = rest.split_once('"').unwrap();
-                out.push((id.to_string(), cls.to_string()));
-            }
-        }
-    }
-    out
-}
-
-fn assert_pack_matches_fixture(pack: &str, race: &str, list_name: &str, hkx_name: &str) {
-    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../research/behavior_samples");
-    let list = samples.join(list_name);
-    let reference = samples.join(hkx_name);
-    assert!(list.is_file(), "missing fixture list {}", list.display());
-    assert!(
-        reference.is_file(),
-        "missing fixture hkx {}",
-        reference.display()
-    );
-
-    let tmp = std::env::temp_dir().join(format!("slsb-beh-unit-{}", {
-        let mut h = DefaultHasher::new();
-        (pack, list_name).hash(&mut h);
-        std::time::SystemTime::now().hash(&mut h);
-        h.finish()
-    }));
-    let _ = fs::remove_dir_all(&tmp);
-    let pack_dir = tmp
-        .join("meshes")
-        .join("actors")
-        .join(race)
-        .join("animations")
-        .join(pack);
-    fs::create_dir_all(&pack_dir).unwrap();
-    let list_path = pack_dir.join(format!("FNIS_{pack}_List.txt"));
-    fs::copy(&list, &list_path).unwrap();
-    let out = tmp.join(format!("{pack}_Behavior.hkx"));
-    generate_behavior_to(&list_path, &out).unwrap_or_else(|e| {
-        panic!("generate failed for {pack}: {e}");
-    });
-    let gen_bytes = fs::read(&out).unwrap();
-    let ref_bytes = fs::read(&reference).unwrap();
-    if gen_bytes != ref_bytes {
-        let xml_path = out.with_extension("xml");
-        panic!(
-            "{pack}: generated HKX differs from reference\n  gen={} ({} bytes)\n  ref={} ({} bytes)\n  gen_xml={}",
-            out.display(),
-            gen_bytes.len(),
-            reference.display(),
-            ref_bytes.len(),
-            xml_path.display()
-        );
-    }
-}
-
-#[test]
-#[ignore = "requires local research/behavior_samples (not in repo)"]
-fn chaurus_matches_reference_hkx() {
-    assert_pack_matches_fixture(
-        "Billyy_CreatureFurniture",
-        "chaurus",
-        "pplus_chaurus_List.txt",
-        "pplus_chaurus_Behavior.hkx",
-    );
-}
-
-#[test]
-#[ignore = "requires local research/behavior_samples (not in repo)"]
-fn lesbiandd_matches_reference_hkx() {
-    assert_pack_matches_fixture(
-        "Billyy_HumanLesbianDD",
-        "character",
-        "pplus_lesbiandd_List.txt",
-        "pplus_lesbiandd_Behavior.hkx",
-    );
-}
 
 #[test]
 fn billy_slp_corpus_byte_identical() {
@@ -241,36 +157,6 @@ fn anpack_user_list_regenerates_byte_identical_behavior() {
         reference.len()
     );
     let _ = fs::remove_dir_all(&tmp);
-}
-
-#[test]
-#[ignore = "requires local research/behavior_samples (not in repo)"]
-fn lesbiandd_xml_object_order_matches_reference() {
-    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../research/behavior_samples");
-    let list = samples.join("pplus_lesbiandd_List.txt");
-    let ref_xml = samples.join("pplus_lesbiandd_Behavior.xml");
-    let text = fs::read_to_string(&list).unwrap();
-    let lines = parse_animlist(&text).unwrap();
-    let fixed = fixed_events_for_race("character");
-    let gen = build_behavior_xml("Billyy_HumanLesbianDD", &lines, &fixed);
-    let ref_text = fs::read_to_string(&ref_xml).unwrap();
-    let gen_seq = object_id_sequence(&gen);
-    let ref_seq = object_id_sequence(&ref_text);
-    let mism = gen_seq
-        .iter()
-        .zip(ref_seq.iter())
-        .enumerate()
-        .filter(|(_, (g, r))| g != r)
-        .take(10)
-        .collect::<Vec<_>>();
-    assert_eq!(
-        gen_seq.len(),
-        ref_seq.len(),
-        "object count gen={} ref={}",
-        gen_seq.len(),
-        ref_seq.len()
-    );
-    assert!(mism.is_empty(), "first object-order mismatches: {:?}", mism);
 }
 
 const INLINE_LIST: &str = "Version V1.0\n\
