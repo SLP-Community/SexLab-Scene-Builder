@@ -499,6 +499,9 @@ fn insert_stage_clone(target: &mut Scene, stage: Stage) -> Result<NanoID, String
     copy.id = NanoID::new_nanoid();
     let idx = target.stages.len();
     let prev_last_id = target.stages.last().map(|s| s.id.clone());
+    let needs_layout = !target.stages.is_empty()
+        && (nodes_layout::nodes_hashmap_all_stacked(target)
+            || nodes_layout::nodes_hashmap_all_origin(target));
     nodes_layout::ensure_graph_node(target, &copy.id, idx);
     if target.stages.is_empty() {
         target.root = copy.id.clone();
@@ -516,5 +519,8 @@ fn insert_stage_clone(target: &mut Scene, stage: Stage) -> Result<NanoID, String
     }
     let new_id = copy.id.clone();
     target.stages.push(copy);
+    if needs_layout {
+        nodes_layout::arrange_all_graph_nodes(target, None);
+    }
     Ok(new_id)
 }
