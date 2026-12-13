@@ -46,6 +46,7 @@ use super::actor_utils;
 use super::guess_pos_tags::{self, PosCounts};
 use super::slate::{self, SlateEntry};
 use super::stage_utils;
+use super::tag_utils::bulk_add;
 use super::tags_repairer;
 
 /// Runs the repair pass over every scene in `pkg`, using `pkg.fnis_mod_name()` (resolved
@@ -109,7 +110,8 @@ pub fn repair_slal_pack(pkg: &mut Package, pack_dir: &Path) -> Result<(), String
 ///    [`actor_utils::process_pos_scaling`]
 /// 7. [`tags_repairer::fix_toys_tag`]
 /// 8. [`stage_utils::process_scene_furniture`]
-/// 9. [`guess_pos_tags::guess_missing_pos_tags`] (only when `scene_tags` has no `postagged`)
+/// 9. [`guess_pos_tags::guess_missing_pos_tags`] (only when `scene_tags` has no `postagged`),
+///    then `postagged` is added to the scene tags
 ///
 /// `anim_dir_name` is the pack's resolved `AnimDirName` (`Package::pack_name` after
 /// `discovery::resolve_anim_dir_name`, see the handoff doc §1), not the raw SLAL JSON `name`.
@@ -228,6 +230,11 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
             &mut scene.stages,
             is_sub_scene,
         );
+        // SexLab P+ reads position tags for interaction detection (the
+        // bFallbackToTagsForDetection fallback) only in scenes tagged PosTagged.
+        if !scene.stages.is_empty() {
+            bulk_add(&mut scene.tags, &["postagged"]);
+        }
     }
 
     // Python: `if anim_dir_name in ('ZaZAnimsSLSB', 'DDSL'): scene['private'] = True`

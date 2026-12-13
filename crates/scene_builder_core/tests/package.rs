@@ -226,6 +226,46 @@ fn slal_import_parses_literal_type_as_all_genders_enabled() {
     let _ = fs::remove_dir_all(&tmp);
 }
 
+/// Imports a three-stage animation with the given SLAL `stages` list; returns each stage's
+/// `fixed_len`.
+fn slal_stage_timers(dir: &str, stages: &str) -> Vec<f32> {
+    let tmp = std::env::temp_dir().join(format!("{dir}_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+    let json = tmp.join("pack.json");
+    fs::write(
+        &json,
+        format!(
+            r#"{{"name":"P","animations":[{{"name":"X","stages":{stages},"actors":[
+                {{"type":"Female","stages":[{{"id":"X_A1_S1"}},{{"id":"X_A1_S2"}},{{"id":"X_A1_S3"}}]}}]}}]}}"#
+        ),
+    )
+    .unwrap();
+    let pack = Package::parse_slal_json(json).unwrap();
+    let _ = fs::remove_dir_all(&tmp);
+    let scene = pack.scenes.values().next().unwrap();
+    scene.stages.iter().map(|s| s.extra.fixed_len).collect()
+}
+
+#[test]
+fn slal_import_times_only_the_numbered_stage() {
+    assert_eq!(
+        slal_stage_timers("slsb_timer_1based", r#"[{"number":2,"timer":5.0}]"#),
+        vec![0.0, 5000.0, 0.0]
+    );
+}
+
+#[test]
+fn slal_import_reads_zero_based_stage_numbers() {
+    assert_eq!(
+        slal_stage_timers(
+            "slsb_timer_0based",
+            r#"[{"number":0,"timer":3.0},{"number":1,"timer":4.0}]"#
+        ),
+        vec![3000.0, 4000.0, 0.0]
+    );
+}
+
 #[test]
 fn slal_export_emits_position_flags_and_sos() {
     let mut female = test_pos("TestAnim_A1_S1");

@@ -336,14 +336,17 @@ impl Package {
                 .get("stages")
                 .or_else(|| animation.get("stage"))
                 .and_then(|v| v.as_array());
+            // SLAL numbers stages from 1. Read an animation as 0-based only when one of its
+            // entries says 0: accepting both per entry put every timer on two stages.
+            let zero_based = stage_extra
+                .is_some_and(|v| v.iter().any(|extra| extra["number"].as_i64() == Some(0)));
             for (i, stage) in scene.stages.iter_mut().enumerate() {
+                let number = if zero_based { i as i64 } else { i as i64 + 1 };
                 // NOTE: SLAL only has one flat tag list per anim (no per-stage concept),
                 // so it belongs on the Scene, not duplicated onto every Stage.
                 if let Some(extra_vec) = stage_extra {
                     for extra in extra_vec {
-                        let n = extra["number"].as_i64().unwrap_or(-1);
-                        // SLAL uses 1-based stage numbers; accept 0-based as a fallback
-                        if n != (i as i64 + 1) && n != i as i64 {
+                        if extra["number"].as_i64() != Some(number) {
                             continue;
                         }
                         // SLAL timer is seconds; SLSB store milliseconds

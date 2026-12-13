@@ -148,6 +148,21 @@ fn postagged_scene_skips_the_guesser() {
 }
 
 #[test]
+fn guessed_scene_is_marked_postagged() {
+    let mut scene = make_scene(
+        "Scene",
+        &["vaginal"],
+        vec![
+            position("Ev_A1_S1", Sex::male(), "Human"),
+            position("Ev_A2_S1", Sex::female(), "Human"),
+        ],
+    );
+    repair_scene(&mut scene, "pack", &[]);
+    assert_eq!(scene.stages[0].positions[0].tags, tags(&["aVaginal"]));
+    assert!(scene.tags.contains(&"postagged".to_string()));
+}
+
+#[test]
 fn repair_package_processes_every_scene() {
     let mut pkg = Package::new();
     pkg.pack_name = "pack".into();

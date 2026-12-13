@@ -6,8 +6,9 @@
 //!
 //! Differences from the Python, all deliberate:
 //! - The Python's global `StoredData.pos_counts` is the pure value [`PosCounts`].
-//! - `'postagged'` is **not** added to the scene tags (it is not in the new closed tag set).
-//!   The caller still owns the original `if 'postagged' not in scene_tags` gate.
+//! - `'postagged'` is added to the scene tags by the caller
+//!   ([`repair_scene`](super::pipeline::repair_scene)), which also owns the original
+//!   `if 'postagged' not in scene_tags` gate.
 //! - A stage with more positions than the scene has actors is truncated instead of raising
 //!   `IndexError`.
 
