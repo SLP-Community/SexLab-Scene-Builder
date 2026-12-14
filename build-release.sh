@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the release artifacts for one platform into target/dist/:
+# Builds the release artifacts into target/dist/:
 #
 #   Linux   scene_builder_app-linux-<arch>.AppImage   (icon + launcher built in)
 #           scene_builder_cli-linux-<arch>
@@ -10,7 +10,10 @@
 #   --skip-build      package binaries that were already built with `cargo build --release`
 #   --target <triple> build for this target (default: the machine's own, using target/release/)
 #
-# Run it on the platform you want to build for (on Windows use Git Bash). The Linux AppImage
+# On Linux without --target, the Windows binaries are cross-compiled too if MinGW-w64 and the
+# x86_64-pc-windows-gnu rustup target are installed.
+#
+# On Windows run it from Git Bash. The Linux AppImage
 # uses `appimagetool` from PATH if installed, otherwise downloads it once into target/appimage/.
 # This is the script .github/workflows/release.yml runs, so CI and local builds match.
 # Double-clicking it: on Linux it opens a terminal by itself; on Windows use build-release.bat.
@@ -42,7 +45,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) skip_build=1 ;;
     --target) triple="${2:?--target needs a value}"; shift ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -131,3 +134,22 @@ fi
 chmod +x "$dist"/* 2>/dev/null || true
 echo "Artifacts in $root/$dist:"
 ls -1 "$dist"
+
+# A plain run on Linux also cross-compiles the Windows binaries.
+if [ "$os" = linux ] && [ ${#target_args[@]} -eq 0 ]; then
+  win=x86_64-pc-windows-gnu
+  win_args=(--target "$win")
+  if [ "$skip_build" -eq 1 ]; then
+    win_args+=(--skip-build)
+    if [ ! -f "target/$win/release/scene_builder_app.exe" ]; then
+      echo "Skipping Windows: no binaries in target/$win/release/"
+      exit 0
+    fi
+  elif ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 \
+      || ! rustup target list --installed 2>/dev/null | grep -x "$win" >/dev/null; then
+    echo "Skipping Windows: needs MinGW-w64 and 'rustup target add $win'"
+    exit 0
+  fi
+  # CI=1 and the empty variable stop the second run from opening a terminal or pausing.
+  CI=1 BUILD_RELEASE_IN_TERMINAL= bash "$root/build-release.sh" "${win_args[@]}"
+fi

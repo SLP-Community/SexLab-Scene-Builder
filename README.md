@@ -38,7 +38,7 @@ cargo run -p scene_builder_cli -- <command>
 
 ## Building release artifacts
 
-Run the script on the platform you want to build for (Git Bash on Windows):
+Run the script on Linux or Windows (Git Bash on Windows):
 
 ```bash
 ./build-release.sh            # or build-release.bat on Windows
@@ -54,6 +54,48 @@ It builds the app and CLI in release mode and packages them into `target/dist/`:
 Options: `--skip-build` re-packages binaries you already built with `cargo build --release`;
 `--target <triple>` cross-builds (this is what CI runs). The AppImage is created with
 `appimagetool`, taken from your `PATH` or downloaded once into `target/appimage/`.
+
+### Cross-compiling for Windows on Linux
+
+A plain `./build-release.sh` on Linux builds the Linux files and then the Windows `.exe` files.
+To build only the Windows files:
+
+```bash
+./build-release.sh --target x86_64-pc-windows-gnu
+```
+
+Requirements:
+
+- Rust **1.95+** installed with `rustup`, plus the Windows target:
+
+  ```bash
+  rustup target add x86_64-pc-windows-gnu
+  ```
+
+- MinGW-w64: compiler, binutils (includes `windres`, used to embed the icon), C runtime,
+  headers and winpthreads:
+
+  ```bash
+  # Arch / CachyOS
+  sudo pacman -S mingw-w64-gcc mingw-w64-binutils mingw-w64-crt mingw-w64-headers mingw-w64-winpthreads
+  # Debian / Ubuntu
+  sudo apt-get install mingw-w64
+  # Fedora
+  sudo dnf install mingw64-gcc mingw64-binutils mingw64-crt mingw64-headers mingw64-winpthreads-static
+  ```
+
+- For a plain run, also the Linux development packages listed under [Linux install](#linux-install).
+
+The script skips the Windows step if `x86_64-w64-mingw32-gcc` or the Rust target is missing. If
+linking fails with `unable to find library -lkernel32`, the linker cannot find the MinGW-w64
+libraries; check that the runtime packages above are installed. This command should print a full
+path, not just the file name:
+
+```bash
+x86_64-w64-mingw32-gcc -print-file-name=libkernel32.a
+```
+
+Release CI builds Windows with MSVC on a Windows runner, so these GNU builds are for local use.
 
 ## Linux install
 
