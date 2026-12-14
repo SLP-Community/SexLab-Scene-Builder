@@ -48,6 +48,37 @@ pub(super) fn empty_clip_trigger_array(id: &str) -> String {
     )
 }
 
+/// `triggers`: `(local_time, event_id, relative_to_end_of_clip)`.
+pub(super) fn clip_trigger_array(id: &str, triggers: &[(f32, i32, bool)]) -> String {
+    let mut items = String::new();
+    for (time, event_id, from_end) in triggers {
+        items.push_str(&format!(
+            r#"
+				<hkobject>
+					<hkparam name="localTime">{time:.6}</hkparam>
+					<hkparam name="event">
+						<hkobject>
+							<hkparam name="id">{event_id}</hkparam>
+							<hkparam name="payload">null</hkparam>
+						</hkobject>
+					</hkparam>
+					<hkparam name="relativeToEndOfClip">{from_end}</hkparam>
+					<hkparam name="acyclic">false</hkparam>
+					<hkparam name="isAnnotation">false</hkparam>
+				</hkobject>"#
+        ));
+    }
+    format!(
+        r#"
+		<hkobject name="{id}" class="hkbClipTriggerArray" signature="0x59c23a0f">
+			<hkparam name="triggers" numelements="{}">{items}
+			</hkparam>
+		</hkobject>
+"#,
+        triggers.len()
+    )
+}
+
 pub(super) fn clip_generator(
     id: &str,
     name: &str,

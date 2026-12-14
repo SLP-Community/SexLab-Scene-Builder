@@ -50,11 +50,13 @@ pub(super) fn variable_binding_set(id: &str, bindings: &[(&str, i32)]) -> String
 				</hkobject>"#
         ));
     }
+    if !items.is_empty() {
+        items.push_str("\n\t\t\t");
+    }
     format!(
         r#"
 		<hkobject name="{id}" class="hkbVariableBindingSet" signature="0x338ad4ff">
-			<hkparam name="bindings" numelements="{}">{items}
-			</hkparam>
+			<hkparam name="bindings" numelements="{}">{items}</hkparam>
 			<hkparam name="indexOfBindingToEnable">-1</hkparam>
 		</hkobject>
 "#,

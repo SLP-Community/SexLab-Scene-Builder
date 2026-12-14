@@ -2,7 +2,10 @@ use super::{
     data::{behavior_graph, graph_data, root_container, string_data, variable_value_set},
     ids::{payload_id_for, xml_escape, IdGen},
     primitives::{event_prop_array, string_payload, variable_binding_set},
-    states::{clip_generator, is_active_modifier, modifier_generator, state_info, state_machine},
+    states::{
+        clip_generator, clip_trigger_array, is_active_modifier, modifier_generator, state_info,
+        state_machine,
+    },
     transitions::{
         blend_transition, local_wildcard_transition, transition_array, wildcard_transition,
     },
@@ -17,7 +20,8 @@ use std::collections::HashMap;
 /// - Each sequence is a top-level `<start_event>_SARoot` state whose generator is its `<start_event>_StM` state machine.
 /// - Stage 1 and re-enter are one state, `<start_event>_REENTER`, that plays stage 1's animation.
 /// - Every state in a sequence's `_StM` shares one local-wildcard array, one entry per stage keyed on that stage's event.
-/// - Clip triggers are always `null`. Stages advance only on events fired from outside the graph.
+/// - Clip triggers are `null` unless the stage has `-T<event>/<seconds>`. A last stage with one
+///   also fires the default-state event and its `_DONE` event near the end of the clip.
 /// - The merged stage-1 state fires HeadTrackingOff on enter. Only the last stage fires HeadTrackingOn on exit.
 /// - The root wildcard enters each sequence on its plain stage-1 event. `_REENTER` is fired only inside the sequence.
 ///
@@ -26,13 +30,18 @@ use std::collections::HashMap;
 /// Each distinct `-AV` variable adds one bool to the variable table, shared across sequences.
 ///
 /// A stage with `-o` gets a private enter/exit array carrying its AnimObject events.
-/// AnimObject payloads come from one behavior-wide cache.
+/// `-ac`/`-ac1` start the animated camera on enter; `-ac`/`-ac0` end it on exit.
+/// AnimObject and camera payloads come from one behavior-wide cache.
+///
+/// Every `-AV` stage after the first has its clip behind its own unbound `BSIsActiveModifier`.
 ///
 /// Event table: the 11 fixed events, one slot per stage (stage 1 uses `<event>_REENTER`),
-/// then one plain stage-1 name and one `<last>_DONE` per sequence.
+/// then one plain stage-1 name and one `<last>_DONE` per sequence, then `-T` events.
 
 /// First state ID of the sequence SARoot states; root wildcards use the same numbering.
 const ROOT_STATE_ID_BASE: i32 = 99;
+
+const CAMERA_PAYLOAD: &str = "Camera3rd [Cam3]";
 
 /// Event names and their indices in the behavior's string-data table.
 struct EventTable {
@@ -117,6 +126,11 @@ fn build_event_table(fixed: &[&str], sequences: &[Sequence]) -> EventTable {
     }
     for seq in sequences.iter().filter(|s| !s.is_empty()) {
         events.register(format!("{}_DONE", seq[seq.len() - 1].event));
+    }
+    for line in sequences.iter().flatten() {
+        for (name, _) in line.triggers() {
+            events.register(name.to_string());
+        }
     }
     events
 }
@@ -274,17 +288,41 @@ impl Builder {
         let is_first = stage_index == 0;
         let is_last = stage_index == n - 1;
         let enter = self.stage_enter(line, is_first, stage_body);
-        let exit = self.stage_exit(is_last, ctx, stage_body);
+        let exit = self.stage_exit(line, is_last, ctx, stage_body);
+
+        let wrapper = (!is_first && line.av_variable().is_some())
+            .then(|| (self.ids.alloc(), self.ids.alloc(), self.ids.alloc()));
+        let triggers = self.stage_triggers(line, is_last, stage_body);
 
         let clip_id = self.ids.alloc();
         stage_body.push_str(&clip_generator(
-            &clip_id, &clip_name, &anim_path, "null", mode,
+            &clip_id, &clip_name, &anim_path, &triggers, mode,
         ));
+
+        let generator = match wrapper {
+            Some((mg_id, bsia_id, vbs_id)) => {
+                let base = xml_escape(&line.event);
+                stage_body.push_str(&variable_binding_set(&vbs_id, &[]));
+                stage_body.push_str(&is_active_modifier(
+                    &bsia_id,
+                    &format!("{base}_IsActive"),
+                    &vbs_id,
+                ));
+                stage_body.push_str(&modifier_generator(
+                    &mg_id,
+                    &format!("{base}_MG"),
+                    &bsia_id,
+                    &clip_id,
+                ));
+                mg_id
+            }
+            None => clip_id,
+        };
         stage_body.push_str(&state_info(
             &state_id,
             &enter,
             &exit,
-            &clip_id,
+            &generator,
             &state_name,
             stage_index as i32,
             &ctx.trans_array_id,
@@ -301,6 +339,15 @@ impl Builder {
             enter_events.push((4, None));
         }
         let mut new_payloads: Vec<(String, String)> = Vec::new();
+        if line.starts_camera() {
+            let payload_id = payload_id_for(
+                &mut self.payload_cache,
+                &mut new_payloads,
+                &mut self.ids,
+                CAMERA_PAYLOAD,
+            );
+            enter_events.push((6, Some(payload_id)));
+        }
         if has_ao {
             for ao in &line.anim_objects {
                 let payload_id = payload_id_for(
@@ -316,8 +363,8 @@ impl Builder {
 
         if enter_events.is_empty() {
             "null".to_string()
-        } else if has_ao {
-            // Private array: this stage's AO events, plus HeadTrackingOff when also stage 0.
+        } else if has_ao || line.starts_camera() {
+            // Private array: this stage's camera and AO events, plus HeadTrackingOff on stage 0.
             let id = self.ids.alloc();
             for (pid, name) in &new_payloads {
                 stage_body.push_str(&string_payload(pid, &xml_escape(name)));
@@ -339,7 +386,13 @@ impl Builder {
     }
 
     /// Exit array for a stage. Returns `null` when it has no events.
-    fn stage_exit(&mut self, is_last: bool, ctx: &SeqCtx, stage_body: &mut String) -> String {
+    fn stage_exit(
+        &mut self,
+        line: &AnimLine,
+        is_last: bool,
+        ctx: &SeqCtx,
+        stage_body: &mut String,
+    ) -> String {
         let mut exit_events: Vec<(i32, Option<String>)> = Vec::new();
         if is_last {
             exit_events.push((5, None));
@@ -349,10 +402,13 @@ impl Builder {
         } else if ctx.ao_churn {
             exit_events.push((1, None));
         }
+        if line.ends_camera() {
+            exit_events.push((7, None));
+        }
 
         if exit_events.is_empty() {
             "null".to_string()
-        } else if is_last && !ctx.any_ao {
+        } else if is_last && !ctx.any_ao && !line.ends_camera() {
             // Plain HeadTrackingOn exit, shared by every such last stage.
             match self.shared_exit_id.clone() {
                 Some(id) => id,
@@ -368,6 +424,26 @@ impl Builder {
             stage_body.push_str(&event_prop_array(&id, &exit_events));
             id
         }
+    }
+
+    /// Clip trigger array for a stage. Returns `null` when it has no `-T` option.
+    fn stage_triggers(&mut self, line: &AnimLine, is_last: bool, stage_body: &mut String) -> String {
+        let own: Vec<(f32, i32, bool)> = line
+            .triggers()
+            .map(|(name, time)| (time, self.events.id_of(name), time < 0.0))
+            .collect();
+        if own.is_empty() {
+            return "null".to_string();
+        }
+        let mut triggers = Vec::new();
+        if is_last {
+            let done = self.events.id_of(&format!("{}_DONE", line.event));
+            triggers.extend([(-0.05, 0, true), (-0.3, done, true)]);
+        }
+        triggers.extend(own);
+        let id = self.ids.alloc();
+        stage_body.push_str(&clip_trigger_array(&id, &triggers));
+        id
     }
 
     /// Emits the root state machine and its per-sequence wildcard transitions.

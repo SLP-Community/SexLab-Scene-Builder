@@ -35,6 +35,24 @@ impl AnimLine {
         })
     }
 
+    /// `-ac` and `-ac1`.
+    pub fn starts_camera(&self) -> bool {
+        self.has_opt("ac") || self.has_opt("ac1")
+    }
+
+    /// `-ac` and `-ac0`.
+    pub fn ends_camera(&self) -> bool {
+        self.has_opt("ac") || self.has_opt("ac0")
+    }
+
+    /// `-T<event>/<seconds>` options. Negative seconds count from the end of the clip.
+    pub fn triggers(&self) -> impl Iterator<Item = (&str, f32)> {
+        self.options.iter().filter_map(|o| {
+            let (event, time) = o.strip_prefix('T')?.rsplit_once('/')?;
+            Some((event, time.parse().ok()?))
+        })
+    }
+
     pub fn has_anim_objects(&self) -> bool {
         self.has_opt("o") || !self.anim_objects.is_empty()
     }
