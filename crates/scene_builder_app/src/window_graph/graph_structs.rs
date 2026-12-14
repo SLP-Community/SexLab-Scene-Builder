@@ -23,6 +23,7 @@ pub struct GraphView {
     pub(crate) connect_drag: Option<NanoID>, // Port-drag connect in progress (source node ID).
     pub(crate) selected_edge: Option<(NanoID, NanoID)>, // Selected link (source, destination), if any.
     pub(crate) reconnect_drag: Option<(NanoID, NanoID)>, // Arrowhead drag in progress (source, destination being moved).
+    pub(crate) raised: Option<NanoID>, // Stage last selected or dragged; drawn in front of the others.
     pub(crate) unedited: HashSet<NanoID>, // Cloned / inserted stages the user hasn't edited yet (this session).
     pub(crate) dragging_node: Option<NanoID>, // Currently dragging node ID, if any.
     pub(crate) pending_node: Option<NanoID>, // Node under pointer awaiting drag threshold before move begins.
@@ -47,6 +48,7 @@ impl Default for GraphView {
             connect_drag: None,
             selected_edge: None,
             reconnect_drag: None,
+            raised: None,
             unedited: HashSet::new(),
             dragging_node: None,
             pending_node: None,

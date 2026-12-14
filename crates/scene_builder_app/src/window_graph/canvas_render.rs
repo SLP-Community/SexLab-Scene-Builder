@@ -54,9 +54,22 @@ pub(crate) fn render_graph_canvas_ui(
     let hover_pos = response.hover_pos();
     let pointer_pos = response.interact_pointer_pos();
 
+    // Back to front: the stage last selected or dragged goes in front of the rest.
+    if let Some(id) = view.selected.clone() {
+        view.raised = Some(id);
+    }
+    let mut z_order: Vec<_> = scene.stages.iter().collect();
+    if let Some(i) = view
+        .raised
+        .as_ref()
+        .and_then(|id| z_order.iter().position(|s| &s.id == id))
+    {
+        let front = z_order.remove(i);
+        z_order.push(front);
+    }
+
     // Compute screen-space rectangles for all nodes (for hit testing)
-    let node_rects: Vec<(NanoID, Rect)> = scene
-        .stages
+    let node_rects: Vec<(NanoID, Rect)> = z_order
         .iter()
         .filter_map(|s| {
             nodes_hashmap.get(&s.id).map(|p| {
@@ -285,7 +298,7 @@ pub(crate) fn render_graph_canvas_ui(
         .flat_map(|n| &n.dest)
         .collect();
 
-    for stage in &scene.stages {
+    for stage in z_order {
         let Some(pos) = nodes_hashmap.get(&stage.id).copied() else {
             continue;
         };

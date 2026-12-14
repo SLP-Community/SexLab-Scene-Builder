@@ -53,7 +53,7 @@ pub(crate) fn draw_graph_node(
     } else if is_sink {
         colors::END_BORDER
     } else {
-        palette.border_strong
+        colors::NODE_BORDER
     };
     let rounding = 6.0 * z.clamp(0.5, 1.5);
     painter.rect_filled(node_rect, rounding, fill);
@@ -66,7 +66,7 @@ pub(crate) fn draw_graph_node(
     );
     painter.rect_stroke(
         node_rect.shrink(2.0 * line_w),
-        (rounding - 2.0 * line_w).max(0.0),
+        (rounding - line_w).max(2.0),
         Stroke::new(line_w, border_color),
         egui::StrokeKind::Inside,
     );
