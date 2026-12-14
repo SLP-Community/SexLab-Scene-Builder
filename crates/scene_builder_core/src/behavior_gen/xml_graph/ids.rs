@@ -44,10 +44,7 @@ pub(super) fn payload_id_for(
     ids: &mut IdGen,
     ao: &str,
 ) -> String {
-    if let Some((_, id)) = payload_cache
-        .iter()
-        .find(|(n, _)| n.eq_ignore_ascii_case(ao))
-    {
+    if let Some((_, id)) = payload_cache.iter().find(|(n, _)| n.eq_ignore_ascii_case(ao)) {
         id.clone()
     } else {
         let id = ids.alloc();

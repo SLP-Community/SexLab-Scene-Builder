@@ -1,14 +1,14 @@
-use crate::catalog::furniture::{furniture_label, FURNITURE_GROUPS};
+use egui::RichText;
+use scene_builder_core::definitions::NanoID;
+
 use crate::app::state::SceneBuilderApp;
+use crate::catalog::furniture::{FURNITURE_GROUPS, furniture_label};
 use crate::config::constants;
 use crate::theme::sizing;
 use crate::widgets::chips::chip;
 use crate::widgets::panel_collapse::{self, Chevron};
-use crate::widgets::tag_card;
 use crate::widgets::toasts::ToastKind;
-use crate::widgets::common;
-use egui::RichText;
-use scene_builder_core::definitions::NanoID;
+use crate::widgets::{common, tag_card};
 
 impl SceneBuilderApp {
     /// Right column: Scene Tags (content only — the furniture sub-panel
@@ -68,10 +68,7 @@ impl SceneBuilderApp {
                     has_tags,
                     egui::Button::new(RichText::new("Clear all").small()).small(),
                 );
-                if btn
-                    .on_hover_text("Remove every tag applied to this scene")
-                    .clicked()
-                {
+                if btn.on_hover_text("Remove every tag applied to this scene").clicked() {
                     if let Some(scene) = self.package.get_scene_mut(&scene_id) {
                         scene.tags.clear();
                     }
@@ -98,11 +95,8 @@ impl SceneBuilderApp {
                 let mut custom_changed = false;
                 let mut blocked = None;
                 if let Some(scene) = self.package.get_scene_mut(&scene_id) {
-                    let excluded: Vec<String> = scene
-                        .stages
-                        .iter()
-                        .flat_map(|s| s.tags.iter().cloned())
-                        .collect();
+                    let excluded: Vec<String> =
+                        scene.stages.iter().flat_map(|s| s.tags.iter().cloned()).collect();
                     let result = tag_card::render_scene_tags_card(
                         ui,
                         "scene_tags",
@@ -176,11 +170,8 @@ impl SceneBuilderApp {
         if let Some(scene) = self.package.get_scene_mut(scene_id) {
             let furniture = &mut scene.furniture;
             let selected_label = {
-                let names: Vec<&str> = furniture
-                    .furni_types
-                    .iter()
-                    .map(|t| furniture_label(t))
-                    .collect();
+                let names: Vec<&str> =
+                    furniture.furni_types.iter().map(|t| furniture_label(t)).collect();
                 if names.is_empty() {
                     "None".to_string()
                 } else {

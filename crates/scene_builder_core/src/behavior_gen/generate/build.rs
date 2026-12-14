@@ -1,18 +1,19 @@
 //! Builds and writes Behavior.hkx files, and walks trees of AnimLists.
 
-use super::dump::write_sidecar_xml;
-use crate::behavior_gen::{
-    animlist::{group_sequences, parse_animlist},
-    hkx::conv::xml_to_hkx_bytes,
-    paths::{behavior_path_for_list, is_fnis_animlist_layout, pack_name_from_list},
-    race_events::{fixed_events_for_race, race_path_from_list},
-    xml_graph::{build_behavior_xml, build_sequence_behavior_xml},
-    BehaviorGenError,
-};
-use log::{info, warn};
-use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
+use std::{fs, io};
+
+use log::{info, warn};
+
+use super::dump::write_sidecar_xml;
+use crate::behavior_gen::BehaviorGenError;
+use crate::behavior_gen::animlist::{group_sequences, parse_animlist};
+use crate::behavior_gen::hkx::conv::xml_to_hkx_bytes;
+use crate::behavior_gen::paths::{
+    behavior_path_for_list, is_fnis_animlist_layout, pack_name_from_list,
+};
+use crate::behavior_gen::race_events::{fixed_events_for_race, race_path_from_list};
+use crate::behavior_gen::xml_graph::{build_behavior_xml, build_sequence_behavior_xml};
 
 /// Generate Behavior.hkx next to the natural behaviors folder for this list.
 pub fn generate_behavior_for_list(list_path: &Path) -> Result<PathBuf, BehaviorGenError> {

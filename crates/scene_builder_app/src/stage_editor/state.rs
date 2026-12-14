@@ -1,9 +1,10 @@
-use crate::config::constants;
-use crate::widgets::tag_card::TagCardState;
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::project::package::scene::position::Position;
 use scene_builder_core::project::package::scene::position_info::PositionInfo;
 use scene_builder_core::project::package::scene::stage::Stage;
+
+use crate::config::constants;
+use crate::widgets::tag_card::TagCardState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StageEditorAction {
@@ -147,12 +148,7 @@ impl StageEditorState {
     }
 
     pub(crate) fn sync_lengths(&mut self) {
-        let n = self
-            .draft
-            .positions
-            .len()
-            .max(self.positions_info.len())
-            .max(1);
+        let n = self.draft.positions.len().max(self.positions_info.len()).max(1);
         while self.draft.positions.len() < n {
             self.draft.positions.push(Position::new(None));
         }

@@ -6,10 +6,9 @@ use std::sync::{Arc, Mutex};
 
 use egui::Context;
 
-use crate::app::state::SceneBuilderApp;
-
 use super::loader::start_skeleton_load;
 use super::state::{HkxPreview, PreviewState, Shared};
+use crate::app::state::SceneBuilderApp;
 
 impl SceneBuilderApp {
     /// Expand the preview panel of the open stage editor, creating the preview on first use.

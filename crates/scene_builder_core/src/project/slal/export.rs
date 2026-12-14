@@ -1,16 +1,15 @@
-use std::{
-    collections::{HashMap, HashSet},
-    fs,
-    io::BufWriter,
-    path::Path,
-};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::io::BufWriter;
+use std::path::Path;
 
 use super::super::constants::{MS_PER_SECOND, SLAL_JSON_DIR};
 use super::super::fnis::write::{sanitize_anim_id, strip_actor_stage_suffix};
-use super::super::package::{
-    scene::{position::Position, position_info::PositionInfo, stage::Stage, Scene},
-    Package,
-};
+use super::super::package::Package;
+use super::super::package::scene::Scene;
+use super::super::package::scene::position::Position;
+use super::super::package::scene::position_info::PositionInfo;
+use super::super::package::scene::stage::Stage;
 use super::offsets::slal_forward_compensation;
 use crate::definitions::racekeys::map_racekey_to_legacy;
 
@@ -232,10 +231,7 @@ pub fn scene_to_slal_animation_with(
     let mut tag_set: Vec<String> = scene.tags.clone();
     if let Some(first_stage) = stages.first() {
         for t in &first_stage.tags {
-            if !tag_set
-                .iter()
-                .any(|existing| existing.eq_ignore_ascii_case(t))
-            {
+            if !tag_set.iter().any(|existing| existing.eq_ignore_ascii_case(t)) {
                 tag_set.push(t.clone());
             }
         }
@@ -244,10 +240,8 @@ pub fn scene_to_slal_animation_with(
     tag_set.retain(|t| !t.is_empty() && !t.eq_ignore_ascii_case("postagged"));
     let tags = tag_set.join(",");
 
-    let stage_forward_comp: Vec<f32> = stages
-        .iter()
-        .map(|s| slal_forward_compensation(s))
-        .collect();
+    let stage_forward_comp: Vec<f32> =
+        stages.iter().map(|s| slal_forward_compensation(s)).collect();
 
     let mut actors = Vec::new();
     let mut creature_race: Option<String> = None;
@@ -340,10 +334,7 @@ pub fn scene_to_slal_animation_with(
         }
         let stage_sound = stage.extra.sound.trim();
         if !stage_sound.is_empty() {
-            let differs = anim_sound
-                .as_deref()
-                .map(|a| a != stage_sound)
-                .unwrap_or(false);
+            let differs = anim_sound.as_deref().map(|a| a != stage_sound).unwrap_or(false);
             if differs {
                 stage_param.insert("sound".into(), serde_json::json!(stage_sound));
                 has_fields = true;

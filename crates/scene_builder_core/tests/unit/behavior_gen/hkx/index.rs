@@ -6,10 +6,11 @@ fn keys_ignore_case_and_extension() {
     assert_eq!(key(" cowgirl_A1_S1.HKX "), "cowgirl_a1_s1");
 }
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use crate::definitions::NanoID;
 use crate::project::package::scene::position::Position;
 use crate::project::package::scene::stage::Extra as StageExtra;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 fn temp_dir(tag: &str) -> PathBuf {
     let nanos = SystemTime::now()

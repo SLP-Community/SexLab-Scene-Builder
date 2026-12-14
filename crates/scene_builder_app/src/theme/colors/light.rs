@@ -1,8 +1,9 @@
+use egui::Color32;
+
 use super::structs::{
     GraphColors, Palette, SexFlagChipChildColors, SexFlagChipColors, TagChipColors,
     TagGroupChildColors, TagGroupColors,
 };
-use egui::Color32;
 
 pub fn palette() -> Palette {
     let accent = Color32::from_rgb(0x16, 0x77, 0xff);

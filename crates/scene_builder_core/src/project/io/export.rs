@@ -1,7 +1,5 @@
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use super::super::package::Package;
 
@@ -55,13 +53,10 @@ impl Package {
 
     pub fn export_into(&self, pack_root: &Path, kind: ExportKind) -> Result<(), String> {
         match kind {
-            ExportKind::SLSB => self
-                .build(pack_root.to_path_buf())
-                .map_err(|e| e.to_string()),
+            ExportKind::SLSB => self.build(pack_root.to_path_buf()).map_err(|e| e.to_string()),
             ExportKind::SLAL => self.write_slal_pack(&pack_root.to_path_buf()),
             ExportKind::Both => {
-                self.build(pack_root.join("SLSB"))
-                    .map_err(|e| e.to_string())?;
+                self.build(pack_root.join("SLSB")).map_err(|e| e.to_string())?;
                 self.write_slal_pack(&pack_root.join("SLAL"))
             }
         }
@@ -105,10 +100,7 @@ impl Package {
         F: FnOnce(&Path) -> Result<(), std::io::Error>,
     {
         let parent = root_dir.parent().unwrap_or_else(|| Path::new("."));
-        let name = root_dir
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("pack");
+        let name = root_dir.file_name().and_then(|s| s.to_str()).unwrap_or("pack");
         let staging = parent.join(format!(".{name}.slsb-staging-{}", std::process::id()));
         let _ = fs::remove_dir_all(&staging);
         fs::create_dir_all(&staging)?;
@@ -147,8 +139,5 @@ pub fn merge_dir_contents(src: &Path, dst: &Path) -> Result<(), std::io::Error> 
 
 /// Check if a directory is non-empty.
 pub fn dir_nonempty(path: &Path) -> bool {
-    path.is_dir()
-        && fs::read_dir(path)
-            .map(|mut d| d.next().is_some())
-            .unwrap_or(false)
+    path.is_dir() && fs::read_dir(path).map(|mut d| d.next().is_some()).unwrap_or(false)
 }

@@ -1,11 +1,10 @@
 //! Handles drawing the custom-drawn node header icons in each node rectangle (shown on hover).
 
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::fonts;
-use crate::theme::sizing;
 use egui::{Color32, FontFamily, FontId, Pos2, Rect, Stroke};
 use scene_builder_core::project::package::scene::stage::Stage;
+
+use crate::config::constants;
+use crate::theme::{colors, fonts, sizing};
 
 /// Button types in the node card header.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -32,10 +31,7 @@ pub(crate) fn draw_node_header_buttons(
     let header_h = (sizing::NODE_HEADER_H * z).max(1.0);
     let pad = (6.0 * z).max(2.0);
     let gap = (3.0 * z).max(1.0);
-    let mut btn_size = (sizing::NODE_ICON_HIT * z)
-        .max(7.0)
-        .min(header_h - 2.0)
-        .max(6.0);
+    let mut btn_size = (sizing::NODE_ICON_HIT * z).max(7.0).min(header_h - 2.0).max(6.0);
     let mut edit_font_sz = (12.0 * z).max(8.0);
     let bold = FontFamily::Name(fonts::BOLD_FAMILY.into());
     let mut edit_font = FontId::new(edit_font_sz, bold.clone());
@@ -181,7 +177,10 @@ fn draw_node_header_icon(
             painter.circle_stroke(p(0.28, 0.0), r, stroke);
             let a = p(-0.39, 0.56);
             let b = p(0.39, -0.56);
-            painter.line_segment([a, b], Stroke::new(stroke.width * 3.0, colors::GRAPH_NODE_BG));
+            painter.line_segment(
+                [a, b],
+                Stroke::new(stroke.width * 3.0, colors::GRAPH_NODE_BG),
+            );
             painter.line_segment([a, b], stroke);
         }
         NodeHeaderButton::Delete => {

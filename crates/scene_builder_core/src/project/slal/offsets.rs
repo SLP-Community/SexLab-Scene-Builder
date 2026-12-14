@@ -22,9 +22,8 @@
 #[path = "../../../tests/unit/project/slal/offsets.rs"]
 mod tests;
 
-use crate::definitions::Offset;
-
 use super::super::package::scene::stage::Stage;
+use crate::definitions::Offset;
 
 // Marker-origin offsets relative to SexLab P+'s furniture anchor, derived from
 // `FurnitureMarkerSex`'s `meshes/CityMarkers/marker*.nif` geometry and
@@ -132,11 +131,7 @@ pub fn slal_forward_compensation(stage: &Stage) -> f32 {
         max_y = max_y.max(pos.offset.y);
     }
     let comp = if min_y + max_y >= 0.0 { max_y } else { min_y };
-    if comp == 0.0 {
-        0.0
-    } else {
-        comp
-    }
+    if comp == 0.0 { 0.0 } else { comp }
 }
 
 /// Returns the `scene.furniture.offset` needed to align a legacy `FurnitureMarkerSex`

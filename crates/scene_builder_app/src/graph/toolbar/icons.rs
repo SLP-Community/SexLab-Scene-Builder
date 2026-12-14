@@ -1,8 +1,8 @@
 //! Handles drawing the custom-drawn toolbar icons (CenterNodes, FitNodes, ArrangeNodes, Pin) for the graph canvas.
 
-use crate::theme::colors;
-use crate::theme::sizing;
 use egui::{Color32, Pos2, Rect, Stroke};
+
+use crate::theme::{colors, sizing};
 
 /// Icon types for the graph toolbar buttons.
 #[derive(Clone, Copy)]
@@ -102,10 +102,16 @@ fn draw_toolbar_icon(painter: &egui::Painter, icon: GraphToolbarIcon, rect: Rect
                 painter.circle_stroke(head, s * 0.42, stroke);
             }
             painter.line_segment(
-                [Pos2::new(c.x - s * 0.45, c.y + s * 0.1), Pos2::new(c.x + s * 0.45, c.y + s * 0.1)],
+                [
+                    Pos2::new(c.x - s * 0.45, c.y + s * 0.1),
+                    Pos2::new(c.x + s * 0.45, c.y + s * 0.1),
+                ],
                 stroke,
             );
-            painter.line_segment([Pos2::new(c.x, c.y + s * 0.1), Pos2::new(c.x, c.y + s)], stroke);
+            painter.line_segment(
+                [Pos2::new(c.x, c.y + s * 0.1), Pos2::new(c.x, c.y + s)],
+                stroke,
+            );
         }
     }
 }

@@ -1,24 +1,24 @@
-use std::{fs, io::BufReader, path::PathBuf, time::Instant};
-
-use crate::definitions::{
-    racekeys::map_legacy_to_racekey,
-    tags::{canonical_tag, contains_tag},
-    NanoID, Node, Sex,
-};
-use crate::Progress;
+use std::fs;
+use std::io::BufReader;
+use std::path::PathBuf;
+use std::time::Instant;
 
 use super::super::constants::{FLEXIBILITY_LVL_FUTA, MS_PER_SECOND};
-use super::super::package::{
-    scene::{position::Position, stage::Stage, Scene},
-    Package,
-};
 use super::super::io::enrich::read_fnis_lists;
+use super::super::package::Package;
+use super::super::package::scene::Scene;
+use super::super::package::scene::position::Position;
+use super::super::package::scene::stage::Stage;
 use super::discovery;
 use super::offsets::{
     apply_legacy_center_adjust, invisfurn_furniture_offset, invisfurn_furniture_types,
 };
 use super::repair::pipeline::{apply_flexible_futa_package, repair_package};
 use super::repair::slate::load_slate_actionlogs_dir;
+use crate::Progress;
+use crate::definitions::racekeys::map_legacy_to_racekey;
+use crate::definitions::tags::{canonical_tag, contains_tag};
+use crate::definitions::{NanoID, Node, Sex};
 
 impl Package {
     /// Import a SLAL pack from either a specific SLAL `.json` file or a pack folder:
@@ -211,30 +211,19 @@ impl Package {
             .ok_or("Missing name attribute")?
             .into();
 
-        let anims = slal["animations"]
-            .as_array()
-            .ok_or("Missing animations attribute")?;
+        let anims = slal["animations"].as_array().ok_or("Missing animations attribute")?;
         for animation in anims {
             let mut scene = Scene::default();
-            scene.name = animation["name"]
-                .as_str()
-                .ok_or("Missing name attribute")?
-                .into();
+            scene.name = animation["name"].as_str().ok_or("Missing name attribute")?.into();
             let crt_race = animation["creature_race"].as_str().unwrap_or_default();
-            let actors = animation["actors"]
-                .as_array()
-                .ok_or("Missing actors attribute")?;
+            let actors = animation["actors"].as_array().ok_or("Missing actors attribute")?;
 
             // initialize stages and copy information for every position into the respective stage
             for (n, position) in actors.iter().enumerate() {
                 let sex = position["type"].as_str().unwrap_or("male").to_lowercase();
-                let events = position["stages"]
-                    .as_array()
-                    .ok_or("Missing stages attribute")?;
-                let actor_add_cum = position
-                    .get("add_cum")
-                    .and_then(|v| v.as_i64())
-                    .unwrap_or(0) as i32;
+                let events = position["stages"].as_array().ok_or("Missing stages attribute")?;
+                let actor_add_cum =
+                    position.get("add_cum").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
 
                 if scene.stages.is_empty() {
                     for _ in 0..events.len() {

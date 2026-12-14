@@ -4,8 +4,9 @@ pub mod dark;
 pub mod light;
 pub mod structs;
 
-pub use self::structs::Palette;
 use egui::Color32;
+
+pub use self::structs::Palette;
 
 // Main palette accessor — returns the full [`Palette`] for the given mode.
 pub fn palette(dark: bool) -> Palette {

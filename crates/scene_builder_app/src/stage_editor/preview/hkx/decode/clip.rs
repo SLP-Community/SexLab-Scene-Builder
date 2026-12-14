@@ -1,9 +1,8 @@
 //! `Clip`: a decoded animation you can sample at any time.
 
-use crate::stage_editor::preview::hkx::pose::{quat_nlerp, quat_normalize, Xform};
-
 use super::block::read_block;
 use super::spline::Track;
+use crate::stage_editor::preview::hkx::pose::{Xform, quat_nlerp, quat_normalize};
 
 enum Data {
     Spline {

@@ -1,17 +1,16 @@
-use super::{
-    data::{behavior_graph, graph_data, root_container, string_data, variable_value_set},
-    ids::{payload_id_for, xml_escape, IdGen},
-    primitives::{event_prop_array, string_payload, variable_binding_set},
-    states::{
-        clip_generator, clip_trigger_array, is_active_modifier, modifier_generator, state_info,
-        state_machine,
-    },
-    transitions::{
-        blend_transition, local_wildcard_transition, transition_array, wildcard_transition,
-    },
+use std::collections::HashMap;
+
+use super::data::{behavior_graph, graph_data, root_container, string_data, variable_value_set};
+use super::ids::{IdGen, payload_id_for, xml_escape};
+use super::primitives::{event_prop_array, string_payload, variable_binding_set};
+use super::states::{
+    clip_generator, clip_trigger_array, is_active_modifier, modifier_generator, state_info,
+    state_machine,
+};
+use super::transitions::{
+    blend_transition, local_wildcard_transition, transition_array, wildcard_transition,
 };
 use crate::behavior_gen::animlist::{AnimLine, Sequence};
-use std::collections::HashMap;
 
 /// Build hk_2010.2.0-r1 XML for sequenced AnimLists (`s` lines with `+` continuations).
 ///
@@ -52,11 +51,8 @@ struct EventTable {
 impl EventTable {
     fn from_fixed(fixed: &[&str]) -> Self {
         let names: Vec<String> = fixed.iter().map(|s| s.to_string()).collect();
-        let ids: HashMap<String, i32> = names
-            .iter()
-            .enumerate()
-            .map(|(i, n)| (n.clone(), i as i32))
-            .collect();
+        let ids: HashMap<String, i32> =
+            names.iter().enumerate().map(|(i, n)| (n.clone(), i as i32)).collect();
         Self { names, ids }
     }
 
@@ -200,9 +196,7 @@ impl Builder {
         let ctx = SeqCtx {
             pack_name,
             seq,
-            ao_churn: seq
-                .windows(2)
-                .any(|w| w[0].anim_objects != w[1].anim_objects),
+            ao_churn: seq.windows(2).any(|w| w[0].anim_objects != w[1].anim_objects),
             any_ao: seq.iter().any(|l| l.has_anim_objects()),
             trans_array_id: trans_array_id.clone(),
         };
@@ -246,8 +240,7 @@ impl Builder {
             }
             None => vec![("bIsActive0", driven_index)],
         };
-        self.body
-            .push_str(&variable_binding_set(&vbs_id, &bindings));
+        self.body.push_str(&variable_binding_set(&vbs_id, &bindings));
         self.body.push_str(&is_active_modifier(
             &bsia_id,
             &format!("{base}_IsActive"),
@@ -427,7 +420,12 @@ impl Builder {
     }
 
     /// Clip trigger array for a stage. Returns `null` when it has no `-T` option.
-    fn stage_triggers(&mut self, line: &AnimLine, is_last: bool, stage_body: &mut String) -> String {
+    fn stage_triggers(
+        &mut self,
+        line: &AnimLine,
+        is_last: bool,
+        stage_body: &mut String,
+    ) -> String {
         let own: Vec<(f32, i32, bool)> = line
             .triggers()
             .map(|(name, time)| (time, self.events.id_of(name), time < 0.0))

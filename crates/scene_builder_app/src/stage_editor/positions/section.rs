@@ -1,10 +1,9 @@
-use super::super::state::{StageEditorAction, StageEditorState};
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::tag_card;
-use crate::widgets::common;
-use egui::{pos2, vec2, CornerRadius, Rect, Sense, Stroke, StrokeKind};
+use egui::{CornerRadius, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
+
+use super::super::state::{StageEditorAction, StageEditorState};
+use crate::theme::{colors, sizing};
+use crate::widgets::{common, tag_card};
 
 pub(crate) fn render_positions_section(
     ui: &mut egui::Ui,
@@ -15,9 +14,7 @@ pub(crate) fn render_positions_section(
     tabbed_positions(ui, state, |ui, state, tab| {
         // Ensure we have a tag card state for this tab.
         while state.position_tag_states.len() < state.draft.positions.len() {
-            state
-                .position_tag_states
-                .push(tag_card::TagCardState::default());
+            state.position_tag_states.push(tag_card::TagCardState::default());
         }
         let pos = &mut state.draft.positions[tab];
         let info = &state.positions_info[tab];
@@ -136,9 +133,7 @@ pub(crate) fn tabbed_positions<R>(
             active_rect = None; // repaint next frame with the new active tab
         }
         state.sync_lengths();
-        let tab = state
-            .active_tab
-            .min(state.draft.positions.len().saturating_sub(1));
+        let tab = state.active_tab.min(state.draft.positions.len().saturating_sub(1));
         state.active_tab = tab;
 
         let content_radius = CornerRadius {

@@ -190,11 +190,7 @@ pub fn fix_submissive_tags(
 /// Adds `leadin` when the scene has lead-in-style tags and none of the "real act" tags.
 pub fn fix_leadin_tag(scene_tags: &mut Vec<String>) {
     if_then_remove(scene_tags, &["leadin"], PYTHON_NOOP_GUARD, "leadin");
-    let has = |kw: &[&str]| {
-        scene_tags
-            .iter()
-            .any(|t| kw.iter().any(|k| *k == t.as_str()))
-    };
+    let has = |kw: &[&str]| scene_tags.iter().any(|t| kw.iter().any(|k| *k == t.as_str()));
     if has(keywords::LEADIN) && !has(keywords::NOT_LEADIN) {
         bulk_add(scene_tags, &["leadin"]);
     }

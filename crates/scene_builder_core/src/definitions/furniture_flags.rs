@@ -1,7 +1,8 @@
 //! Bitflag encoding of furniture types, used by [`FurnitureData`](super::FurnitureData).
 
-use bitflags::bitflags;
 use std::collections::HashMap;
+
+use bitflags::bitflags;
 
 macro_rules! bitflags_with_strings {
     ($name:ident: $type:ty { $($variant:ident = $value:expr_2021),* $(,)? }) => {

@@ -6,10 +6,9 @@
 #[path = "../../../../tests/unit/project/slal/repair/stage_utils.rs"]
 mod tests;
 
-use crate::definitions::FurnitureData;
-
 use super::keywords::{self, allowed_furn};
 use super::tag_utils::bulk_add;
+use crate::definitions::FurnitureData;
 
 /// `StageUtils.process_scene_furniture`. `cre_count` is `PosCounts::cre_count` for the scene
 /// (see [`super::guess_pos_tags::PosCounts`]).

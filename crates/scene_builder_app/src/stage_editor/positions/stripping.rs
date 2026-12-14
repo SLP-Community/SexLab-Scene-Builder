@@ -1,6 +1,7 @@
+use scene_builder_core::definitions::Stripping;
+
 use crate::theme::sizing;
 use crate::widgets::chips::chip;
-use scene_builder_core::definitions::Stripping;
 
 /// Default / Everything / Nothing / Custom.
 /// Custom activates the Helmet / Gloves / Boots sub-checkboxes.

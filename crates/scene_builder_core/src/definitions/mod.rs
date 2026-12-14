@@ -14,7 +14,7 @@ pub mod racekeys;
 pub mod tags;
 
 pub use furniture_data::FurnitureData;
-pub use furniture_flags::{as_furniture, Furniture};
+pub use furniture_flags::{Furniture, as_furniture};
 pub use inter_type::InterType;
 pub use nano_id::NanoID;
 pub use node::Node;

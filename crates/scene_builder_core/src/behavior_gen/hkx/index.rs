@@ -9,12 +9,13 @@
 #[path = "../../../tests/unit/behavior_gen/hkx/index.rs"]
 mod tests;
 
-use crate::project::package::scene::stage::Stage;
-use crate::project::package::Package;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+
+use crate::project::package::Package;
+use crate::project::package::scene::stage::Stage;
 
 const MAX_DEPTH: usize = 10;
 const MAX_FILES: usize = 200_000;
@@ -35,10 +36,7 @@ pub struct HkxIndex {
 /// `Cowgirl_A1_S1`, `cowgirl_a1_s1.HKX` -> `cowgirl_a1_s1`
 fn key(name: &str) -> String {
     let lower = name.trim().to_ascii_lowercase();
-    lower
-        .strip_suffix(".hkx")
-        .map(str::to_string)
-        .unwrap_or(lower)
+    lower.strip_suffix(".hkx").map(str::to_string).unwrap_or(lower)
 }
 
 impl HkxIndex {
@@ -209,10 +207,7 @@ fn scan(root: &Path, recursive: bool) -> Vec<(String, PathBuf)> {
                 if recursive && depth < MAX_DEPTH {
                     stack.push((path, depth + 1));
                 }
-            } else if path
-                .extension()
-                .map_or(false, |e| e.eq_ignore_ascii_case("hkx"))
-            {
+            } else if path.extension().map_or(false, |e| e.eq_ignore_ascii_case("hkx")) {
                 if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
                     if !is_behavior_stem(stem) {
                         out.push((key(stem), path.clone()));

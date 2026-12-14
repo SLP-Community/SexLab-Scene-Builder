@@ -1,21 +1,21 @@
 //! Graph canvas structs, actions, and enums.
 
-use egui::{Pos2, Rect, Vec2};
 use std::collections::{HashMap, HashSet};
-use scene_builder_core::definitions::NanoID;
-use scene_builder_core::definitions::Node;
-use scene_builder_core::project::package::scene::stage::Stage;
+
+use egui::{Pos2, Rect, Vec2};
+use scene_builder_core::definitions::{NanoID, Node};
 use scene_builder_core::project::package::scene::Scene;
+use scene_builder_core::project::package::scene::stage::Stage;
 
 // ─── Graph Viewport ───────────────────────────────────────────────
 
 /// Viewport and interaction state for the graph canvas.
 #[derive(Debug, Clone)]
 pub struct GraphView {
-    pub pan: Vec2,                                   // Pan offset in world units.
-    pub zoom: f32,                                   // Current zoom factor (1.0 = 100%).
-    pub selected: Option<NanoID>,                    // Currently selected stage ID, if any.
-    pub locked: bool,    // When true, node dragging, link editing and arrange are disabled; panning still works.
+    pub pan: Vec2,                                       // Pan offset in world units.
+    pub zoom: f32,                                       // Current zoom factor (1.0 = 100%).
+    pub selected: Option<NanoID>,                        // Currently selected stage ID, if any.
+    pub locked: bool, // When true, node dragging, link editing and arrange are disabled; panning still works.
     pub needs_fit: bool, // If true, fit the view on next frame (e.g., after scene switch).
     pub(crate) last_canvas_rect: Rect, // Last graph canvas rect — used by the header toolbar Fit action.
     pub(crate) undo_stack: Vec<GraphSnapshot>, // Undo stack of graph snapshots.
@@ -79,7 +79,10 @@ pub enum GraphAction {
     Dirty,                // Scene graph mutated (edge added/removed, stage added/removed...).
     AddStage,             // Add the first stage to an empty scene.
     /// Insert a stage into the link from `from` to `via` (`from → new → via`).
-    InsertStage { from: NanoID, via: NanoID },
+    InsertStage {
+        from: NanoID,
+        via: NanoID,
+    },
 }
 
 // ─── Graph Snapshots ──────────────────────────────────────────────

@@ -8,4 +8,4 @@ pub mod export;
 pub mod offset_yml;
 
 pub use enrich::EnrichSummary;
-pub use export::{dir_nonempty, ExportKind};
+pub use export::{ExportKind, dir_nonempty};

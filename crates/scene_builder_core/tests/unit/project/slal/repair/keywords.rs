@@ -36,9 +36,7 @@ fn allowed_furn_variants_resolve_via_furniture_from_str() {
 #[test]
 fn bigguy_pattern_matches_base_scale() {
     let re = bigguy_pattern();
-    let caps = re
-        .captures("Some Scene BASE SCALE 1.25")
-        .expect("should match");
+    let caps = re.captures("Some Scene BASE SCALE 1.25").expect("should match");
     assert_eq!(&caps[2], "1.25");
     assert!(
         re.captures("Base Scale").is_none(),

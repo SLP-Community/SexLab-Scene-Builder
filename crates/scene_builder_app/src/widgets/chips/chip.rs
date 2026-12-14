@@ -5,11 +5,11 @@
 //! has no idea *what* the chip represents. That's the job of formation-layer,
 //! which own the domain data and call into these.
 
+use egui::{Color32, FontId, Pos2, Rect, RichText, Stroke, Vec2};
+
 use crate::catalog::tags::TagGroup;
 use crate::theme::colors::structs::{SexFlagChipChildColors, SexFlagChipColors};
-use crate::theme::colors;
-use crate::theme::sizing;
-use egui::{Color32, FontId, Pos2, Rect, RichText, Stroke, Vec2};
+use crate::theme::{colors, sizing};
 
 /// A circle-style selection chip, with a dot circle glyph.
 pub fn circle_chip(

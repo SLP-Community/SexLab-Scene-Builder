@@ -3,10 +3,11 @@
 //! button glued to its left edge, and a live autocomplete dropdown of known animation
 //! names (from [`HkxIndex`]) as the user types.
 
-use crate::theme::{colors, sizing};
-use crate::widgets::common;
 use egui::RichText;
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
+
+use crate::theme::{colors, sizing};
+use crate::widgets::common;
 
 /// What happened on this frame's draw of the field, beyond the text edit itself.
 pub(crate) struct HkxFieldResponse {
@@ -54,12 +55,7 @@ pub(crate) fn enter_pressed_in_field(ctx: &egui::Context) -> bool {
 }
 
 /// Call after each field with its response: records the hovered suggestion (if any).
-pub(crate) fn publish_hover(
-    ctx: &egui::Context,
-    tab: usize,
-    slot: usize,
-    resp: &HkxFieldResponse,
-) {
+pub(crate) fn publish_hover(ctx: &egui::Context, tab: usize, slot: usize, resp: &HkxFieldResponse) {
     if let Some(stem) = &resp.hovered {
         let hover = HkxHover {
             tab,
@@ -171,11 +167,7 @@ pub(crate) fn hkx_filename_field(
                     .hint_text(common::hint_text(ui, "Choose HKX..."))
                     .desired_width(field_w)
                     .show(ui);
-                ui.add(
-                    egui::Separator::default()
-                        .vertical()
-                        .spacing(sizing::HKX_SEPARATOR_W),
-                );
+                ui.add(egui::Separator::default().vertical().spacing(sizing::HKX_SEPARATOR_W));
                 let badge = ui.add_sized(
                     egui::vec2(sizing::HKX_BADGE_W, row_h),
                     egui::Label::new(RichText::new(".HKX").small().monospace().color(badge_color))
@@ -237,8 +229,10 @@ pub(crate) fn hkx_filename_field(
     let margin = 8.0;
     let space_below = (screen.bottom() - field_rect.bottom() - margin).max(0.0);
     let space_above = (field_rect.top() - screen.top() - margin).max(0.0);
-    let list_h_wanted = sizing::HKX_SUGGEST_MAX_H
-        .min(suggestions.len() as f32 * (ui.spacing().interact_size.y + ui.spacing().item_spacing.y) + 8.0);
+    let list_h_wanted = sizing::HKX_SUGGEST_MAX_H.min(
+        suggestions.len() as f32 * (ui.spacing().interact_size.y + ui.spacing().item_spacing.y)
+            + 8.0,
+    );
     let below = space_below >= list_h_wanted.min(160.0) || space_below >= space_above;
     let (align, avail_h) = if below {
         (egui::RectAlign::BOTTOM_START, space_below)

@@ -1,11 +1,11 @@
 //! egui Style and Visuals configuration and apply-ing for the theme.
 
-use super::colors;
-use super::mode::{self, ThemePref};
-use super::sizing;
-use crate::config::constants;
 use egui::style::WidgetVisuals;
 use egui::{Color32, CornerRadius, FontFamily, FontId, Shadow, Stroke, Style, TextStyle, Visuals};
+
+use super::mode::{self, ThemePref};
+use super::{colors, sizing};
+use crate::config::constants;
 
 // Apply the theme to the given egui context.
 //

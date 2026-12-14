@@ -1,9 +1,9 @@
 //! Bottom-left toast notifications.
 
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
 use egui::{Color32, RichText};
+
+use crate::config::constants;
+use crate::theme::{colors, sizing};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {

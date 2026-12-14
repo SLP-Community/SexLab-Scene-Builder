@@ -13,9 +13,7 @@ const INV_SQRT2: f32 = std::f32::consts::FRAC_1_SQRT_2;
 /// Put the reconstructed largest component `w` at index `slot`; the three
 /// stored components fill the remaining slots in order.
 fn with_largest(c: [f32; 3], slot: usize, negative: bool) -> [f32; 4] {
-    let mut w = (1.0 - c[0] * c[0] - c[1] * c[1] - c[2] * c[2])
-        .max(0.0)
-        .sqrt();
+    let mut w = (1.0 - c[0] * c[0] - c[1] * c[1] - c[2] * c[2]).max(0.0).sqrt();
     if negative {
         w = -w;
     }

@@ -1,4 +1,7 @@
-use std::{fs, io::Write, mem::size_of, path::Path};
+use std::fs;
+use std::io::Write;
+use std::mem::size_of;
+use std::path::Path;
 
 use super::super::constants::SLR_REGISTRY_DIR;
 use super::super::package::Package;

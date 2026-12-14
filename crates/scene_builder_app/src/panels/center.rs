@@ -1,13 +1,13 @@
-use crate::app::state::SceneBuilderApp;
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::icons::dirty_icon;
-use crate::widgets::common;
-use crate::graph::structs::GraphAction;
-use crate::graph::nodes::layout::arrange_all_graph_nodes;
 use egui::RichText;
 use scene_builder_core::definitions::NanoID;
+
+use crate::app::state::SceneBuilderApp;
+use crate::config::constants;
+use crate::graph::nodes::layout::arrange_all_graph_nodes;
+use crate::graph::structs::GraphAction;
+use crate::theme::{colors, sizing};
+use crate::widgets::common;
+use crate::widgets::icons::dirty_icon;
 
 const UNDO_SCOPE_TIP: &str = "Project, scene and stage-update changes \
                               (canvas changes are undone from the canvas dock)";
@@ -206,9 +206,8 @@ impl SceneBuilderApp {
                 self.insert_stage_linked(&scene_id, &from, &via);
             }
             GraphAction::Dirty => {
-                if let Some(id) = Self::graph_view(&mut self.graph_views, &scene_id)
-                    .selected
-                    .clone()
+                if let Some(id) =
+                    Self::graph_view(&mut self.graph_views, &scene_id).selected.clone()
                 {
                     self.selected_stage = Some(id);
                 }

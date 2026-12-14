@@ -102,9 +102,7 @@ fn parse_line(line: &str, line_no: usize) -> Result<AnimLine, AnimlistParseError
     }
 
     let anim_type = type_tok.to_string();
-    let next = tokens
-        .next()
-        .ok_or_else(|| err("missing AnimEvent or options"))?;
+    let next = tokens.next().ok_or_else(|| err("missing AnimEvent or options"))?;
 
     let (options, event) = if next.starts_with('-') {
         let opts: Vec<String> = next[1..]
@@ -112,19 +110,13 @@ fn parse_line(line: &str, line_no: usize) -> Result<AnimLine, AnimlistParseError
             .filter(|s| !s.is_empty())
             .map(|s| s.to_string())
             .collect();
-        let event = tokens
-            .next()
-            .ok_or_else(|| err("missing AnimEvent"))?
-            .to_string();
+        let event = tokens.next().ok_or_else(|| err("missing AnimEvent"))?.to_string();
         (opts, event)
     } else {
         (Vec::new(), next.to_string())
     };
 
-    let file = tokens
-        .next()
-        .ok_or_else(|| err("missing AnimFile"))?
-        .to_string();
+    let file = tokens.next().ok_or_else(|| err("missing AnimFile"))?.to_string();
     let anim_objects: Vec<String> = tokens.map(|s| s.to_string()).collect();
 
     Ok(AnimLine {
@@ -152,14 +144,14 @@ pub fn group_sequences(lines: &[AnimLine]) -> Result<Vec<Sequence>, AnimlistPars
                     return Err(AnimlistParseError {
                         line: line.line_no,
                         message: "`+` continuation line before any `s` line".into(),
-                    })
+                    });
                 }
             },
             other => {
                 return Err(AnimlistParseError {
                     line: line.line_no,
                     message: format!("unsupported AnimList type `{other}`"),
-                })
+                });
             }
         }
     }

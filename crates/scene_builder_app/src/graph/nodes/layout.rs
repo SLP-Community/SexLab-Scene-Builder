@@ -1,13 +1,14 @@
 //! Tidy-tree graph layout for stage nodes.
 
+use std::collections::{HashMap, HashSet};
+
+use egui::{Pos2, Rect};
+use scene_builder_core::definitions::{NanoID, Node};
+use scene_builder_core::project::package::scene::Scene;
+
 use super::super::links::edges::edge_world_bounds;
 use crate::config::constants;
 use crate::theme::sizing;
-use egui::{Pos2, Rect};
-use scene_builder_core::definitions::NanoID;
-use scene_builder_core::definitions::Node;
-use scene_builder_core::project::package::scene::Scene;
-use std::collections::{HashMap, HashSet};
 
 /// Layout from `scene.root`, writing `Node.x` / `Node.y`.
 pub fn arrange_all_graph_nodes(scene: &mut Scene, canvas_width: Option<f32>) {
@@ -264,10 +265,7 @@ fn compute_nodes_layout_hashmap(
         }
     }
 
-    let orphans: Vec<&NanoID> = node_ids
-        .iter()
-        .filter(|id| !level.contains_key(id))
-        .collect();
+    let orphans: Vec<&NanoID> = node_ids.iter().filter(|id| !level.contains_key(id)).collect();
 
     let mut by_level: HashMap<usize, Vec<&NanoID>> = HashMap::new();
     for (id, lv) in &level {

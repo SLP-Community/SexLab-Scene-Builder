@@ -1,9 +1,9 @@
 //! Draw the background mesh grid for graph canvas; adapts to zoom level.
 
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
 use egui::{Pos2, Rect, Stroke, Vec2};
+
+use crate::config::constants;
+use crate::theme::{colors, sizing};
 
 pub(crate) fn draw_canvas_bg_mesh_grid(
     painter: &egui::Painter,

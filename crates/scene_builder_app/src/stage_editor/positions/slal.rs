@@ -6,13 +6,13 @@
 
 use scene_builder_core::project::package::scene::position::Position;
 
-use crate::theme::sizing;
-use crate::widgets::{chips::chip, common};
-
-use super::super::state::StageEditorState;
 use super::super::header;
+use super::super::state::StageEditorState;
 use super::form::section_box;
 use super::section::tabbed_positions;
+use crate::theme::sizing;
+use crate::widgets::chips::chip;
+use crate::widgets::common;
 
 /// Body of the collapsible "SLAL Compatibility" card.
 pub(crate) fn render_slal_section(ui: &mut egui::Ui, state: &mut StageEditorState) {

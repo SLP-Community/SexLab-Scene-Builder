@@ -1,6 +1,7 @@
-use scene_builder_core::Progress;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
+
+use scene_builder_core::Progress;
 
 #[derive(Debug, Clone)]
 pub enum JobEvent {

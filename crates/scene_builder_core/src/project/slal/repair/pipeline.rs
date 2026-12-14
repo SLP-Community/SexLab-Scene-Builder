@@ -40,15 +40,12 @@ mod tests;
 use std::collections::HashMap;
 use std::path::Path;
 
-use crate::project::package::scene::Scene;
-use crate::project::package::Package;
-
-use super::actor_utils;
 use super::guess_pos_tags::{self, PosCounts};
 use super::slate::{self, SlateEntry};
-use super::stage_utils;
 use super::tag_utils::bulk_add;
-use super::tags_repairer;
+use super::{actor_utils, stage_utils, tags_repairer};
+use crate::project::package::Package;
+use crate::project::package::scene::Scene;
 
 /// Runs the repair pass over every scene in `pkg`, using `pkg.fnis_mod_name()` (resolved
 /// `anim_dir_name`, falling back to `pack_name`) as the `anim_dir_name` the Python passed to
@@ -121,11 +118,8 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
     // so tags are lowercased for the duration of this function. Original casing is restored
     // below for any tag that survives unchanged; official tags get re-capitalized afterward
     // by the caller's canonical-tag pass, and tags the rules add use their own literal case.
-    let original_casing: HashMap<String, String> = scene
-        .tags
-        .iter()
-        .map(|t| (t.to_lowercase(), t.clone()))
-        .collect();
+    let original_casing: HashMap<String, String> =
+        scene.tags.iter().map(|t| (t.to_lowercase(), t.clone())).collect();
     for tag in &mut scene.tags {
         *tag = tag.to_lowercase();
     }

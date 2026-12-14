@@ -1,11 +1,12 @@
 //! "Insert Stage" "+" buttons drawn on the graph canvas, one at the middle of every link.
 //! Start and sink nodes get no extra buttons of their own.
 
-use super::edges::polyline_point_at;
-use super::super::structs::GraphAction;
-use crate::theme::colors;
 use egui::{Color32, Pos2, Stroke, Vec2};
 use scene_builder_core::definitions::NanoID;
+
+use super::super::structs::GraphAction;
+use super::edges::polyline_point_at;
+use crate::theme::colors;
 
 /// Button radius in screen px at 100% zoom.
 const BTN_RADIUS: f32 = 9.0;
@@ -77,11 +78,17 @@ pub(crate) fn draw_add_stage_buttons(
         let arm = b.radius * 0.5;
         let stroke = Stroke::new(1.6, plus);
         painter.line_segment(
-            [b.center - Vec2::new(arm, 0.0), b.center + Vec2::new(arm, 0.0)],
+            [
+                b.center - Vec2::new(arm, 0.0),
+                b.center + Vec2::new(arm, 0.0),
+            ],
             stroke,
         );
         painter.line_segment(
-            [b.center - Vec2::new(0.0, arm), b.center + Vec2::new(0.0, arm)],
+            [
+                b.center - Vec2::new(0.0, arm),
+                b.center + Vec2::new(0.0, arm),
+            ],
             stroke,
         );
         if is_hot {

@@ -1,17 +1,15 @@
-use std::{
-    collections::{HashMap, HashSet},
-    path::{Path, PathBuf},
-};
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 
-use super::super::package::Package;
-use crate::project::package::scene::{position::Position, Scene};
 use serde::{Deserialize, Serialize};
 
 use super::super::fnis::parse::{
-    anim_objs_to_csv, fnis_tail_index, lookup_fnis_objects_in, parse_fnis_anim_files,
-    parse_fnis_event_files, parse_fnis_footik_keys, parse_fnis_list, FnisAnimFile,
-    FnisAnimObjects,
+    FnisAnimFile, FnisAnimObjects, anim_objs_to_csv, fnis_tail_index, lookup_fnis_objects_in,
+    parse_fnis_anim_files, parse_fnis_event_files, parse_fnis_footik_keys, parse_fnis_list,
 };
+use super::super::package::Package;
+use crate::project::package::scene::Scene;
+use crate::project::package::scene::position::Position;
 
 /// An FNIS AnimList's path and decoded text, read once and shared by every import step.
 pub(crate) type FnisText = (PathBuf, String);
@@ -41,10 +39,7 @@ impl EnrichSummary {
     pub fn message_fnis(&self) -> String {
         let mut msg = format!(
             "AnimList files: {}\nEvents with AnimObjects: {}\nScenes enriched: {}\nPositions updated: {}",
-            self.files,
-            self.animations_in_source,
-            self.scenes_enriched,
-            self.positions_updated
+            self.files, self.animations_in_source, self.scenes_enriched, self.positions_updated
         );
         if !self.unmatched_ids.is_empty() {
             let preview: Vec<_> = self.unmatched_ids.iter().take(12).cloned().collect();
@@ -436,10 +431,7 @@ fn collect_hkx_stems(dir: &Path, depth: usize, out: &mut Vec<String>) {
         let Ok(ft) = entry.file_type() else { continue };
         if ft.is_dir() {
             collect_hkx_stems(&path, depth + 1, out);
-        } else if path
-            .extension()
-            .map_or(false, |e| e.eq_ignore_ascii_case("hkx"))
-        {
+        } else if path.extension().map_or(false, |e| e.eq_ignore_ascii_case("hkx")) {
             if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
                 out.push(stem.to_string());
             }
@@ -449,7 +441,10 @@ fn collect_hkx_stems(dir: &Path, depth: usize, out: &mut Vec<String>) {
 
 /// The single stem equal to `event` minus a leading `<prefix>_`. `stems` maps each lowercase
 /// stem to its original spelling and how many files carry it.
-fn unique_prefixed_match(event_lower: &str, stems: &HashMap<String, (&str, usize)>) -> Option<String> {
+fn unique_prefixed_match(
+    event_lower: &str,
+    stems: &HashMap<String, (&str, usize)>,
+) -> Option<String> {
     let mut found: Option<&str> = None;
     let mut total = 0;
     for (i, _) in event_lower.match_indices('_') {

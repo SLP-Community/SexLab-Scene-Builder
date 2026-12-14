@@ -1,11 +1,11 @@
 //! Node card rendering for the graph canvas.
 
-use super::header_buttons::{draw_node_header_buttons, NodeHeaderButton};
-use super::status_icons::{draw_node_status_icon, NodeStatusIcon};
-use crate::theme::colors;
-use crate::theme::sizing;
 use egui::{Color32, FontId, Pos2, Rect, Stroke, Vec2};
 use scene_builder_core::project::package::scene::stage::Stage;
+
+use super::header_buttons::{NodeHeaderButton, draw_node_header_buttons};
+use super::status_icons::{NodeStatusIcon, draw_node_status_icon};
+use crate::theme::{colors, sizing};
 
 /// Draw a stage node card and return header button rects.
 ///

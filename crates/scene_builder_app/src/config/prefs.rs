@@ -1,9 +1,11 @@
-use crate::config::constants;
-use crate::theme::sizing;
-use crate::theme::mode::ThemePref;
-use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use crate::config::constants;
+use crate::theme::mode::ThemePref;
+use crate::theme::sizing;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]

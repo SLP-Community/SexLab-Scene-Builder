@@ -1,18 +1,19 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use egui::{Context, ViewportBuilder, ViewportCommand, ViewportId};
+use scene_builder_core::definitions::NanoID;
+use scene_builder_core::project::package::scene::stage::Stage;
+
 use super::form;
 use super::state::{StageEditorAction, StageEditorState};
 use super::validation::try_validate;
 use crate::app::state::SceneBuilderApp;
+use crate::graph::nodes::layout;
+use crate::stage_editor::preview::state::Shared;
+use crate::stage_editor::preview::view::panel as preview_panel;
 use crate::theme::{colors, sizing};
 use crate::widgets::{hkx_field, panel_collapse};
-use crate::graph::nodes::layout;
-use crate::stage_editor::preview::{state::Shared, view::panel as preview_panel};
-use egui::{Context, ViewportBuilder, ViewportCommand, ViewportId};
-use scene_builder_core::definitions::NanoID;
-use scene_builder_core::project::package::scene::stage::Stage;
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    {Arc, Mutex},
-};
 
 /// Shared state between the main viewport and the stage editor child viewport.
 pub(crate) struct StageEditorBridge {
@@ -35,11 +36,7 @@ impl SceneBuilderApp {
             .graph
             .values()
             .any(|n| n.dest.len() > 1 && n.dest.contains(stage_id));
-        let stage_list = scene
-            .stages
-            .iter()
-            .map(|s| (s.id.clone(), s.name.clone()))
-            .collect();
+        let stage_list = scene.stages.iter().map(|s| (s.id.clone(), s.name.clone())).collect();
         Some(StageEditorState::new(
             scene_id.clone(),
             stage.clone(),
@@ -74,8 +71,12 @@ impl SceneBuilderApp {
         let tags = scene.tags.clone();
         let changed = scene.tags != before.0 || scene.stages != before.1;
         if changed {
-            self.history
-                .record_stage_update(editor.scene_id.clone(), before.0, before.1, &self.package);
+            self.history.record_stage_update(
+                editor.scene_id.clone(),
+                before.0,
+                before.1,
+                &self.package,
+            );
         }
         self.mark_dirty();
         self.status = "Stage updated".into();

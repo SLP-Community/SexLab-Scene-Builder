@@ -1,12 +1,12 @@
-use clap::{Parser, Subcommand};
-use log::{info, warn, Log};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use clap::{Parser, Subcommand};
+use log::{Log, info, warn};
 use scene_builder_core::behavior_gen;
 use scene_builder_core::behavior_gen::hkx;
-use scene_builder_core::behavior_gen::hkx::index::{find_unresolved_events, HkxIndex};
+use scene_builder_core::behavior_gen::hkx::index::{HkxIndex, find_unresolved_events};
 use scene_builder_core::project::package::Package;
 
 #[derive(Parser)]
@@ -186,11 +186,7 @@ fn generate_behaviors(in_path: PathBuf) -> Result<(), String> {
 }
 
 fn hkx_to_xml(in_path: PathBuf, out_path: Option<PathBuf>) -> Result<(), String> {
-    if !in_path.is_file()
-        || !in_path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("hkx"))
-    {
+    if !in_path.is_file() || !in_path.extension().is_some_and(|e| e.eq_ignore_ascii_case("hkx")) {
         return Err("input is not an existing .hkx file".to_string());
     }
     let out = out_path.unwrap_or_else(|| in_path.with_extension("xml"));
@@ -200,11 +196,7 @@ fn hkx_to_xml(in_path: PathBuf, out_path: Option<PathBuf>) -> Result<(), String>
 }
 
 fn xml_to_hkx(in_path: PathBuf, out_path: Option<PathBuf>) -> Result<(), String> {
-    if !in_path.is_file()
-        || !in_path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("xml"))
-    {
+    if !in_path.is_file() || !in_path.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml")) {
         return Err("input is not an existing .xml file".to_string());
     }
     let out = out_path.unwrap_or_else(|| in_path.with_extension("hkx"));

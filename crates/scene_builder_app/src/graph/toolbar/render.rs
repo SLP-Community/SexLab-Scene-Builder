@@ -1,13 +1,13 @@
 //! Floating dock at the bottom centre of the graph canvas (undo/redo, arrange, view, lock,
 //! zoom, clear).
 
-use super::super::structs::{GraphAction, GraphView};
-use super::icons::{toolbar_icon_button, GraphToolbarIcon};
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
 use egui::{Button, Pos2, Rect, RichText};
 use scene_builder_core::project::package::scene::Scene;
+
+use super::super::structs::{GraphAction, GraphView};
+use super::icons::{GraphToolbarIcon, toolbar_icon_button};
+use crate::config::constants;
+use crate::theme::{colors, sizing};
 
 /// Canvas dock: Undo . Redo \| Arrange . Center . Fit . Lock \| ZoomIn . ZoomOut \| Clear.
 /// `canvas` is the canvas rect the dock floats over.
@@ -71,7 +71,11 @@ pub(crate) fn render_graph_toolbar_ui(
                         // Layout and view controls
                         if ui
                             .add_enabled_ui(!view.locked, |ui| {
-                                toolbar_icon_button(ui, GraphToolbarIcon::ArrangeNodes, "Arrange nodes")
+                                toolbar_icon_button(
+                                    ui,
+                                    GraphToolbarIcon::ArrangeNodes,
+                                    "Arrange nodes",
+                                )
                             })
                             .inner
                             .clicked()
@@ -105,7 +109,9 @@ pub(crate) fn render_graph_toolbar_ui(
                         };
                         let lock_resp = toolbar_icon_button(
                             ui,
-                            GraphToolbarIcon::Pin { locked: view.locked },
+                            GraphToolbarIcon::Pin {
+                                locked: view.locked,
+                            },
                             lock_tip,
                         );
                         if lock_resp.clicked() {

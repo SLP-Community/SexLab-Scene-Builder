@@ -3,11 +3,13 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use crate::stage_editor::preview::hkx::{decode::clip::Clip, pose::Skeleton};
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 
 use super::snapshot::StageSnapshot;
-use super::view::{camera::Camera, fit::Fit};
+use super::view::camera::Camera;
+use super::view::fit::Fit;
+use crate::stage_editor::preview::hkx::decode::clip::Clip;
+use crate::stage_editor::preview::hkx::pose::Skeleton;
 
 pub(crate) enum ActorState {
     /// Named, but no file with that name is known. See [`HkxIndex`].

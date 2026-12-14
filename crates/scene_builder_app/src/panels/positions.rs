@@ -1,13 +1,12 @@
-use crate::app::state::SceneBuilderApp;
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::chips::sex_flags;
-use crate::widgets::panel_collapse;
-use crate::widgets::common;
 use egui::RichText;
 use scene_builder_core::project::package::scene::position::Position;
 use scene_builder_core::project::package::scene::position_info::PositionInfo;
+
+use crate::app::state::SceneBuilderApp;
+use crate::config::constants;
+use crate::theme::{colors, sizing};
+use crate::widgets::chips::sex_flags;
+use crate::widgets::{common, panel_collapse};
 
 impl SceneBuilderApp {
     /// Bottom panel: actor slots shared by every stage in the scene.
@@ -31,10 +30,7 @@ impl SceneBuilderApp {
                 egui::Sense::click(),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let count = self
-            .package
-            .get_scene(&scene_id)
-            .map_or(0, |s| s.positions.len());
+        let count = self.package.get_scene(&scene_id).map_or(0, |s| s.positions.len());
         // Highlight only while the pointer is on the header itself, not over Info / Add Position.
         let hot = header_resp.hovered();
         let title_right = panel_collapse::paint_rail_header(

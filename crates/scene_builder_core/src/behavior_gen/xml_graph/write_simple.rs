@@ -1,10 +1,8 @@
-use super::{
-    data::{behavior_graph, graph_data, root_container, string_data, variable_value_set},
-    ids::{payload_id_for, xml_escape, IdGen},
-    primitives::{event_prop_array, string_payload},
-    states::{clip_generator, empty_clip_trigger_array, state_info, state_machine},
-    transitions::{blend_transition, transition_array, wildcard_transition},
-};
+use super::data::{behavior_graph, graph_data, root_container, string_data, variable_value_set};
+use super::ids::{IdGen, payload_id_for, xml_escape};
+use super::primitives::{event_prop_array, string_payload};
+use super::states::{clip_generator, empty_clip_trigger_array, state_info, state_machine};
+use super::transitions::{blend_transition, transition_array, wildcard_transition};
 use crate::behavior_gen::animlist::AnimLine;
 
 /// Build hk_2010.2.0-r1 XML for exclusively `b`-line AnimLists.
@@ -202,10 +200,7 @@ pub fn build_behavior_xml(pack_name: &str, lines: &[AnimLine], fixed_events: &[&
     ];
     body.push_str(&variable_value_set(&var_values_id, &variables));
 
-    let mut event_names = fixed_events
-        .iter()
-        .map(|s| s.to_string())
-        .collect::<Vec<_>>();
+    let mut event_names = fixed_events.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     for line in lines {
         event_names.push(line.event.clone());
     }

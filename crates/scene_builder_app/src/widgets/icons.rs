@@ -8,8 +8,9 @@
 //! - [`scene_status_icon()`] — Diamond (OK) or warning triangle for scene list entries
 //! - [`dirty_icon()`] — Document with save-status badge (checkmark or X)
 
-use crate::theme::colors;
 use egui::{Color32, Pos2, Rect, Stroke, Vec2};
+
+use crate::theme::colors;
 
 // ─── Scene status icon ─────────────────────────────────────────────
 

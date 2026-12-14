@@ -1,10 +1,8 @@
 //! Finds a SLAL pack's JSON file and related FNIS lists / `sources.txt` on disk. No parsing.
 
-use std::{
-    fs,
-    io::BufReader,
-    path::{Path, PathBuf},
-};
+use std::fs;
+use std::io::BufReader;
+use std::path::{Path, PathBuf};
 
 use super::super::constants::SLR_REGISTRY_DIR;
 use super::repair::keywords;
@@ -298,10 +296,7 @@ fn collect_slal_enrich_files_rec(
             collect_slal_enrich_files_rec(&path, fnis_lists, source_files, hkx_stems, depth + 1)?;
             continue;
         }
-        if path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("hkx"))
-        {
+        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("hkx")) {
             if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
                 hkx_stems.push(stem.to_string());
             }

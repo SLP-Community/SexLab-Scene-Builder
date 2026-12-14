@@ -1,6 +1,8 @@
-use crate::encode_binary::{fixed_point_i32, EncodeBinary};
-use serde::{Deserialize, Serialize};
 use std::mem::size_of;
+
+use serde::{Deserialize, Serialize};
+
+use crate::encode_binary::{EncodeBinary, fixed_point_i32};
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 pub struct Offset {

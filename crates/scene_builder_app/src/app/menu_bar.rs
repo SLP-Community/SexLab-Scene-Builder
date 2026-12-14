@@ -1,8 +1,9 @@
+use egui::{Button, Context};
+use scene_builder_core::project::ExportKind;
+
 use super::state::{PendingAction, SceneBuilderApp};
 use crate::config::constants;
 use crate::theme::mode::ThemePref;
-use egui::{Button, Context};
-use scene_builder_core::project::ExportKind;
 
 impl SceneBuilderApp {
     pub(crate) fn menu_bar(&mut self, ui: &mut egui::Ui, ctx: &Context) {
@@ -12,18 +13,12 @@ impl SceneBuilderApp {
                     self.request_if_clean(PendingAction::New);
                     ui.close();
                 }
-                if ui
-                    .add(Button::new("Open…").shortcut_text("Ctrl+O"))
-                    .clicked()
-                {
+                if ui.add(Button::new("Open…").shortcut_text("Ctrl+O")).clicked() {
                     self.request_if_clean(PendingAction::Open);
                     ui.close();
                 }
                 if ui
-                    .add_enabled(
-                        self.can_save(),
-                        Button::new("Save").shortcut_text("Ctrl+S"),
-                    )
+                    .add_enabled(self.can_save(), Button::new("Save").shortcut_text("Ctrl+S"))
                     .clicked()
                 {
                     self.save_project(ctx, false);
@@ -54,10 +49,7 @@ impl SceneBuilderApp {
                     self.request_export(ExportKind::SLAL);
                     ui.close();
                 }
-                if ui
-                    .add(Button::new("Export Both…").shortcut_text("Ctrl+B"))
-                    .clicked()
-                {
+                if ui.add(Button::new("Export Both…").shortcut_text("Ctrl+B")).clicked() {
                     self.request_export(ExportKind::Both);
                     ui.close();
                 }
@@ -85,10 +77,7 @@ impl SceneBuilderApp {
                         ("Light", ThemePref::Light),
                         ("Dark", ThemePref::Dark),
                     ] {
-                        if ui
-                            .selectable_label(self.prefs.theme == pref, label)
-                            .clicked()
-                        {
+                        if ui.selectable_label(self.prefs.theme == pref, label).clicked() {
                             self.prefs.theme = pref;
                             pref.apply_theme(ctx);
                             self.prefs.save();

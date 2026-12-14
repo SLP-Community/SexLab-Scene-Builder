@@ -2,17 +2,16 @@ pub mod position;
 pub mod position_info;
 pub mod stage;
 
-use log::warn;
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use crate::definitions::{
-    tags::{contains_tag, normalize_tag, reject_if_reserved, tags_equal},
-    FurnitureData, NanoID, Node,
-};
-use crate::encode_binary::EncodeBinary;
+use log::warn;
 use position_info::PositionInfo;
+use serde::{Deserialize, Serialize};
 use stage::Stage;
+
+use crate::definitions::tags::{contains_tag, normalize_tag, reject_if_reserved, tags_equal};
+use crate::definitions::{FurnitureData, NanoID, Node};
+use crate::encode_binary::EncodeBinary;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Scene {
@@ -54,12 +53,10 @@ impl Scene {
                 warn!("Scene {} has no stage with id {}", self.id.0, scene_id);
                 continue;
             }
-            stage
-                .unwrap()
-                .import_offset(scene_obj.as_sequence().ok_or(format!(
-                    "Expecting sequence in scene {} for stage {}",
-                    self_id, scene_id
-                ))?)?;
+            stage.unwrap().import_offset(scene_obj.as_sequence().ok_or(format!(
+                "Expecting sequence in scene {} for stage {}",
+                self_id, scene_id
+            ))?)?;
         }
         Ok(())
     }

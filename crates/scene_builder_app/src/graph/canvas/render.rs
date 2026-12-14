@@ -1,23 +1,24 @@
 //! the main entry point for graph canvas UI rendering and interaction handling.
 
-use super::super::links::add_stage_buttons::{compute_add_stage_buttons, draw_add_stage_buttons};
-use super::background::draw_canvas_bg_mesh_grid;
-use super::super::links::edges::{
-    arrowhead_handle, compute_edge_path, dist_to_polyline, draw_edge_path,
-};
-use super::super::structs::{backup_graph_snapshot, GraphAction, GraphView};
-use super::super::toolbar::render::render_graph_toolbar_ui;
-use super::super::nodes::header_buttons::NodeHeaderButton;
-use super::super::nodes::draw::{draw_graph_node, on_node_border};
-use super::super::nodes::layout::{ensure_graph_node, get_nodes_layout_hashmap};
-use crate::graph::canvas::pencil_cursor::draw_pencil_cursor;
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
+use std::collections::HashSet;
+
 use egui::{Pos2, Rect, Sense, Stroke, Vec2};
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::project::package::scene::Scene;
-use std::collections::HashSet;
+
+use super::super::links::add_stage_buttons::{compute_add_stage_buttons, draw_add_stage_buttons};
+use super::super::links::edges::{
+    arrowhead_handle, compute_edge_path, dist_to_polyline, draw_edge_path,
+};
+use super::super::nodes::draw::{draw_graph_node, on_node_border};
+use super::super::nodes::header_buttons::NodeHeaderButton;
+use super::super::nodes::layout::{ensure_graph_node, get_nodes_layout_hashmap};
+use super::super::structs::{GraphAction, GraphView, backup_graph_snapshot};
+use super::super::toolbar::render::render_graph_toolbar_ui;
+use super::background::draw_canvas_bg_mesh_grid;
+use crate::config::constants;
+use crate::graph::canvas::pencil_cursor::draw_pencil_cursor;
+use crate::theme::{colors, sizing};
 
 /// Run the graph canvas UI (grid, edges, nodes, input) and return the resulting action.
 pub(crate) fn render_graph_canvas_ui(
@@ -335,11 +336,7 @@ pub(crate) fn render_graph_canvas_ui(
         }
 
         let is_root = scene.root == stage.id;
-        let is_sink = scene
-            .graph
-            .get(&stage.id)
-            .map(|n| n.dest.is_empty())
-            .unwrap_or(true);
+        let is_sink = scene.graph.get(&stage.id).map(|n| n.dest.is_empty()).unwrap_or(true);
         let is_branch_target = branch_targets.contains(&stage.id);
         let hovered = hover_pos.map(|p| node_rect.contains(p)).unwrap_or(false);
 
@@ -436,8 +433,7 @@ pub(crate) fn render_graph_canvas_ui(
                 None
             } else {
                 edge_paths.iter().position(|(_, _, path)| {
-                    arrowhead_handle(path, view.zoom)
-                        .is_some_and(|(c, r)| c.distance(press) <= r)
+                    arrowhead_handle(path, view.zoom).is_some_and(|(c, r)| c.distance(press) <= r)
                 })
             };
             let port_hit = if view.locked || hover_button || arrow_hit.is_some() {
@@ -449,8 +445,14 @@ pub(crate) fn render_graph_canvas_ui(
                         return None;
                     }
                     let pos = nodes_hashmap.get(&s.id)?;
-                    on_node_border(rect, *pos, press, |r, w| view.world_to_screen(r, w), view.zoom)
-                        .then(|| s.id.clone())
+                    on_node_border(
+                        rect,
+                        *pos,
+                        press,
+                        |r, w| view.world_to_screen(r, w),
+                        view.zoom,
+                    )
+                    .then(|| s.id.clone())
                 })
             };
             if let Some(i) = arrow_hit {
@@ -579,10 +581,7 @@ pub(crate) fn render_graph_canvas_ui(
         // Dropping on empty canvas, on the source node, or on a node the source already
         // links to leaves the link as it was.
         if let Some((from, old_dest)) = view.reconnect_drag.take() {
-            if let Some(target) = hover_pos
-                .or(pointer_pos)
-                .and_then(|p| topmost_node_at(p))
-            {
+            if let Some(target) = hover_pos.or(pointer_pos).and_then(|p| topmost_node_at(p)) {
                 let slot = scene.graph.get(&from).and_then(|n| {
                     let valid = target != from && !n.dest.iter().any(|d| d == &target);
                     valid.then(|| n.dest.iter().position(|d| d == &old_dest)).flatten()
@@ -703,40 +702,40 @@ pub(crate) fn render_graph_canvas_ui(
                         .iter()
                         .map(|t| {
                             ui.painter()
-                                .layout_no_wrap((*t).to_string(), font.clone(), egui::Color32::BLACK)
+                                .layout_no_wrap(
+                                    (*t).to_string(),
+                                    font.clone(),
+                                    egui::Color32::BLACK,
+                                )
                                 .size()
                                 .x
                         })
                         .fold(0.0, f32::max);
                     ui.set_width(text_w + 2.0 * ui.spacing().button_padding.x + 2.0);
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.with_layout(
-                        egui::Layout::top_down_justified(egui::Align::LEFT),
-                        |ui| {
-                            if ui
-                                .add_enabled_ui(can_reverse, |ui| {
-                                    ui.selectable_label(false, "Reverse link")
-                                })
-                                .inner
-                                .clicked()
-                            {
-                                reverse = true;
-                            }
-                            if ui
-                                .add_enabled_ui(exists, |ui| {
-                                    ui.selectable_label(
-                                        false,
-                                        egui::RichText::new("Break link")
-                                            .color(colors::BTN_DANGER),
-                                    )
-                                })
-                                .inner
-                                .clicked()
-                            {
-                                break_link = true;
-                            }
-                        },
-                    );
+                    ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                        if ui
+                            .add_enabled_ui(can_reverse, |ui| {
+                                ui.selectable_label(false, "Reverse link")
+                            })
+                            .inner
+                            .clicked()
+                        {
+                            reverse = true;
+                        }
+                        if ui
+                            .add_enabled_ui(exists, |ui| {
+                                ui.selectable_label(
+                                    false,
+                                    egui::RichText::new("Break link").color(colors::BTN_DANGER),
+                                )
+                            })
+                            .inner
+                            .clicked()
+                        {
+                            break_link = true;
+                        }
+                    });
                 });
             });
         if reverse {
@@ -769,10 +768,7 @@ pub(crate) fn render_graph_canvas_ui(
             dirty = true;
         }
         // The RMB that opened the menu is "elsewhere" on this frame.
-        if reverse
-            || break_link
-            || (popup.response.clicked_elsewhere() && !opened_edge_menu)
-        {
+        if reverse || break_link || (popup.response.clicked_elsewhere() && !opened_edge_menu) {
             view.edge_menu = None;
         }
     }

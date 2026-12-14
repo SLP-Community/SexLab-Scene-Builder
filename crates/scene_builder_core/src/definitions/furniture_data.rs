@@ -1,6 +1,7 @@
+use serde::{Deserialize, Serialize};
+
 use super::Offset;
 use crate::encode_binary::EncodeBinary;
-use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct FurnitureData {

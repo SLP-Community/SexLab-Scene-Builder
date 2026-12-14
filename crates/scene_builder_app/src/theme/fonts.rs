@@ -2,8 +2,9 @@
 //!
 //! Prefers Tahoma for UI text (falling back to Verdana / Liberation / Segoe)
 
-use egui::FontFamily;
 use std::path::{Path, PathBuf};
+
+use egui::FontFamily;
 
 /// Named family for bold labels.
 pub const BOLD_FAMILY: &str = "slsb_bold";
@@ -35,9 +36,10 @@ pub fn configure_fonts(ctx: &egui::Context) {
 
     let sans_data = load_tahoma().or_else(|| load_first_font(&sans_candidates));
     if let Some(data) = sans_data {
-        fonts
-            .font_data
-            .insert("slsb_sans".into(), egui::FontData::from_owned(strip_embedded_bitmaps(data)).into());
+        fonts.font_data.insert(
+            "slsb_sans".into(),
+            egui::FontData::from_owned(strip_embedded_bitmaps(data)).into(),
+        );
         fonts
             .families
             .entry(FontFamily::Proportional)
@@ -45,9 +47,10 @@ pub fn configure_fonts(ctx: &egui::Context) {
             .insert(0, "slsb_sans".into());
     }
     if let Some(data) = load_first_font(&mono_candidates) {
-        fonts
-            .font_data
-            .insert("slsb_mono".into(), egui::FontData::from_owned(strip_embedded_bitmaps(data)).into());
+        fonts.font_data.insert(
+            "slsb_mono".into(),
+            egui::FontData::from_owned(strip_embedded_bitmaps(data)).into(),
+        );
         fonts
             .families
             .entry(FontFamily::Monospace)
@@ -97,7 +100,11 @@ pub fn configure_fonts(ctx: &egui::Context) {
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     ];
     // Always registered, since egui panics on an unknown family
-    let mut bold = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let mut bold = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
     if let Some(data) = load_first_font(&bold_candidates) {
         fonts.font_data.insert(
             BOLD_FAMILY.into(),
@@ -208,13 +215,20 @@ mod tests {
 
     #[test]
     fn drops_bitmap_tables_and_keeps_the_rest() {
-        let font = sfnt(&[(b"EBDT", &[1u8, 2, 3][..]), (b"cmap", &[9u8, 8, 7, 6, 5][..]), (b"glyf", &[4u8; 8][..])]);
+        let font = sfnt(&[
+            (b"EBDT", &[1u8, 2, 3][..]),
+            (b"cmap", &[9u8, 8, 7, 6, 5][..]),
+            (b"glyf", &[4u8; 8][..]),
+        ]);
         let out = strip_sfnt_tables(&font, &[*b"EBDT"]).expect("should strip");
         let expected = sfnt(&[(b"cmap", &[9u8, 8, 7, 6, 5][..]), (b"glyf", &[4u8; 8][..])]);
         assert_eq!(out.len(), expected.len());
         assert_eq!(&out[4..6], &2u16.to_be_bytes());
         assert!(!out.windows(4).any(|w| w == b"EBDT"));
-        assert_eq!(&out[out.len() - 16..], &[9, 8, 7, 6, 5, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4]);
+        assert_eq!(
+            &out[out.len() - 16..],
+            &[9, 8, 7, 6, 5, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4]
+        );
     }
 
     #[test]

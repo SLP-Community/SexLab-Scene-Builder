@@ -1,6 +1,8 @@
-use crate::encode_binary::EncodeBinary;
-use serde::{Deserialize, Serialize};
 use std::mem::size_of;
+
+use serde::{Deserialize, Serialize};
+
+use crate::encode_binary::EncodeBinary;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Stripping {

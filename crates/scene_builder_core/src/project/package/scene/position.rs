@@ -1,5 +1,6 @@
-use serde::{de, Deserialize, Deserializer, Serialize};
 use std::fmt;
+
+use serde::{Deserialize, Deserializer, Serialize, de};
 
 use super::position_info::PositionInfo;
 use crate::definitions::{InterType, Offset, Sex, Stripping};
@@ -107,10 +108,7 @@ impl Position {
 
     /// All position (inter) tags on this position.
     pub fn inter_tags(&self) -> Vec<InterType> {
-        self.tags
-            .iter()
-            .filter_map(|t| InterType::parse(t))
-            .collect()
+        self.tags.iter().filter_map(|t| InterType::parse(t)).collect()
     }
     pub fn has_inter_tag(&self, tag: InterType) -> bool {
         self.tags.iter().any(|t| t == tag.as_str())

@@ -1,13 +1,12 @@
 //! Playback clock and the bottom control panel (play/pause, timeline).
 
-use egui::{pos2, vec2, Align, Color32, Context, Layout, Rect, Sense, Stroke, Ui};
+use egui::{Align, Color32, Context, Layout, Rect, Sense, Stroke, Ui, pos2, vec2};
 
-use crate::widgets::panel_collapse::{paint_rail_header, Chevron};
+use super::draw;
 use crate::stage_editor::preview::dialogs::spawn_skeleton_dialog;
 use crate::stage_editor::preview::loader::sync;
 use crate::stage_editor::preview::state::{PreviewState, Shared, SkelPhase};
-
-use super::draw;
+use crate::widgets::panel_collapse::{Chevron, paint_rail_header};
 
 /// The expanded preview panel: collapse header, canvas and playback controls.
 /// Returns true when the user clicked the header to collapse it.
@@ -157,7 +156,10 @@ fn timeline(ui: &mut Ui, time: &mut f32, duration: f32, bounds: &[f32]) {
         vec2(ui.available_width(), 2.0 * KNOB_R + 6.0),
         Sense::click_and_drag(),
     );
-    let (x0, x1) = (rect.left() + KNOB_R, (rect.right() - KNOB_R).max(rect.left() + KNOB_R + 1.0));
+    let (x0, x1) = (
+        rect.left() + KNOB_R,
+        (rect.right() - KNOB_R).max(rect.left() + KNOB_R + 1.0),
+    );
     let x_at = |t: f32| x0 + (t / duration.max(0.001)).clamp(0.0, 1.0) * (x1 - x0);
 
     let resp = if enabled {
@@ -188,7 +190,10 @@ fn timeline(ui: &mut Ui, time: &mut f32, duration: f32, bounds: &[f32]) {
     for &t in bounds {
         let x = x_at(t);
         painter.line_segment(
-            [pos2(x, cy - RAIL_H / 2.0 - 3.0), pos2(x, cy + RAIL_H / 2.0 + 3.0)],
+            [
+                pos2(x, cy - RAIL_H / 2.0 - 3.0),
+                pos2(x, cy + RAIL_H / 2.0 + 3.0),
+            ],
             Stroke::new(2.0, dim(text.gamma_multiply(0.8))),
         );
     }

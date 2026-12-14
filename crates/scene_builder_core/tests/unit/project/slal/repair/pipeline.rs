@@ -1,6 +1,5 @@
 use super::*;
-use crate::definitions::NanoID;
-use crate::definitions::Sex;
+use crate::definitions::{NanoID, Sex};
 use crate::project::package::scene::position::Position;
 use crate::project::package::scene::stage::{Extra as StageExtra, Stage};
 

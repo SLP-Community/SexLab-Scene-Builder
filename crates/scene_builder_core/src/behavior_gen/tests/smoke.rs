@@ -1,20 +1,18 @@
-use crate::behavior_gen::{
-    animlist::{parse_animlist, AnimLine},
-    behavior_path_for_list,
-    error::HkxPackError,
-    generate::visit_lists,
-    generate_behavior_for_list,
-    hkx::conv::{hkx_bytes_to_xml, xml_to_hkx_bytes},
-    race_events::fixed_events_for_race,
-    xml_graph::build_behavior_xml,
-};
+use std::collections::HashMap;
+use std::collections::hash_map::DefaultHasher;
+use std::fs;
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+
 use havok_classes::Classes;
-use std::{
-    collections::{hash_map::DefaultHasher, HashMap},
-    fs,
-    hash::{Hash, Hasher},
-    path::{Path, PathBuf},
-};
+
+use crate::behavior_gen::animlist::{AnimLine, parse_animlist};
+use crate::behavior_gen::error::HkxPackError;
+use crate::behavior_gen::generate::visit_lists;
+use crate::behavior_gen::hkx::conv::{hkx_bytes_to_xml, xml_to_hkx_bytes};
+use crate::behavior_gen::race_events::fixed_events_for_race;
+use crate::behavior_gen::xml_graph::build_behavior_xml;
+use crate::behavior_gen::{behavior_path_for_list, generate_behavior_for_list};
 
 #[test]
 fn billy_slp_corpus_byte_identical() {
@@ -201,9 +199,7 @@ fn generated_graph_has_expected_clips_and_state_machines() {
     }
 
     assert!(
-        classes
-            .values()
-            .any(|c| matches!(c, Classes::hkbStateMachine(_))),
+        classes.values().any(|c| matches!(c, Classes::hkbStateMachine(_))),
         "no hkbStateMachine"
     );
     assert!(
@@ -352,10 +348,7 @@ fn normalize_flags(line: &str) -> String {
         return line.to_string();
     };
     let vstart = pos + gt + 1;
-    let vend = line[vstart..]
-        .find('<')
-        .map(|i| vstart + i)
-        .unwrap_or(line.len());
+    let vend = line[vstart..].find('<').map(|i| vstart + i).unwrap_or(line.len());
     let value = &line[vstart..vend];
     if !value.contains("FLAG_") && !value.contains('|') && value.trim() != "0" {
         return line.to_string();
@@ -500,8 +493,7 @@ fn orphan_object_is_rejected() {
         xml.contains("</hksection>"),
         "generated XML has no </hksection>"
     );
-    let orphan =
-        "<hkobject name=\"#9999\" class=\"hkbVariableBindingSet\" signature=\"0x338ad4ff\">\
+    let orphan = "<hkobject name=\"#9999\" class=\"hkbVariableBindingSet\" signature=\"0x338ad4ff\">\
 <hkparam name=\"bindings\" numelements=\"0\"></hkparam></hkobject>\n";
     let broken = xml.replacen("</hksection>", &format!("{orphan}</hksection>"), 1);
     match xml_to_hkx_bytes(&broken) {

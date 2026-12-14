@@ -1,9 +1,9 @@
 //! Utility layout and input widgets for the theme.
 
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
 use egui::{Color32, RichText, Stroke};
+
+use crate::config::constants;
+use crate::theme::{colors, sizing};
 
 /// Pin the current UI to the parent's allocated width (avoids Frame/ScrollArea shrink-wrap).
 pub fn assert_fill_width(ui: &mut egui::Ui) {
@@ -52,10 +52,7 @@ pub fn columns_with_gap<R>(
 /// Set `ui.spacing_mut().slider_width` before calling to control the rail length.
 pub fn line_slider(ui: &mut egui::Ui, slider: egui::Slider<'_>) -> egui::Response {
     ui.scope(|ui| {
-        let faded = ui
-            .visuals()
-            .text_color()
-            .gamma_multiply(sizing::SLIDER_RAIL_FADE);
+        let faded = ui.visuals().text_color().gamma_multiply(sizing::SLIDER_RAIL_FADE);
         ui.spacing_mut().slider_rail_height = sizing::SLIDER_RAIL_H;
         // The rail is drawn with `widgets.inactive.bg_fill`; only this slider is affected.
         ui.visuals_mut().widgets.inactive.bg_fill = faded;

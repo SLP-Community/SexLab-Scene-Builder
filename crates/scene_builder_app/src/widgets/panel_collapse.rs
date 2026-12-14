@@ -7,8 +7,9 @@
 //! - [`left_rail()`] — slim vertical strip shown in place of a collapsed left panel
 //! - [`chevron_button()`] — small square prev/next style button
 
-use crate::theme::{colors, sizing};
 use egui::{Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+
+use crate::theme::{colors, sizing};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Chevron {

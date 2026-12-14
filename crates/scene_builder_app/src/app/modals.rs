@@ -1,10 +1,10 @@
-use super::state::{ExportConfirm, PendingAction, SceneBuilderApp};
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::toasts::ToastKind;
 use egui::{Context, RichText};
 use scene_builder_core::definitions::NanoID;
+
+use super::state::{ExportConfirm, PendingAction, SceneBuilderApp};
+use crate::config::constants;
+use crate::theme::{colors, sizing};
+use crate::widgets::toasts::ToastKind;
 
 /// Display name for a scene in the clone-target list (falls back to its id when unnamed).
 fn scene_label(id: &NanoID, name: &str) -> String {
@@ -227,10 +227,7 @@ impl SceneBuilderApp {
                 .show(ctx, |ui| {
                     ui.label(format!("Delete \"{name}\"? This cannot be undone."));
                     ui.horizontal(|ui| {
-                        if ui
-                            .button(RichText::new("Delete").color(colors::BTN_DANGER))
-                            .clicked()
-                        {
+                        if ui.button(RichText::new("Delete").color(colors::BTN_DANGER)).clicked() {
                             self.package.discard_scene(&scene_id);
                             self.graph_views.remove(&scene_id);
                             if self.selected_scene.as_ref() == Some(&scene_id) {
@@ -267,10 +264,7 @@ impl SceneBuilderApp {
                     );
                     ui.add_space(sizing::MODAL_BEFORE_CHECKBOX);
                     ui.horizontal(|ui| {
-                        if ui
-                            .button(RichText::new("Remove").color(colors::BTN_DANGER))
-                            .clicked()
-                        {
+                        if ui.button(RichText::new("Remove").color(colors::BTN_DANGER)).clicked() {
                             decided = Some(true);
                         }
                         if ui.button("Cancel").clicked() {
@@ -350,28 +344,27 @@ impl SceneBuilderApp {
 
             // Scenes offered as targets: this project's (minus the source scene) or the
             // chosen other project's once loaded. `None` while that one is still loading.
-            let entries: Option<Vec<(NanoID, String)>> = {
-                match self.clone_to_pack {
-                    None => Some(
-                        self.package
-                            .scenes
-                            .iter()
-                            .filter(|(id, _)| Some(*id) != self.selected_scene.as_ref())
-                            .map(|(id, sc)| (id.clone(), scene_label(id, &sc.name)))
-                            .collect(),
-                    ),
-                    Some(i) => self
-                        .clone_to_loaded
-                        .as_ref()
-                        .filter(|(li, _)| *li == i)
-                        .map(|(_, pack)| {
-                            pack.scenes
+            let entries: Option<Vec<(NanoID, String)>> =
+                {
+                    match self.clone_to_pack {
+                        None => Some(
+                            self.package
+                                .scenes
                                 .iter()
+                                .filter(|(id, _)| Some(*id) != self.selected_scene.as_ref())
                                 .map(|(id, sc)| (id.clone(), scene_label(id, &sc.name)))
-                                .collect()
-                        }),
-                }
-            };
+                                .collect(),
+                        ),
+                        Some(i) => self.clone_to_loaded.as_ref().filter(|(li, _)| *li == i).map(
+                            |(_, pack)| {
+                                pack.scenes
+                                    .iter()
+                                    .map(|(id, sc)| (id.clone(), scene_label(id, &sc.name)))
+                                    .collect()
+                            },
+                        ),
+                    }
+                };
 
             let dirty = self.dirty;
             let current_idx = self.slal_candidate_idx;
@@ -397,10 +390,9 @@ impl SceneBuilderApp {
                                 for (i, name) in pack_names.iter().enumerate() {
                                     // Other projects replace the open one, so they need a clean state.
                                     let enabled = i == current_idx || !dirty;
-                                    let r = ui
-                                        .add_enabled_ui(enabled, |ui| {
-                                            ui.selectable_label(chosen_idx == i, name)
-                                        });
+                                    let r = ui.add_enabled_ui(enabled, |ui| {
+                                        ui.selectable_label(chosen_idx == i, name)
+                                    });
                                     let clicked = r.inner.clicked() && chosen_idx != i;
                                     if !enabled {
                                         r.response.on_disabled_hover_text(
@@ -488,9 +480,13 @@ impl SceneBuilderApp {
                 if let Some(from_scene) = self.selected_scene.clone() {
                     match self.clone_to_pack {
                         None => self.clone_stage_to_scene(ctx, &stage_id, &from_scene, &to_scene),
-                        Some(i) => {
-                            self.clone_stage_to_other_pack(ctx, &stage_id, &from_scene, i, &to_scene)
-                        }
+                        Some(i) => self.clone_stage_to_other_pack(
+                            ctx,
+                            &stage_id,
+                            &from_scene,
+                            i,
+                            &to_scene,
+                        ),
                     }
                 }
                 close = true;

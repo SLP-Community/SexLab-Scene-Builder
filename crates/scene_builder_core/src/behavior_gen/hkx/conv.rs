@@ -1,10 +1,13 @@
 //! Havok XML <-> HKX conversion, in memory and on disk.
 
+use std::collections::HashSet;
+use std::path::Path;
+use std::{fs, io};
+
 use havok_serde::HavokClass;
-use serde_hkx::bytes::serde::hkx_header::HkxHeader;
 use serde_hkx::HavokSort as _;
+use serde_hkx::bytes::serde::hkx_header::HkxHeader;
 use serde_hkx_features::ClassMap;
-use std::{collections::HashSet, fs, io, path::Path};
 
 use super::super::error::{HkxFileError, HkxPackError};
 
@@ -55,11 +58,8 @@ fn check_no_orphans(classes: &ClassMap<'_>) -> Result<(), HkxPackError> {
         }
     }
 
-    let mut orphans: Vec<usize> = classes
-        .keys()
-        .copied()
-        .filter(|key| !reached.contains(key))
-        .collect();
+    let mut orphans: Vec<usize> =
+        classes.keys().copied().filter(|key| !reached.contains(key)).collect();
     if orphans.is_empty() {
         return Ok(());
     }

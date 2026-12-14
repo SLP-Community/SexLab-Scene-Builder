@@ -1,13 +1,11 @@
 use egui::{Color32, RichText, TextEdit};
 
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::panel_collapse::{chevron_button, Chevron};
-use crate::widgets::common;
-
 use super::state::{StageEditorAction, StageEditorState};
 use super::validation::try_validate;
+use crate::config::constants;
+use crate::theme::{colors, sizing};
+use crate::widgets::common;
+use crate::widgets::panel_collapse::{Chevron, chevron_button};
 
 /// SLAL sound categories offered in the Sound dropdown (empty = inherit/none).
 const SLAL_SOUNDS: &[&str] = &["", "Squishing", "Sucking", "SexMix", "none", "NoSound"];
@@ -97,10 +95,7 @@ fn stage_switcher(ui: &mut egui::Ui, state: &StageEditorState, dirty: bool) -> O
             if name.is_empty() { "(unnamed)" } else { name }
         )
     };
-    let current = state
-        .stage_list
-        .iter()
-        .position(|(id, _)| *id == state.draft.id);
+    let current = state.stage_list.iter().position(|(id, _)| *id == state.draft.id);
     let shown = label(current.unwrap_or(0), &state.draft.name);
     let tip = |r: egui::Response| {
         if dirty {
@@ -120,9 +115,7 @@ fn stage_switcher(ui: &mut egui::Ui, state: &StageEditorState, dirty: bool) -> O
             .width(sizing::SE_STAGE_SWITCHER_W)
             .show_ui(ui, |ui| {
                 for (i, (_, name)) in state.stage_list.iter().enumerate() {
-                    if ui
-                        .selectable_label(current == Some(i), label(i, name))
-                        .clicked()
+                    if ui.selectable_label(current == Some(i), label(i, name)).clicked()
                         && current != Some(i)
                     {
                         picked = Some(i);
@@ -148,12 +141,11 @@ fn row_label(ui: &mut egui::Ui, text: &str, tip: &str, required: bool) {
             ui.set_min_width(sizing::SE_LABEL_COL_W);
             common::info_label(ui, text, tip);
             if required {
-                ui.label(RichText::new("*").color(colors::ERROR_LABEL))
-                    .on_hover_text(
-                        "Required: this stage branches into more than one \
+                ui.label(RichText::new("*").color(colors::ERROR_LABEL)).on_hover_text(
+                    "Required: this stage branches into more than one \
                          path, so the player needs something to read when \
                          choosing between them.",
-                    );
+                );
             }
         },
     );

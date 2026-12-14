@@ -1,16 +1,13 @@
 //! Stage editor form: header, tags, and positions sections.
 
 use egui::Key;
+use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 
+use super::positions::{section, slal};
+use super::state::{StageEditorAction, StageEditorState};
+use super::{header, tags_section, validation};
 use crate::theme::sizing;
 use crate::widgets::{common, hkx_field};
-
-use super::state::{StageEditorAction, StageEditorState};
-use super::header;
-use super::positions::{section, slal};
-use super::tags_section;
-use super::validation;
-use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 
 /// Render the stage editor form content. Call this inside a `CentralPanel` of the
 /// stage editor viewport — do NOT wrap in `egui::Window` (the editor now runs in

@@ -1,15 +1,15 @@
-use super::state::{DialogResult, SceneBuilderApp};
+use std::thread;
+
 use rfd::FileDialog;
 use scene_builder_core::project::ExportKind;
-use std::thread;
+
+use super::state::{DialogResult, SceneBuilderApp};
 
 impl SceneBuilderApp {
     pub(crate) fn spawn_open_dialog(&self) {
         let tx = self.dialog_tx.clone();
         thread::spawn(move || {
-            let path = FileDialog::new()
-                .add_filter("SLSB Project", &["json"])
-                .pick_file();
+            let path = FileDialog::new().add_filter("SLSB Project", &["json"]).pick_file();
             let _ = match path {
                 Some(p) => tx.send(DialogResult::Open(p)),
                 None => tx.send(DialogResult::Cancelled),
@@ -47,9 +47,7 @@ impl SceneBuilderApp {
     pub(crate) fn spawn_position_hkx_dialog(&self, tab: usize, event_idx: usize) {
         let tx = self.dialog_tx.clone();
         thread::spawn(move || {
-            let path = FileDialog::new()
-                .add_filter("Havok Behavior", &["hkx"])
-                .pick_file();
+            let path = FileDialog::new().add_filter("Havok Behavior", &["hkx"]).pick_file();
             let _ = match path {
                 Some(p) => tx.send(DialogResult::PickPositionHkx {
                     tab,
@@ -94,9 +92,7 @@ impl SceneBuilderApp {
     pub(crate) fn spawn_enrich_fnis(&self) {
         let tx = self.dialog_tx.clone();
         thread::spawn(move || {
-            let paths = FileDialog::new()
-                .add_filter("FNIS AnimList", &["txt"])
-                .pick_files();
+            let paths = FileDialog::new().add_filter("FNIS AnimList", &["txt"]).pick_files();
             let _ = match paths {
                 Some(p) if !p.is_empty() => tx.send(DialogResult::EnrichFNIS(p)),
                 _ => tx.send(DialogResult::Cancelled),

@@ -1,12 +1,10 @@
 use eframe::App;
 use egui::{Key, KeyboardShortcut, Modifiers};
-
-use crate::app::state::PendingAction;
-use crate::app::state::SceneBuilderApp;
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::panel_collapse;
 use scene_builder_core::project::ExportKind;
+
+use crate::app::state::{PendingAction, SceneBuilderApp};
+use crate::theme::{colors, sizing};
+use crate::widgets::panel_collapse;
 
 impl App for SceneBuilderApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -68,24 +66,22 @@ impl App for SceneBuilderApp {
 
         // ---- Status bar ----
         if !self.status_bar_dismissed {
-            egui::Panel::bottom("status")
-                .resizable(false)
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(&self.status);
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui
-                                .small_button("\u{2715}")
-                                .on_hover_text("Hide this bar (reappears on the next change)")
-                                .clicked()
-                            {
-                                self.status_bar_dismissed = true;
-                            }
-                            ui.add_space(sizing::STATUS_BAR_SPACING);
-                            ui.label(if self.dirty { "Modified" } else { "Saved" });
-                        });
+            egui::Panel::bottom("status").resizable(false).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(&self.status);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .small_button("\u{2715}")
+                            .on_hover_text("Hide this bar (reappears on the next change)")
+                            .clicked()
+                        {
+                            self.status_bar_dismissed = true;
+                        }
+                        ui.add_space(sizing::STATUS_BAR_SPACING);
+                        ui.label(if self.dirty { "Modified" } else { "Saved" });
                     });
                 });
+            });
         }
 
         // ---- Left sidebar (collapsible) ----

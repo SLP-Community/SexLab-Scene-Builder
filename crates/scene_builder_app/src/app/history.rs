@@ -1,9 +1,11 @@
-use crate::config::constants;
+use std::time::Instant;
+
 use scene_builder_core::definitions::{FurnitureData, NanoID};
+use scene_builder_core::project::package::Package;
 use scene_builder_core::project::package::scene::position_info::PositionInfo;
 use scene_builder_core::project::package::scene::stage::Stage;
-use scene_builder_core::project::package::Package;
-use std::time::Instant;
+
+use crate::config::constants;
 
 #[derive(Clone, PartialEq)]
 struct SceneMeta {
@@ -166,9 +168,9 @@ impl PackHistory {
             return;
         }
         let prev = std::mem::replace(&mut self.meta, now);
-        let idle = self
-            .last_change
-            .map_or(true, |t| t.elapsed().as_secs_f64() > constants::UNDO_COALESCE_IDLE_S);
+        let idle = self.last_change.map_or(true, |t| {
+            t.elapsed().as_secs_f64() > constants::UNDO_COALESCE_IDLE_S
+        });
         if idle {
             self.push_undo(PackEdit::Meta(prev));
         }

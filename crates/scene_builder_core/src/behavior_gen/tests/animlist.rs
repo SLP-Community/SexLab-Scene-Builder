@@ -1,8 +1,6 @@
-use crate::behavior_gen::{
-    animlist::{group_sequences, parse_animlist, Sequence},
-    race_events::fixed_events_for_race,
-    xml_graph::build_sequence_behavior_xml,
-};
+use crate::behavior_gen::animlist::{Sequence, group_sequences, parse_animlist};
+use crate::behavior_gen::race_events::fixed_events_for_race;
+use crate::behavior_gen::xml_graph::build_sequence_behavior_xml;
 
 #[test]
 fn parse_pplus_md() {

@@ -1,13 +1,13 @@
 //! Drawing the stick figures of all actors (the active one highlighted) and the
 //! messages shown instead when there is nothing to draw yet.
 
-use crate::stage_editor::preview::hkx::{pose::Skeleton, sample};
 use egui::{Align2, Color32, FontId, Painter, Sense, Stroke, Ui, Vec2};
-
-use crate::stage_editor::preview::state::{Actor, ActorState, PreviewState, SkelPhase};
 
 use super::camera::{Camera, Projection, V3};
 use super::fit::Fit;
+use crate::stage_editor::preview::hkx::pose::Skeleton;
+use crate::stage_editor::preview::hkx::sample;
+use crate::stage_editor::preview::state::{Actor, ActorState, PreviewState, SkelPhase};
 
 const OTHER_ACTORS: [(u8, u8, u8); 6] = [
     (120, 200, 140),
@@ -83,7 +83,9 @@ fn clip_time(duration: f32, time: f32, looping: bool) -> f32 {
 /// Why (part of) an actor cannot be shown, or `None` if every part is ready.
 fn problem_text(a: &Actor) -> Option<String> {
     if a.parts.is_empty() {
-        return Some("This position has no .hkx yet.\nUse Choose\u{2026} in the stage editor.".into());
+        return Some(
+            "This position has no .hkx yet.\nUse Choose\u{2026} in the stage editor.".into(),
+        );
     }
     a.parts.iter().find_map(|p| match &p.state {
         ActorState::Missing => Some(format!(
@@ -248,7 +250,10 @@ pub fn canvas(ui: &mut Ui, st: &mut PreviewState) {
     } = st;
     match skel {
         SkelPhase::Loading => message(ui, "Loading skeleton\u{2026}"),
-        SkelPhase::Need => message(ui, "No skeleton loaded.\nUse 'Load Skeleton' to select skeleton.hkx or skeleton_female.hkx\n(either gender; tested with XPMSSE's skeleton).",),
+        SkelPhase::Need => message(
+            ui,
+            "No skeleton loaded.\nUse 'Load Skeleton' to select skeleton.hkx or skeleton_female.hkx\n(either gender; tested with XPMSSE's skeleton).",
+        ),
         SkelPhase::Failed(e) => message(ui, &format!("Cannot load the skeleton:\n{e}")),
         SkelPhase::Ready(s) => draw_scene(ui, s, actors, *active, *time, *looping, cam, fit),
     }

@@ -3,10 +3,10 @@
 
 use std::path::PathBuf;
 
-use crate::stage_editor::preview::hkx::load::{load_clip, load_skeleton};
 use egui::Context;
 
 use super::state::{Actor, ActorState, Part, PreviewState, Shared, SkelPhase};
+use crate::stage_editor::preview::hkx::load::{load_clip, load_skeleton};
 
 pub(super) fn start_skeleton_load(
     sh: &Shared,
@@ -92,11 +92,7 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
     // left over can be cached in order).
     let mut old: Vec<Option<Part>> = std::mem::take(&mut st.cache)
         .into_iter()
-        .chain(
-            std::mem::take(&mut st.actors)
-                .into_iter()
-                .flat_map(|a| a.parts),
-        )
+        .chain(std::mem::take(&mut st.actors).into_iter().flat_map(|a| a.parts))
         .map(Some)
         .collect();
     let mut next = Vec::with_capacity(snap.events.len());
@@ -123,10 +119,7 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
             // Keep a part (and its decoded clip) if nothing about it changed.
             let reused = old
                 .iter_mut()
-                .find(|p| {
-                    p.as_ref()
-                        .map_or(false, |p| p.event == event && p.path == path)
-                })
+                .find(|p| p.as_ref().map_or(false, |p| p.event == event && p.path == path))
                 .and_then(|p| p.take());
             parts.push(match reused {
                 Some(part) => part,

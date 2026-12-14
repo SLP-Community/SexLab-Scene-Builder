@@ -1,8 +1,9 @@
 //! Rendering and routing utils for edge-to-edge links in the graph canvas.
 
+use egui::{Pos2, Stroke, Vec2};
+
 use crate::config::constants;
 use crate::theme::sizing;
-use egui::{Pos2, Stroke, Vec2};
 
 /// The sides of a node rectangle eligible as port for edge-to-edge links.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -263,7 +264,14 @@ fn build_route(
                 band.fold(s_stub.x.min(e_stub.x), |m, o| m.min(o.min.x - pad))
             }
         };
-        vec![start, s_stub, Pos2::new(x, s_stub.y), Pos2::new(x, e_stub.y), e_stub, end]
+        vec![
+            start,
+            s_stub,
+            Pos2::new(x, s_stub.y),
+            Pos2::new(x, e_stub.y),
+            e_stub,
+            end,
+        ]
     } else {
         let y = if fs != ts {
             (s_stub.y + e_stub.y) * 0.5
@@ -278,7 +286,14 @@ fn build_route(
                 band.fold(s_stub.y.min(e_stub.y), |m, o| m.min(o.min.y - pad))
             }
         };
-        vec![start, s_stub, Pos2::new(s_stub.x, y), Pos2::new(e_stub.x, y), e_stub, end]
+        vec![
+            start,
+            s_stub,
+            Pos2::new(s_stub.x, y),
+            Pos2::new(e_stub.x, y),
+            e_stub,
+            end,
+        ]
     };
     dedup_points(pts)
 }
@@ -296,14 +311,16 @@ fn dedup_points(pts: Vec<Pos2>) -> Vec<Pos2> {
 
 /// How many (segment, node) pairs of `path` overlap: other nodes (with a little clearance)
 /// and the link's own two cards (their interior; touching the border to attach is fine).
-fn route_hits(path: &[Pos2], from_r: egui::Rect, to_r: egui::Rect, obstacles: &[egui::Rect]) -> usize {
+fn route_hits(
+    path: &[Pos2],
+    from_r: egui::Rect,
+    to_r: egui::Rect,
+    obstacles: &[egui::Rect],
+) -> usize {
     let mut hits = 0;
     for w in path.windows(2) {
         let seg = egui::Rect::from_two_pos(w[0], w[1]);
-        hits += obstacles
-            .iter()
-            .filter(|o| o.expand(6.0).intersects(seg))
-            .count();
+        hits += obstacles.iter().filter(|o| o.expand(6.0).intersects(seg)).count();
         hits += [from_r, to_r]
             .iter()
             .filter(|o| o.shrink(3.0).intersects(seg))
@@ -313,7 +330,12 @@ fn route_hits(path: &[Pos2], from_r: egui::Rect, to_r: egui::Rect, obstacles: &[
 }
 
 /// Lower is better: any overlap dominates, then length, then number of bends.
-fn route_cost(path: &[Pos2], from_r: egui::Rect, to_r: egui::Rect, obstacles: &[egui::Rect]) -> f32 {
+fn route_cost(
+    path: &[Pos2],
+    from_r: egui::Rect,
+    to_r: egui::Rect,
+    obstacles: &[egui::Rect],
+) -> f32 {
     let len: f32 = path.windows(2).map(|w| (w[1] - w[0]).length()).sum();
     let bends = path
         .windows(3)
@@ -324,7 +346,6 @@ fn route_cost(path: &[Pos2], from_r: egui::Rect, to_r: egui::Rect, obstacles: &[
         .count() as f32;
     route_hits(path, from_r, to_r, obstacles) as f32 * 100_000.0 + len + bends * 30.0
 }
-
 
 /// Make round the corners of a connecting line to avoid overlap.
 fn rounded_polyline(points: &[Pos2], radius: f32) -> Vec<Pos2> {

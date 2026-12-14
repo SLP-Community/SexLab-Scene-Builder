@@ -1,4 +1,6 @@
-use std::{fs, io::BufReader, path::PathBuf};
+use std::fs;
+use std::io::BufReader;
+use std::path::PathBuf;
 
 use super::super::package::Package;
 

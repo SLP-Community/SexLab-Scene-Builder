@@ -1,8 +1,10 @@
 //! Scene/Stage Tag editor types and state.
 
-use crate::theme::colors;
-use scene_builder_core::definitions::tags::{all_official_tags, TagCategory};
 use std::sync::LazyLock;
+
+use scene_builder_core::definitions::tags::{TagCategory, all_official_tags};
+
+use crate::theme::colors;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TagGroup {

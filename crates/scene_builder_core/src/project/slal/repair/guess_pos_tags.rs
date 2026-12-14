@@ -127,11 +127,7 @@ impl Ctx<'_> {
 
     /// futa-with-X cases: the futa, or (with creatures) the non-human.
     fn futa_or_creature(&self, a: &Actor) -> bool {
-        if self.has_creatures {
-            !a.human
-        } else {
-            a.futa
-        }
+        if self.has_creatures { !a.human } else { a.futa }
     }
 }
 

@@ -1,14 +1,13 @@
-use super::super::state::StageEditorAction;
-use crate::config::constants;
-use crate::theme::{colors, sizing};
-use crate::widgets::chips::chip;
-use crate::widgets::hkx_field;
-use crate::widgets::tag_card;
-use crate::widgets::common;
 use egui::RichText;
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 use scene_builder_core::project::package::scene::position::Position;
 use scene_builder_core::project::package::scene::position_info::PositionInfo;
+
+use super::super::state::StageEditorAction;
+use crate::config::constants;
+use crate::theme::{colors, sizing};
+use crate::widgets::chips::chip;
+use crate::widgets::{common, hkx_field, tag_card};
 
 pub(crate) fn render_position_form(
     ui: &mut egui::Ui,
@@ -258,8 +257,7 @@ pub(crate) fn render_position_form(
 /// Explanation shown by the Stripping info button. Mirrors how the choice is encoded on export
 /// (one byte per position: Default = 0x80, Everything = 0xFF, Nothing = 0x00, otherwise a
 /// Helmet=1 / Gloves=2 / Boots=4 bit mask).
-const STRIPPING_INFO: &str =
-    "Which of the actors' worn items are removed while this position plays.\n\
+const STRIPPING_INFO: &str = "Which of the actors' worn items are removed while this position plays.\n\
 \n\
 Default: no override - SexLab's normal stripping rules/settings apply.\n\
 Everything: strip all worn items.\n\
@@ -342,11 +340,7 @@ fn position_info_text(ui: &egui::Ui, info: &PositionInfo, dark: bool) -> egui::t
 
 /// Bold heading label, same size as the other inside-card headings (e.g. Stage Tags).
 fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.label(
-        RichText::new(text)
-            .strong()
-            .color(ui.visuals().strong_text_color()),
-    );
+    ui.label(RichText::new(text).strong().color(ui.visuals().strong_text_color()));
 }
 
 /// Gap between two stacked cards/sections (on top of the normal row gap).

@@ -5,8 +5,8 @@
 mod tests;
 
 use super::cursor::Cursor;
-use super::quat::{read_quat, ROT_ALIGN};
-use super::spline::{Chan, Spline, Track, MAX_DEGREE};
+use super::quat::{ROT_ALIGN, read_quat};
+use super::spline::{Chan, MAX_DEGREE, Spline, Track};
 
 fn read_knots(c: &mut Cursor) -> Result<(usize, Vec<f32>), String> {
     let items = c.u16()? as usize;

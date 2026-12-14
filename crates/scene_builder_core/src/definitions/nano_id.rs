@@ -1,5 +1,6 @@
-use crate::encode_binary::EncodeBinary;
 use serde::{Deserialize, Serialize};
+
+use crate::encode_binary::EncodeBinary;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct NanoID(pub String);

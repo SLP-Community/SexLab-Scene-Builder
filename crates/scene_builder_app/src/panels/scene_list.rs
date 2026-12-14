@@ -1,11 +1,11 @@
-use crate::app::state::SceneBuilderApp;
-use crate::config::constants;
-use crate::theme::colors;
-use crate::theme::sizing;
-use crate::widgets::icons;
-use crate::widgets::panel_collapse::{self, Chevron};
 use egui::RichText;
 use scene_builder_core::definitions::NanoID;
+
+use crate::app::state::SceneBuilderApp;
+use crate::config::constants;
+use crate::theme::{colors, sizing};
+use crate::widgets::icons;
+use crate::widgets::panel_collapse::{self, Chevron};
 
 impl SceneBuilderApp {
     /// Left column: package info + scene list. The body is pinned to the panel's width so long
@@ -75,10 +75,7 @@ impl SceneBuilderApp {
 
         ui.separator();
 
-        if ui
-            .add(egui::Button::new("+  New Scene").frame(false))
-            .clicked()
-        {
+        if ui.add(egui::Button::new("+  New Scene").frame(false)).clicked() {
             self.add_blank_scene();
         }
 
@@ -174,9 +171,7 @@ impl SceneBuilderApp {
                     .width(width)
                     .show_ui(ui, |ui| {
                         for (i, (_, name)) in self.slal_candidates.iter().enumerate() {
-                            if ui
-                                .selectable_label(self.slal_candidate_idx == i, name)
-                                .clicked()
+                            if ui.selectable_label(self.slal_candidate_idx == i, name).clicked()
                                 && self.slal_candidate_idx != i
                             {
                                 picked = Some(i);

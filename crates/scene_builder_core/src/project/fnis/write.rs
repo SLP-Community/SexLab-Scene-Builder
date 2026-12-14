@@ -1,15 +1,14 @@
 //! Generates FNIS AnimList files for SLSB and legacy-SLAL export. Reading them is [`super::parse`]'s job.
 
-use std::{
-    collections::{HashMap, HashSet},
-    fs,
-    io::{BufWriter, Write},
-    path::{Path, PathBuf},
-    sync::OnceLock,
-};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::io::{BufWriter, Write};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use regex::Regex;
 
 use super::super::package::Package;
-use regex::Regex;
 
 /// Split animation object string (comma-separated or space-separated).
 pub fn split_anim_objs(anim_obj: &str) -> Vec<String> {
@@ -138,11 +137,8 @@ impl Package {
                         continue;
                     }
                     control.insert(event);
-                    let files: Vec<String> = stage_position
-                        .event
-                        .iter()
-                        .map(|e| self.hkx_path(e))
-                        .collect();
+                    let files: Vec<String> =
+                        stage_position.event.iter().map(|e| self.hkx_path(e)).collect();
                     let lines = make_fnis_lines(
                         &stage_position.event,
                         &files,
@@ -193,12 +189,8 @@ impl Package {
                             actor_idx + 1
                         )
                     })?;
-                    let file = pos
-                        .event
-                        .first()
-                        .cloned()
-                        .filter(|s| !s.is_empty())
-                        .ok_or_else(|| {
+                    let file =
+                        pos.event.first().cloned().filter(|s| !s.is_empty()).ok_or_else(|| {
                             format!(
                                 "Scene '{}' actor {} has an empty anim event",
                                 anim_id,
@@ -242,7 +234,8 @@ impl Package {
 /// Returns `None` if the pattern doesn't match.
 pub fn strip_actor_stage_suffix(event: &str) -> Option<String> {
     static SUFFIX_RE: OnceLock<Regex> = OnceLock::new();
-    let re = SUFFIX_RE.get_or_init(|| Regex::new(r"(?i)_(A\d+_S\d+)$").expect("static regex is valid"));
+    let re =
+        SUFFIX_RE.get_or_init(|| Regex::new(r"(?i)_(A\d+_S\d+)$").expect("static regex is valid"));
     let caps = re.captures(event)?;
     let base = &event[..caps.get(0).unwrap().start()];
     if base.is_empty() {

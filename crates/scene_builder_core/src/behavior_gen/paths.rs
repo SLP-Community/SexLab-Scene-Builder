@@ -5,21 +5,13 @@ use std::path::{Path, PathBuf};
 /// True when `list_path` is `.../meshes/actors/<race...>/animations/<pack>/FNIS_*_List.txt`.
 pub(super) fn is_fnis_animlist_layout(list_path: &Path) -> bool {
     let components: Vec<&str> = list_path.iter().filter_map(|c| c.to_str()).collect();
-    let Some(meshes_idx) = components
-        .iter()
-        .position(|c| c.eq_ignore_ascii_case("meshes"))
-    else {
+    let Some(meshes_idx) = components.iter().position(|c| c.eq_ignore_ascii_case("meshes")) else {
         return false;
     };
-    let Some(actors_idx) = components
-        .iter()
-        .position(|c| c.eq_ignore_ascii_case("actors"))
-    else {
+    let Some(actors_idx) = components.iter().position(|c| c.eq_ignore_ascii_case("actors")) else {
         return false;
     };
-    let Some(anim_idx) = components
-        .iter()
-        .position(|c| c.eq_ignore_ascii_case("animations"))
+    let Some(anim_idx) = components.iter().position(|c| c.eq_ignore_ascii_case("animations"))
     else {
         return false;
     };

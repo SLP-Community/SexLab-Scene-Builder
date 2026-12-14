@@ -87,10 +87,7 @@ pub fn parse_fnis_anim_files(text: &str) -> Vec<FnisAnimFile> {
             continue;
         }
         let splits: Vec<&str> = line.split_whitespace().collect();
-        let Some(i) = splits
-            .iter()
-            .position(|t| t.to_ascii_lowercase().ends_with(".hkx"))
-        else {
+        let Some(i) = splits.iter().position(|t| t.to_ascii_lowercase().ends_with(".hkx")) else {
             continue;
         };
         if i == 0 {
@@ -154,10 +151,7 @@ pub fn parse_fnis_footik_keys(text: &str) -> HashSet<String> {
         if !flagged {
             continue;
         }
-        let Some(i) = splits
-            .iter()
-            .position(|t| t.to_ascii_lowercase().ends_with(".hkx"))
-        else {
+        let Some(i) = splits.iter().position(|t| t.to_ascii_lowercase().ends_with(".hkx")) else {
             continue;
         };
         if i == 0 {
@@ -276,9 +270,7 @@ pub fn parse_unique_anim_options(text: &str) -> HashMap<String, Vec<String>> {
                 continue;
             } else if let Some(rest) = split.strip_prefix('-') {
                 for item in rest.split(',') {
-                    if !CONTROLLED_OPTIONS
-                        .iter()
-                        .any(|c| c.eq_ignore_ascii_case(item))
+                    if !CONTROLLED_OPTIONS.iter().any(|c| c.eq_ignore_ascii_case(item))
                         && !options.iter().any(|o| o.eq_ignore_ascii_case(item))
                     {
                         options.push(item.to_string());

@@ -1,10 +1,11 @@
 //! Reading skeletons and animation clips from disk (`.hkx`).
 
-use havok_classes::Classes;
-use serde_hkx_features::ClassMap;
 use std::path::Path;
 
-use super::decode::clip::{build_clip, Clip, SplineParams};
+use havok_classes::Classes;
+use serde_hkx_features::ClassMap;
+
+use super::decode::clip::{Clip, SplineParams, build_clip};
 use super::pose::{Skeleton, Xform};
 
 const PACKFILE_MAGIC: [u8; 8] = [0x57, 0xE0, 0xE0, 0x57, 0x10, 0xC0, 0xC0, 0x10];
@@ -126,9 +127,7 @@ fn on_big_stack<T: Send + 'static>(
         .stack_size(PARSE_STACK)
         .spawn(f)
         .map_err(|e| format!("could not start loader thread: {e}"))?;
-    handle
-        .join()
-        .map_err(|_| "HKX loader thread panicked".to_string())?
+    handle.join().map_err(|_| "HKX loader thread panicked".to_string())?
 }
 
 fn read(path: &Path) -> Result<Vec<u8>, String> {

@@ -1,6 +1,7 @@
+use serde::{Deserialize, Serialize};
+
 use super::NanoID;
 use crate::encode_binary::EncodeBinary;
-use serde::{Deserialize, Serialize};
 
 // Default spawn position for new nodes; matches the app's DEFAULT_NODE_ORIGIN_X/Y.
 const DEFAULT_X: f32 = 40.0;

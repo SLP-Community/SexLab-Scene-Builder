@@ -1,13 +1,14 @@
+use std::path::PathBuf;
+use std::thread;
+
+use egui::Context;
+use log::{error, info};
+use scene_builder_core::definitions::NanoID;
+use scene_builder_core::{Progress, project};
+
 use super::state::{DialogResult, ExportConfirm, SceneBuilderApp};
 use crate::config::constants;
 use crate::widgets::progress_track::{ChannelProgress, JobEvent, JobUi};
-use egui::Context;
-use log::{error, info};
-use scene_builder_core::Progress;
-use scene_builder_core::definitions::NanoID;
-use scene_builder_core::project;
-use std::path::PathBuf;
-use std::thread;
 
 impl SceneBuilderApp {
     /// The one project-wide save: validates every scene in the project, then writes the project
@@ -418,8 +419,7 @@ impl SceneBuilderApp {
                             false,
                             crate::stage_editor::preview::repaint::repaint_hook(
                                 ctx,
-                                self.stage_editor_viewport_id
-                                    .unwrap_or(egui::ViewportId::ROOT),
+                                self.stage_editor_viewport_id.unwrap_or(egui::ViewportId::ROOT),
                             ),
                         );
                     }

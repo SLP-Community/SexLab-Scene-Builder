@@ -1,6 +1,6 @@
-use crate::behavior_gen::race_events::{fixed_events_for_race, race_path_from_list};
-
 use std::path::Path;
+
+use crate::behavior_gen::race_events::{fixed_events_for_race, race_path_from_list};
 
 #[test]
 fn character_and_chaurus_event0() {

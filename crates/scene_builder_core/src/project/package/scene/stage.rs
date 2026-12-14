@@ -1,11 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use super::position::Position;
 use super::Scene;
-use crate::definitions::{
-    tags::{contains_tag, reject_if_reserved, tags_equal},
-    NanoID,
-};
+use super::position::Position;
+use crate::definitions::NanoID;
+use crate::definitions::tags::{contains_tag, reject_if_reserved, tags_equal};
 use crate::encode_binary::EncodeBinary;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
@@ -71,9 +69,7 @@ impl Stage {
             .iter()
             .map_while(|obj| {
                 obj.as_mapping().and_then(|mapping| {
-                    mapping
-                        .get(&"transform".into())
-                        .and_then(|obj| obj.as_mapping())
+                    mapping.get(&"transform".into()).and_then(|obj| obj.as_mapping())
                 })
             })
             .collect();

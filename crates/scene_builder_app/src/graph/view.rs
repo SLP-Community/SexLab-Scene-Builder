@@ -1,11 +1,12 @@
 //! Houses the main UI util and render functions for the GraphView.
 
-use super::canvas::render;
-use super::structs::{backup_graph_snapshot, restore_graph_snapshot, GraphAction, GraphView};
-use super::nodes::layout::{get_content_bound_rect, get_nodes_layout_hashmap};
-use crate::config::constants;
 use egui::{Pos2, Rect, Vec2};
 use scene_builder_core::project::package::scene::Scene;
+
+use super::canvas::render;
+use super::nodes::layout::{get_content_bound_rect, get_nodes_layout_hashmap};
+use super::structs::{GraphAction, GraphView, backup_graph_snapshot, restore_graph_snapshot};
+use crate::config::constants;
 
 impl GraphView {
     /// Push current state onto the undo stack (clears redo).

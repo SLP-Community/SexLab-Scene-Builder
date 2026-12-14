@@ -444,12 +444,8 @@ pub fn pinned_child<R>(
 ) -> R {
     let rect = ui.available_rect_before_wrap();
     let layout = *ui.layout();
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .id_salt(id_salt)
-            .max_rect(rect)
-            .layout(layout),
-    );
+    let mut child =
+        ui.new_child(egui::UiBuilder::new().id_salt(id_salt).max_rect(rect).layout(layout));
     child.set_clip_rect(rect.intersect(ui.clip_rect()));
     let _ = ui.advance_cursor_after_rect(rect);
     add_contents(&mut child)

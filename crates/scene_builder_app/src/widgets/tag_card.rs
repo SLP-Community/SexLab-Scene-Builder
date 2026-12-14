@@ -1,9 +1,10 @@
 //! Generic tag editor rendering.
 
-use crate::catalog::tags::{TagDef, TagGroup, OFFICIAL_TAGS};
+use egui::{RichText, TextEdit, Vec2};
+
+use crate::catalog::tags::{OFFICIAL_TAGS, TagDef, TagGroup};
 use crate::theme::sizing;
 use crate::widgets::chips::chip;
-use egui::{RichText, TextEdit, Vec2};
 
 // ─── Structs ──────────────────────────────────────────────────────
 
@@ -538,10 +539,7 @@ fn allow_tag_if_unique(
 
 /// Generate a normalized (lowecase + whitespace-stripped) key for a tag string.
 fn normalize_tag_key(tag: &str) -> String {
-    tag.to_lowercase()
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect()
+    tag.to_lowercase().chars().filter(|c| !c.is_whitespace()).collect()
 }
 
 /// Check if a tag list contains a tag (by normalized key).

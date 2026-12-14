@@ -1,14 +1,14 @@
+use egui::{Context, Pos2, Vec2};
+use scene_builder_core::definitions::{NanoID, Node as GraphNode};
+use scene_builder_core::project::package::scene::Scene;
+use scene_builder_core::project::package::scene::stage::Stage;
+
 use super::state::SceneBuilderApp;
 use crate::config::constants;
-use crate::widgets::toasts::ToastKind;
+use crate::graph::links::edges::best_port;
 use crate::graph::nodes::layout;
 use crate::theme::sizing;
-use crate::graph::links::edges::best_port;
-use egui::{Context, Pos2, Vec2};
-use scene_builder_core::{
-    definitions::NanoID, definitions::Node as GraphNode, project::package::scene::stage::Stage,
-    project::package::scene::Scene,
-};
+use crate::widgets::toasts::ToastKind;
 
 impl SceneBuilderApp {
     pub(crate) fn add_blank_scene(&mut self) {
@@ -21,12 +21,7 @@ impl SceneBuilderApp {
         scene.positions = scene
             .stages
             .first()
-            .map(|s| {
-                s.positions
-                    .iter()
-                    .map(|p| p.extract_position_info())
-                    .collect()
-            })
+            .map(|s| s.positions.iter().map(|p| p.extract_position_info()).collect())
             .unwrap_or_default();
         let id = scene.id.clone();
         self.package.save_scene(scene);
@@ -68,9 +63,7 @@ impl SceneBuilderApp {
         gv.selected = None;
         gv.request_fit();
         if let Some(scene) = self.package.get_scene_mut(&id) {
-            if layout::nodes_hashmap_all_stacked(scene)
-                || layout::nodes_hashmap_all_origin(scene)
-            {
+            if layout::nodes_hashmap_all_stacked(scene) || layout::nodes_hashmap_all_origin(scene) {
                 layout::arrange_all_graph_nodes(scene, None);
             }
         }
@@ -368,8 +361,7 @@ impl SceneBuilderApp {
             match insert_stage_clone(target, stage) {
                 Ok(id) => new_id = id,
                 Err(msg) => {
-                    self.toasts
-                        .push(ctx, ToastKind::Error, "Clone failed", &msg);
+                    self.toasts.push(ctx, ToastKind::Error, "Clone failed", &msg);
                     return;
                 }
             }
@@ -406,9 +398,11 @@ impl SceneBuilderApp {
         let (tx, rx) = std::sync::mpsc::channel();
         self.clone_to_loading = Some((idx, rx));
         std::thread::spawn(move || {
-            let _ = tx.send(scene_builder_core::project::package::Package::import_slal_pack_enriched(
-                path, None,
-            ));
+            let _ = tx.send(
+                scene_builder_core::project::package::Package::import_slal_pack_enriched(
+                    path, None,
+                ),
+            );
         });
     }
 
@@ -457,8 +451,7 @@ impl SceneBuilderApp {
                 return;
             };
             if let Err(msg) = insert_stage_clone(target, stage) {
-                self.toasts
-                    .push(ctx, ToastKind::Error, "Clone failed", &msg);
+                self.toasts.push(ctx, ToastKind::Error, "Clone failed", &msg);
                 self.clone_to_loaded = Some((idx, pack));
                 return;
             }
@@ -502,14 +495,10 @@ fn is_blank_default(stage: &Stage) -> bool {
 }
 
 fn node_pos(scene: &Scene, id: &NanoID) -> Pos2 {
-    scene
-        .graph
-        .get(id)
-        .map(|n| Pos2::new(n.x, n.y))
-        .unwrap_or(Pos2::new(
-            constants::DEFAULT_NODE_ORIGIN_X,
-            constants::DEFAULT_NODE_ORIGIN_Y,
-        ))
+    scene.graph.get(id).map(|n| Pos2::new(n.x, n.y)).unwrap_or(Pos2::new(
+        constants::DEFAULT_NODE_ORIGIN_X,
+        constants::DEFAULT_NODE_ORIGIN_Y,
+    ))
 }
 
 /// First of `base + offset` (in order) where a node card wouldn't overlap an existing one;
@@ -544,16 +533,11 @@ fn insert_stage_clone(target: &mut Scene, stage: Stage) -> Result<NanoID, String
     let idx = target.stages.len();
     let prev_last_id = target.stages.last().map(|s| s.id.clone());
     let needs_layout = !target.stages.is_empty()
-        && (layout::nodes_hashmap_all_stacked(target)
-            || layout::nodes_hashmap_all_origin(target));
+        && (layout::nodes_hashmap_all_stacked(target) || layout::nodes_hashmap_all_origin(target));
     layout::ensure_graph_node(target, &copy.id, idx);
     if target.stages.is_empty() {
         target.root = copy.id.clone();
-        target.positions = copy
-            .positions
-            .iter()
-            .map(|p| p.extract_position_info())
-            .collect();
+        target.positions = copy.positions.iter().map(|p| p.extract_position_info()).collect();
     } else if let Some(prev_id) = prev_last_id {
         if let Some(node) = target.graph.get_mut(&prev_id) {
             if !node.dest.contains(&copy.id) {

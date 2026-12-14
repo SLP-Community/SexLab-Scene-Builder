@@ -1,5 +1,6 @@
-use crate::definitions::tags::TagCategory;
 use serde::{Deserialize, Serialize};
+
+use crate::definitions::tags::TagCategory;
 
 #[allow(non_camel_case_types)]
 #[repr(i32)]
@@ -230,10 +231,7 @@ impl InterType {
     /// `as_str()` — position tags are a closed set, so anything that doesn't match one
     /// of these names is not a valid position tag.
     pub fn parse(s: &str) -> Option<InterType> {
-        TABLE
-            .iter()
-            .find(|(_, name, _)| *name == s)
-            .map(|(t, _, _)| *t)
+        TABLE.iter().find(|(_, name, _)| *name == s).map(|(t, ..)| *t)
     }
 
     /// The integer discriminant, matching the native `InterType` enum values, for use

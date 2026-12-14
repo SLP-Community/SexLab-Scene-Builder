@@ -14,11 +14,10 @@ mod tests;
 
 use std::path::Path;
 
-use crate::project::package::scene::position::Position;
-
 use super::asl::{check_asl_tags, correct_aslsfx_tags, implement_asl_tags};
 use super::hentairim::{check_hentairim_tags, implement_hentairim_tags, implement_position_tags};
 use super::tag_utils::{bulk_add, bulk_remove};
+use crate::project::package::scene::position::Position;
 
 /// One SLATE action-log entry (`anim`, `action`, `tag`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,11 +87,7 @@ pub fn load_slate_actionlogs_dir(dir: &Path) -> Result<Vec<SlateEntry>, String> 
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.is_file())
         .filter(|p| {
-            let name = p
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("")
-                .to_lowercase();
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
             name.ends_with(".json")
                 && (name.starts_with("slate_actionlog") || name.starts_with("hentairim"))
         })

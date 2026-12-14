@@ -1,7 +1,6 @@
 //! Error types for the behavior generator and its HKX conversion.
 
-use std::fmt;
-use std::io;
+use std::{fmt, io};
 
 #[derive(Debug)]
 pub struct AnimlistParseError {

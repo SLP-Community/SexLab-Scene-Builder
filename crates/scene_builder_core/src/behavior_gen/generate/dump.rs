@@ -1,9 +1,11 @@
 //! Optional decompiled XML sidecar for generated Behavior.hkx files.
 
-use super::super::hkx::conv::hkx_bytes_to_xml;
-use log::warn;
 use std::fs;
 use std::path::Path;
+
+use log::warn;
+
+use super::super::hkx::conv::hkx_bytes_to_xml;
 
 /// When `true`, every generated `.hkx` also gets a decompiled `.xml` sidecar.
 const KEEP_BEHAVIOR_XML: bool = false;

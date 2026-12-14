@@ -9,12 +9,14 @@ mod stage_editor;
 mod theme;
 mod widgets;
 
+use std::fs::OpenOptions;
+use std::path::PathBuf;
+
+use log::LevelFilter;
+
 use crate::app::state::SceneBuilderApp;
 use crate::config::constants;
 use crate::config::prefs::Prefs;
-use log::LevelFilter;
-use std::fs::OpenOptions;
-use std::path::PathBuf;
 
 fn main() -> eframe::Result<()> {
     let want_console = std::env::args().any(|a| a == "--console" || a == "-c");
@@ -84,10 +86,8 @@ fn init_logging(also_console: bool) {
     #[cfg(windows)]
     {
         let _ = also_console;
-        dispatch =
-            dispatch
-                .chain(Box::new(app::console_win::console_writer())
-                    as Box<dyn std::io::Write + Send>);
+        dispatch = dispatch
+            .chain(Box::new(app::console_win::console_writer()) as Box<dyn std::io::Write + Send>);
     }
 
     #[cfg(not(windows))]

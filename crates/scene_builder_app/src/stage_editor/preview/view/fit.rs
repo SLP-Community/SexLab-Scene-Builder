@@ -1,8 +1,7 @@
 //! How to frame the scene, and which bones to draw.
 
-use crate::stage_editor::preview::hkx::pose::Skeleton;
-
 use super::camera::V3;
+use crate::stage_editor::preview::hkx::pose::Skeleton;
 
 /// How to frame the scene, plus per-bone drawing hints. Computed per set of actors.
 pub struct Fit {
@@ -85,10 +84,7 @@ impl Fit {
             (lo[1] + hi[1]) * 0.5,
             (lo[2] + hi[2]) * 0.5,
         ];
-        let extent = (0..3)
-            .map(|a| hi[a] - lo[a])
-            .fold(0.0f32, f32::max)
-            .max(0.1);
+        let extent = (0..3).map(|a| hi[a] - lo[a]).fold(0.0f32, f32::max).max(0.1);
         Self {
             target,
             extent,

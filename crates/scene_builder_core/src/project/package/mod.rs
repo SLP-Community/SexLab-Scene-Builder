@@ -3,18 +3,17 @@
 
 pub mod scene;
 
+use std::fs;
+use std::io::{BufReader, BufWriter};
+use std::path::PathBuf;
+
 use indexmap::IndexMap;
+use scene::Scene;
+use scene::stage::Stage;
 use serde::{Deserialize, Serialize};
-use std::{
-    fs,
-    io::{BufReader, BufWriter},
-    path::PathBuf,
-};
 
 use super::constants::VERSION;
 use crate::definitions::NanoID;
-use scene::stage::Stage;
-use scene::Scene;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Package {

@@ -1,29 +1,26 @@
-use super::history::PackHistory;
-use crate::config::{constants, prefs::Prefs};
-use crate::theme::sizing;
-use crate::widgets::{
-    progress_track::{JobEvent, JobUi},
-    tag_card::TagCardState,
-    toasts::Toasts,
-};
-use crate::graph::structs::GraphView;
-use crate::stage_editor::{
-    state::StageEditorState, preview::snapshot::StageSnapshot, preview::state::HkxPreview,
-    viewport::StageEditorBridge,
-};
-use std::{
-    collections::HashMap,
-    path::PathBuf,
-    sync::atomic::AtomicBool,
-    sync::mpsc,
-    sync::mpsc::{Receiver, Sender},
-    sync::{Arc, Mutex},
-};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex, mpsc};
 
-use scene_builder_core::{
-    behavior_gen::hkx::index::HkxIndex, definitions::racekeys, definitions::NanoID,
-    project::package::Package, project::ExportKind,
-};
+use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
+use scene_builder_core::definitions::{NanoID, racekeys};
+use scene_builder_core::project::ExportKind;
+use scene_builder_core::project::package::Package;
+
+use super::history::PackHistory;
+use crate::config::constants;
+use crate::config::prefs::Prefs;
+use crate::graph::structs::GraphView;
+use crate::stage_editor::preview::snapshot::StageSnapshot;
+use crate::stage_editor::preview::state::HkxPreview;
+use crate::stage_editor::state::StageEditorState;
+use crate::stage_editor::viewport::StageEditorBridge;
+use crate::theme::sizing;
+use crate::widgets::progress_track::{JobEvent, JobUi};
+use crate::widgets::tag_card::TagCardState;
+use crate::widgets::toasts::Toasts;
 
 pub(crate) enum DialogResult {
     Open(PathBuf),
