@@ -15,7 +15,6 @@ pub const GRID_MAX_STEP_MULTIPLIER: f32 = 64.0; // Maximum multiplier applied to
 pub const GRID_DOT_RADIUS: f32 = 1.0; // Radius of each grid dot in screen pixels.
 pub const DEFAULT_GRID_COLS: usize = 4; // Default number of columns when laying out nodes in a grid.
 pub const MAX_STAGES_PER_ROW: usize = 7; // Maximum stages per row in auto-layout when no canvas width is known.
-pub const BRANCH_SUB_COL_FRACTION: f32 = 0.28; // Fraction of LAYOUT_H_GAP used for sub-column offset in branching layouts.
 
 pub const EDGE_STROKE_BASE: f32 = 1.6; // Edge stroke base width (un-zoomed).
 pub const BIDIR_EDGE_STROKE_BASE: f32 = 2.0; // Bidirectional edge stroke base width (un-zoomed).

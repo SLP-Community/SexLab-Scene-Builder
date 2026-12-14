@@ -61,8 +61,29 @@ where
 
     let same_axis = from_side.is_horizontal() == to_side.is_horizontal();
     let world: Vec<Pos2> = if same_axis {
-        let mid = Pos2::new((s_stub.x + e_stub.x) * 0.5, (s_stub.y + e_stub.y) * 0.5);
-        vec![start, s_stub, mid, e_stub, end]
+        // Square elbow between the stubs; siblings share their first stretch like a tree bus.
+        let s_stub = start + from_side.normal() * pad;
+        if from_side.is_horizontal() {
+            let mid_x = (s_stub.x + e_stub.x) * 0.5;
+            vec![
+                start,
+                s_stub,
+                Pos2::new(mid_x, s_stub.y),
+                Pos2::new(mid_x, e_stub.y),
+                e_stub,
+                end,
+            ]
+        } else {
+            let mid_y = (s_stub.y + e_stub.y) * 0.5;
+            vec![
+                start,
+                s_stub,
+                Pos2::new(s_stub.x, mid_y),
+                Pos2::new(e_stub.x, mid_y),
+                e_stub,
+                end,
+            ]
+        }
     } else {
         vec![start, s_stub, Pos2::new(e_stub.x, s_stub.y), e_stub, end]
     };
@@ -132,7 +153,8 @@ pub(crate) fn best_port(pos: Pos2, target_center: Pos2) -> (Pos2, Side) {
     let d = target_center - center;
     let dx = d.x.abs() / (sizing::NODE_CARD_W * 0.5).max(0.001);
     let dy = d.y.abs() / (sizing::NODE_CARD_H * 0.5).max(0.001);
-    if dx >= dy {
+    // Cards a full width apart side by side always link left/right, however far up or down.
+    if dx >= dy || d.x.abs() >= sizing::NODE_CARD_W {
         if d.x >= 0.0 {
             (
                 pos + Vec2::new(sizing::NODE_CARD_W, sizing::NODE_CARD_H * 0.5),

@@ -1,4 +1,4 @@
-//! Layered BFS graph layout for stage nodes.
+//! Tidy-tree graph layout for stage nodes.
 
 use crate::app_prefs::constants;
 use crate::ui_base::sizing;
@@ -8,7 +8,7 @@ use scene_builder_core::definitions::Node;
 use scene_builder_core::package::project::scene::Scene;
 use std::collections::{HashMap, HashSet, VecDeque};
 
-/// BFS layered layout from `scene.root`, writing `Node.x` / `Node.y`.
+/// Layout from `scene.root`, writing `Node.x` / `Node.y`.
 pub fn arrange_all_graph_nodes(scene: &mut Scene, canvas_width: Option<f32>) {
     ensure_all_graph_nodes(scene);
 
@@ -109,6 +109,35 @@ fn assign_default_node_coords(index: usize) -> Node {
     }
 }
 
+/// Horizontal distance between tree columns: wide enough for both link stubs, the link's
+/// vertical run and its "+" button between two cards.
+const TREE_COL_PITCH: f32 = sizing::NODE_CARD_W + 4.0 * sizing::EDGE_STUB_LEN;
+
+/// Give `id` and everything below it a row: leaves take the next free row, a stage with
+/// branches sits halfway between its first and last branch. Returns the row of `id`.
+fn place_tree<'a>(
+    id: &'a NanoID,
+    children: &HashMap<&'a NanoID, Vec<&'a NanoID>>,
+    next_row: &mut f32,
+    rows: &mut HashMap<&'a NanoID, f32>,
+) -> f32 {
+    let kids = children.get(id).map(Vec::as_slice).unwrap_or(&[]);
+    let row = if kids.is_empty() {
+        let row = *next_row;
+        *next_row += 1.0;
+        row
+    } else {
+        let first = place_tree(kids[0], children, next_row, rows);
+        let mut last = first;
+        for kid in &kids[1..] {
+            last = place_tree(kid, children, next_row, rows);
+        }
+        (first + last) * 0.5
+    };
+    rows.insert(id, row);
+    row
+}
+
 /// Ensures that graph nodes exists for all the stages in a scene.
 fn ensure_all_graph_nodes(scene: &mut Scene) {
     let stages: Vec<(NanoID, usize)> = scene
@@ -127,8 +156,8 @@ fn ensure_all_graph_nodes(scene: &mut Scene) {
 /// This starts from given `root_id` to assign hierarchical levels to connected node.
 /// It then calculates 2D coordinates:
 /// - **Linear graphs** exceeding `max_per_row` wrap into snaking rows (odd rows run right-to-left).
-/// - **Branching graphs** place nodes across horizontal levels (`lv`), wrapping wider
-///   sub-rows vertically and offsetting them using branch fractions.
+/// - **Branching graphs** are laid out as a tidy tree: one column per depth, branches stacked
+///   in their own rows, each stage vertically centred on its branches.
 /// - **Orphaned nodes** (unreachable from the root) are grouped and placed at the bottom.
 fn compute_nodes_layout_hashmap(
     scene: &Scene,
@@ -151,6 +180,8 @@ fn compute_nodes_layout_hashmap(
 
     let mut level: HashMap<&NanoID, usize> = HashMap::new();
     let mut queue: VecDeque<&NanoID> = VecDeque::new();
+    // Spanning tree of the graph: each stage hangs under the stage that first reached it.
+    let mut children: HashMap<&NanoID, Vec<&NanoID>> = HashMap::new();
     if id_set.contains(root_id) {
         level.insert(root_id, 0);
         queue.push_back(root_id);
@@ -161,6 +192,7 @@ fn compute_nodes_layout_hashmap(
         for dest in outgoing.get(id).into_iter().flatten() {
             if !level.contains_key(dest) {
                 level.insert(dest, lv + 1);
+                children.entry(id).or_default().push(*dest);
                 queue.push_back(dest);
             }
         }
@@ -210,29 +242,22 @@ fn compute_nodes_layout_hashmap(
             );
         }
     } else {
-        // Branching nodes wrap into sub-rows once a level gets wider than the visible canvas.
-        let mut row_cursor = 0.0_f32;
-        for lv in levels_sorted {
-            if let Some(ids) = by_level.get(&lv) {
-                let rows_this_level = ids.len().div_ceil(max_per_row).max(1);
-                for (i, id) in ids.iter().enumerate() {
-                    let sub_row = (i / max_per_row) as f32;
-                    let sub_col = (i % max_per_row) as f32;
-                    nodes_hashmap.insert(
-                        (*id).clone(),
-                        (
-                            constants::DEFAULT_NODE_ORIGIN_X
-                                + (lv as f32) * sizing::LAYOUT_H_GAP
-                                + sub_col
-                                    * (sizing::LAYOUT_H_GAP * constants::BRANCH_SUB_COL_FRACTION),
-                            constants::DEFAULT_NODE_ORIGIN_Y
-                                + (row_cursor + sub_row) * sizing::LAYOUT_V_GAP,
-                        ),
-                    );
-                }
-                row_cursor += rows_this_level as f32;
-            }
+        // Tidy tree, left to right: a stage's column is its depth, its branches stack
+        // vertically in their own rows, and every stage sits centred on its branches.
+        let mut rows: HashMap<&NanoID, f32> = HashMap::new();
+        let mut next_row = 0.0_f32;
+        place_tree(root_id, &children, &mut next_row, &mut rows);
+        for (id, row) in &rows {
+            let lv = level.get(id).copied().unwrap_or(0) as f32;
+            nodes_hashmap.insert(
+                (*id).clone(),
+                (
+                    constants::DEFAULT_NODE_ORIGIN_X + lv * TREE_COL_PITCH,
+                    constants::DEFAULT_NODE_ORIGIN_Y + row * sizing::LAYOUT_V_GAP,
+                ),
+            );
         }
+        let row_cursor = next_row;
         if !orphans.is_empty() {
             let orphan_y = constants::DEFAULT_NODE_ORIGIN_Y + row_cursor * sizing::LAYOUT_V_GAP;
             for (i, id) in orphans.iter().enumerate() {
