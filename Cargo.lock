@@ -3531,7 +3531,7 @@ dependencies = [
 
 [[package]]
 name = "scene_builder_app"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "dirs",
  "eframe",
@@ -3552,7 +3552,7 @@ dependencies = [
 
 [[package]]
 name = "scene_builder_cli"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "clap",
  "log",
@@ -3561,7 +3561,7 @@ dependencies = [
 
 [[package]]
 name = "scene_builder_core"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "bitflags 2.13.2",
  "havok_classes",
