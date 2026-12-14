@@ -60,7 +60,8 @@ pub const PROGRESS_ENRICH_FNIS: f32 = 0.2; // Progress fraction for FNIS enrich 
 
 pub const SELECTION_ALPHA: u8 = 64; // Alpha for selection bg fill (accent-derived).
 pub const ACTIVE_WIDGET_ALPHA: u8 = 48; // Alpha for active widget fill (accent-derived).
-pub const SLAL_SWITCHER_FILL_ALPHA: u8 = 0; // Alpha for the SLAL pack switcher's accent-tinted fill.
+pub const SLAL_SWITCHER_DARKEN_DARK: f32 = 0.5; // How far the SLAL pack switcher's fill is darkened from the text-field colour (dark mode).
+pub const SLAL_SWITCHER_DARKEN_LIGHT: f32 = 0.07; // Same, light mode.
 
 pub const SHADOW_DARK_BLUR: u8 = 16; // Dark-mode window shadow: blur.
 pub const SHADOW_LIGHT_BLUR: u8 = 12; // Light-mode window shadow: blur.

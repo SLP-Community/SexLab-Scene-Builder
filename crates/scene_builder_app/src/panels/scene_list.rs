@@ -149,15 +149,17 @@ impl SceneBuilderApp {
         let dark = ui.visuals().dark_mode;
         let mut picked = None;
         ui.add_enabled_ui(!dirty, |ui| {
-            // Give the switcher its own fill and a darker outline so it reads as a dropdown
-            // rather than another plain text field, in both light and dark mode.
+            // Give the switcher a fill darker than the text fields below it and a darker outline so
+            // it reads as a dropdown rather than another plain text field.
             ui.scope(|ui| {
                 let p = colors::palette(dark);
-                let fill = egui::Color32::from_rgba_unmultiplied(
-                    p.accent.r(),
-                    p.accent.g(),
-                    p.accent.b(),
-                    constants::SLAL_SWITCHER_FILL_ALPHA,
+                let fill = p.shell_bg.lerp_to_gamma(
+                    egui::Color32::BLACK,
+                    if dark {
+                        constants::SLAL_SWITCHER_DARKEN_DARK
+                    } else {
+                        constants::SLAL_SWITCHER_DARKEN_LIGHT
+                    },
                 );
                 let v = ui.visuals_mut();
                 v.widgets.inactive.bg_fill = fill;
