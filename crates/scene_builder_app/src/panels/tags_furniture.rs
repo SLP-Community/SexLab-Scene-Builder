@@ -55,7 +55,7 @@ impl SceneBuilderApp {
                  of the three.\n\n\
                  Custom tags: type a name in the picker and press Enter or comma to \
                  create one. Right-click a custom tag in the picker to delete it, or \
-                 use \"Purge all\" next to the Custom heading to delete every custom \
+                 use \"Clear custom\" next to the Custom heading to delete every custom \
                  tag. Deleting a custom tag also removes it from this list.\n\n\
                  \"Clear all\" (top right) removes every tag applied to this scene.",
             );
@@ -92,7 +92,6 @@ impl SceneBuilderApp {
                 ui.set_min_width(0.0);
 
                 let mut tags_changed = false;
-                let mut custom_changed = false;
                 let mut blocked = None;
                 if let Some(scene) = self.package.get_scene_mut(&scene_id) {
                     let excluded: Vec<String> =
@@ -102,18 +101,14 @@ impl SceneBuilderApp {
                         "scene_tags",
                         &mut self.tag_tree_state,
                         &mut scene.tags,
-                        &mut self.prefs.custom_tags,
+                        &mut self.custom_tags,
                         &excluded,
                     );
                     tags_changed = result.tags_changed;
-                    custom_changed = result.custom_changed;
                     blocked = result.blocked;
                 }
                 if tags_changed {
                     self.mark_dirty();
-                }
-                if custom_changed {
-                    self.prefs.save();
                 }
                 if let Some(tag) = blocked {
                     self.toasts.push(

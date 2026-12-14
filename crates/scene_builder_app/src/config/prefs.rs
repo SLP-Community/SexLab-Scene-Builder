@@ -30,9 +30,6 @@ pub struct Prefs {
     pub window_x: Option<f32>,
     pub window_y: Option<f32>,
     pub window_maximized: bool,
-    pub custom_tags: Vec<String>,
-    #[serde(default)]
-    pub custom_position_tags: Vec<String>,
     pub hide_export_clip_tip: bool,
     pub hide_export_merge_warn: bool,
     pub export_scope: ExportScope,
@@ -60,8 +57,6 @@ impl Default for Prefs {
             window_x: None,
             window_y: None,
             window_maximized: false,
-            custom_tags: Vec::new(),
-            custom_position_tags: Vec::new(),
             hide_export_clip_tip: false,
             hide_export_merge_warn: false,
             export_scope: ExportScope::Selected,

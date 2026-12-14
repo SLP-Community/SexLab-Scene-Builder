@@ -276,8 +276,7 @@ fn reset_prompt(ctx: &Context, b: &mut PrefsBridge, dismissable_with_esc: bool) 
         .show(ctx, |ui| {
             ui.label(
                 "Delete saved preferences and restore defaults? This resets theme, panel \
-                 and window sizes, hidden tips and custom tags. Your project files are not \
-                 touched.",
+                 and window sizes and hidden tips. Your project files are not touched.",
             );
             ui.horizontal(|ui| {
                 if ui

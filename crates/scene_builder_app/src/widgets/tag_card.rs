@@ -11,7 +11,6 @@ use crate::widgets::chips::chip;
 pub struct TagCardState {
     pub search: String,
     pub flyout_open: bool,
-    pub confirm_purge: bool,
 }
 
 /// Result of a tag card UI interaction.
@@ -325,7 +324,7 @@ fn draw_tags_card(
                                 ui.add_space(sizing::TAG_POST_GROUP_SPACING);
                             }
 
-                            // Persisted custom tags (covers legacy/imported data too).
+                            // Session custom tags plus any already applied (covers loaded/imported data too).
                             let mut custom_display: Vec<String> =
                                 custom_tags.iter().filter(|t| matches(t)).cloned().collect();
                             for t in tags.iter() {
@@ -342,18 +341,10 @@ fn draw_tags_card(
                                             .size(sizing::TAG_GROUP_HEADING_FONT_SIZE),
                                     );
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        let label = if state.confirm_purge { "Click again to confirm" } else { "Purge all" };
-                                        let btn = ui.add(egui::Button::new(RichText::new(label).small()).small());
-                                        let btn = btn.on_hover_text("Delete every custom tag (also removes them from this list)");
+                                        let btn = ui.add(egui::Button::new(RichText::new("Clear custom").small()).small());
+                                        let btn = btn.on_hover_text("Clear every custom tag (also removes them from this list)");
                                         if btn.clicked() {
-                                            if state.confirm_purge {
-                                                purge_custom = true;
-                                                state.confirm_purge = false;
-                                            } else {
-                                                state.confirm_purge = true;
-                                            }
-                                        } else if btn.clicked_elsewhere() {
-                                            state.confirm_purge = false;
+                                            purge_custom = true;
                                         }
                                     });
                                 });
@@ -392,7 +383,6 @@ fn draw_tags_card(
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     if ui.button("Done").clicked() {
                                         state.flyout_open = false;
-                                        state.confirm_purge = false;
                                     }
                                 });
                             });
@@ -413,7 +403,6 @@ fn draw_tags_card(
                     });
                 if clicked_outside {
                     state.flyout_open = false;
-                    state.confirm_purge = false;
                 }
             }
 

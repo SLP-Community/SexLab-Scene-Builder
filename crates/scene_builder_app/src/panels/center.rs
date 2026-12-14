@@ -24,7 +24,10 @@ impl SceneBuilderApp {
                     let size = egui::vec2(sizing::NO_SCENE_BTN_W, sizing::NO_SCENE_BTN_H);
                     let radius = egui::CornerRadius::same(sizing::NO_SCENE_BTN_RADIUS);
                     let new_scene = egui::Button::new("New Scene")
-                        .stroke(egui::Stroke::new(sizing::PANEL_STROKE, colors::border(dark)))
+                        .stroke(egui::Stroke::new(
+                            sizing::PANEL_STROKE,
+                            colors::border(dark),
+                        ))
                         .corner_radius(radius)
                         .min_size(size);
                     if ui.add(new_scene).clicked() {
@@ -32,7 +35,10 @@ impl SceneBuilderApp {
                     }
                     ui.add_space(sizing::NO_SCENE_BTN_GAP);
                     let import_slal = egui::Button::new("Import SLAL…")
-                        .stroke(egui::Stroke::new(sizing::PANEL_STROKE, colors::border(dark)))
+                        .stroke(egui::Stroke::new(
+                            sizing::PANEL_STROKE,
+                            colors::border(dark),
+                        ))
                         .corner_radius(radius)
                         .min_size(size);
                     if ui.add(import_slal).clicked() {

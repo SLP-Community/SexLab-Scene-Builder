@@ -103,8 +103,8 @@ impl SceneBuilderApp {
         self.stage_editor_close_signal = Some(Arc::new(AtomicBool::new(false)));
         self.stage_editor_bridge = Some(Arc::new(Mutex::new(StageEditorBridge {
             editor,
-            custom_tags: self.prefs.custom_tags.clone(),
-            custom_position_tags: self.prefs.custom_position_tags.clone(),
+            custom_tags: self.custom_tags.clone(),
+            custom_position_tags: self.custom_position_tags.clone(),
             pending_action: None,
             preview_open: self.prefs.hkx_preview_open,
             sized_for_preview: self.prefs.hkx_preview_open,
@@ -273,16 +273,14 @@ impl SceneBuilderApp {
             None => return,
         };
         let mut b = bridge.lock().unwrap();
-        // Sync custom tag changes back to prefs regardless of action.
+        // Sync custom tag changes back to the session pools regardless of action.
         if b.editor.custom_tags_changed {
             b.editor.custom_tags_changed = false;
-            self.prefs.custom_tags = b.custom_tags.clone();
-            self.prefs.save();
+            self.custom_tags = b.custom_tags.clone();
         }
         if b.editor.custom_pos_tags_changed {
             b.editor.custom_pos_tags_changed = false;
-            self.prefs.custom_position_tags = b.custom_position_tags.clone();
-            self.prefs.save();
+            self.custom_position_tags = b.custom_position_tags.clone();
         }
         // Remember the preview panel's collapsed/expanded state for next time, regardless of action.
         if b.preview_open != self.prefs.hkx_preview_open {

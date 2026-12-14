@@ -79,9 +79,6 @@ pub(crate) fn prefs_form(ui: &mut egui::Ui, state: &mut PrefsEditorState) -> Pre
                     card(ui, "Stage Editor", true, accent, dark, |ui| {
                         stage_editor(ui, state, &mut action)
                     });
-                    card(ui, "Custom Tags", false, accent, dark, |ui| {
-                        custom_tags(ui, state)
-                    });
                     card(ui, "Advanced", false, accent, dark, |ui| {
                         advanced(ui, state, &mut action)
                     });
@@ -268,54 +265,6 @@ fn stage_editor(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut Pr
             state.draft.skeleton_hkx = None;
         }
     });
-}
-
-fn custom_tags(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
-    ui.label(
-        RichText::new(
-            "Tags you added in the stage editor. Remove the ones you no longer want suggested.",
-        )
-        .small()
-        .weak(),
-    );
-    ui.add_space(4.0);
-    tag_list(ui, "Stage tags", &mut state.draft.custom_tags);
-    ui.add_space(6.0);
-    tag_list(ui, "Position tags", &mut state.draft.custom_position_tags);
-}
-
-fn tag_list(ui: &mut egui::Ui, title: &str, tags: &mut Vec<String>) {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(title).strong());
-        ui.label(RichText::new(format!("({})", tags.len())).small().weak());
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui
-                .add_enabled(!tags.is_empty(), egui::Button::new("Clear all").small())
-                .clicked()
-            {
-                tags.clear();
-            }
-        });
-    });
-    if tags.is_empty() {
-        ui.label(RichText::new("None yet.").small().weak());
-        return;
-    }
-    let mut remove = None;
-    ui.horizontal_wrapped(|ui| {
-        for (i, tag) in tags.iter().enumerate() {
-            if ui
-                .small_button(format!("{tag}  \u{2715}"))
-                .on_hover_text("Remove from your custom tags")
-                .clicked()
-            {
-                remove = Some(i);
-            }
-        }
-    });
-    if let Some(i) = remove {
-        tags.remove(i);
-    }
 }
 
 fn advanced(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {

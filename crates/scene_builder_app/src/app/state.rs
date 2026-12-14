@@ -72,6 +72,9 @@ pub struct SceneBuilderApp {
     pub(crate) selected_scene: Option<NanoID>,
     pub(crate) selected_stage: Option<NanoID>,
     pub(crate) prefs: Prefs,
+    /// Custom tags created this session; not persisted.
+    pub(crate) custom_tags: Vec<String>,
+    pub(crate) custom_position_tags: Vec<String>,
     /// Window-size auto-collapse state (not persisted): whether the window was small last frame, and whether
     /// auto-collapse (not the user) closed the panel.
     pub(crate) left_small: bool,
@@ -156,6 +159,8 @@ impl SceneBuilderApp {
             selected_scene: None,
             selected_stage: None,
             prefs,
+            custom_tags: Vec::new(),
+            custom_position_tags: Vec::new(),
             left_small: false,
             right_small: false,
             bottom_small: false,
