@@ -27,11 +27,12 @@ pub(crate) fn render_position_form(
     let sp = ui.spacing().item_spacing.x;
     let sep = sizing::FORM_3COL_SEP_GAP;
     let avail = ui.available_width();
-    let left_w = (avail * sizing::FORM_LEFT_COL_FRAC)
+    // left, 3 item spacings, 2 separator gaps, right.
+    let col_w = ((avail - sep * 2.0 - sp * 3.0) / 2.0)
         .floor()
         .max(sizing::FORM_3COL_MIN_W);
-    // left, 3 item spacings, 2 separator gaps, right.
-    let right_w = (avail - left_w - sep * 2.0 - sp * 3.0).max(sizing::FORM_3COL_MIN_W);
+    let left_w = col_w;
+    let right_w = col_w;
 
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(

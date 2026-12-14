@@ -67,39 +67,53 @@ pub(crate) fn editor_form(
 
                     // // "Stage" section, open by default.
                     let pal = colors::palette(dark);
-                    let accent = pal.accent;
+                    let section_color = pal.text_strong;
                     let card_fill = pal.panel_alt;
-                    common::draw_section_card(ui, "Stage", accent, card_fill, dark, true, |ui| {
-                        // Both boxes share one height: the Stage Tags box sets it.
-                        let ctx = ui.ctx().clone();
-                        let h_id = egui::Id::unique("stage_boxes_h");
-                        let (target_h, left_content_h) = ctx
-                            .data(|d| d.get_temp::<egui::Vec2>(h_id))
-                            .map(|v| (v.x, v.y))
-                            .unwrap_or((0.0, 0.0));
-                        let mut right_h = target_h;
-                        let mut left_h = left_content_h;
-                        common::columns_with_gap(ui, sizing::SE_STAGE_COL_GAP, |cols| {
-                            left_h =
-                                header::stage_fields(&mut cols[0], state, target_h, left_content_h);
-                            right_h = cols[1]
-                                .scope(|ui| tags_section::render_stage_tags(ui, state, custom_tags))
-                                .response
-                                .rect
-                                .height();
-                        });
-                        if (right_h - target_h).abs() > 0.5 || (left_h - left_content_h).abs() > 0.5
-                        {
-                            ctx.data_mut(|d| d.insert_temp(h_id, egui::vec2(right_h, left_h)));
-                            ctx.request_repaint();
-                        }
-                    });
+                    common::draw_section_card(
+                        ui,
+                        "Stage",
+                        section_color,
+                        card_fill,
+                        dark,
+                        true,
+                        |ui| {
+                            // Both boxes share one height: the Stage Tags box sets it.
+                            let ctx = ui.ctx().clone();
+                            let h_id = egui::Id::unique("stage_boxes_h");
+                            let (target_h, left_content_h) = ctx
+                                .data(|d| d.get_temp::<egui::Vec2>(h_id))
+                                .map(|v| (v.x, v.y))
+                                .unwrap_or((0.0, 0.0));
+                            let mut right_h = target_h;
+                            let mut left_h = left_content_h;
+                            common::columns_with_gap(ui, sizing::SE_STAGE_COL_GAP, |cols| {
+                                left_h = header::stage_fields(
+                                    &mut cols[0],
+                                    state,
+                                    target_h,
+                                    left_content_h,
+                                );
+                                right_h = cols[1]
+                                    .scope(|ui| {
+                                        tags_section::render_stage_tags(ui, state, custom_tags)
+                                    })
+                                    .response
+                                    .rect
+                                    .height();
+                            });
+                            if (right_h - target_h).abs() > 0.5
+                                || (left_h - left_content_h).abs() > 0.5
+                            {
+                                ctx.data_mut(|d| d.insert_temp(h_id, egui::vec2(right_h, left_h)));
+                                ctx.request_repaint();
+                            }
+                        },
+                    );
                     ui.add_space(sizing::SE_SECTION_GAP);
-                    let pos_accent = accent;
                     common::draw_section_card(
                         ui,
                         "Positions",
-                        pos_accent,
+                        section_color,
                         card_fill,
                         dark,
                         true,
@@ -119,7 +133,7 @@ pub(crate) fn editor_form(
                         common::draw_section_card(
                             ui,
                             "SLAL Specific",
-                            pos_accent,
+                            section_color,
                             card_fill,
                             dark,
                             false,

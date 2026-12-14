@@ -307,7 +307,6 @@ pub const FORM_CARD_GAP: f32 = 10.0; // Position form: total vertical gap betwee
 pub const SOS_VALUE_BOX_W: f32 = 44.0; // Position form: width reserved for the SOS angle number box (single digit).
 pub const COL_PAIR_GAP: f32 = 28.0; // Gap between the left/right halves of a two-column row (Nav Text | Fixed Length, Animation Type | Add Cum, ...).
 pub const FORM_SECTION_SPACING: f32 = 4.0; // Generic small spacing before a labelled section.
-pub const FORM_LEFT_COL_FRAC: f32 = 0.54; // Position form: left column share (Event/HKX/Anim Object/Stripping/Offset).
 pub const FORM_3COL_MIN_W: f32 = 90.0; // 3-column minimum column width.
 pub const FORM_3COL_SEP_GAP: f32 = 5.0; // Half-gap before separator in 3-col layout.
 pub const ITEM_SPACING_CHIP: (f32, f32) = (6.0, 4.0); // Generic chip row item spacing (6, 4) used for sex chips, state flags, etc.

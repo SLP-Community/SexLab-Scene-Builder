@@ -34,16 +34,15 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
     common::assert_fill_width(ui);
     ui.spacing_mut().item_spacing.y = sizing::FORM_ROW_GAP;
 
-    // Label columns size to their text, aligned across rows.
-    let left_w = label_width(ui, &["Event Name", "SOS Angle"]);
-    let right_w = label_width(ui, &["Add Cum"]);
+    // One label width for both columns, so the fields beside them are equal.
+    let label_w = label_width(ui, &["Event Name", "SOS Angle", "Add Cum"]);
 
     common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
         // Event Name
         cols[0].horizontal(|ui| {
             slal_label(
                 ui,
-                left_w,
+                label_w,
                 "Event Name",
                 "Only used for SLAL export/import. If every position in \
                  the scene has a unique Event Name, SLAL export uses these as the stage ids \
@@ -66,7 +65,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
         cols[1].horizontal(|ui| {
             slal_label(
                 ui,
-                right_w,
+                label_w,
                 "Add Cum",
                 "Which acts this position should be treated as having \
                  received cum from, for packs that infer this from tags on \
@@ -103,7 +102,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
         cols[0].horizontal(|ui| {
             slal_label(
                 ui,
-                left_w,
+                label_w,
                 "SOS Angle",
                 "Schlong (SOS) angle for this position, from -9 to 9.",
             );
