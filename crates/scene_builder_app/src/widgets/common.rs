@@ -27,9 +27,7 @@ pub fn draw_info_button(ui: &mut egui::Ui, tip: &str) {
     }
 }
 
-/// Two equal columns separated by `gap`. Plain `ui.columns` uses the item spacing as the gap, and
-/// widening that would also widen every label-to-field gap inside the columns, so it is widened
-/// for the split only and restored inside each column.
+/// Two equal columns separated by `gap`.
 pub fn columns_with_gap<R>(
     ui: &mut egui::Ui,
     gap: f32,
@@ -108,8 +106,7 @@ pub(crate) fn draw_section_card(
         });
 }
 
-/// Run `add` with visuals that make a text input read as an input: contrasting fill and a
-/// visible border (the theme default is a flat grey pill that looks like a disabled label).
+/// Input-style visuals for text fields, so they do not look disabled.
 pub fn styled_input<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     ui.scope(|ui| {
         let p = colors::palette(ui.visuals().dark_mode);
@@ -143,8 +140,7 @@ pub fn hint_text(ui: &egui::Ui, text: &str) -> RichText {
     RichText::new(text).color(colors::palette(ui.visuals().dark_mode).hint_text)
 }
 
-/// Select the whole text of a `TextEdit` the frame it gains focus, so the first
-/// keystroke replaces the previous content.
+/// Selects the whole text of a `TextEdit` on the frame it gains focus, so the first keystroke replaces it.
 pub fn select_all_on_focus(ctx: &egui::Context, resp: &egui::Response, text: &str) {
     if resp.gained_focus() {
         if let Some(mut state) = egui::TextEdit::load_state(ctx, resp.id) {

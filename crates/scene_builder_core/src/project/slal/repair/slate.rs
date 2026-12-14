@@ -1,12 +1,4 @@
-//! SLATE tag handling, ported from the `SLATE` class in `slsb-convert.py`.
-//!
-//! - [`apply_slate_tags`] — scene-level `addtag` / `removetag` action-log edits
-//!   (`SLATE.insert_slate_tags`)
-//! - [`parse_slate_actionlogs`] / [`load_slate_actionlogs_dir`] — read the action-log JSON files
-//!   (`Parsers.parse_slate_actionlogs`)
-//! - [`implement_slate_tags`] — per-stage HentaiRim + ASL handling
-//!   (`SLATE.implement_slate_tags`); the helpers live in [`super::hentairim`] and
-//!   [`super::asl`]
+//! SLATE tag handling: action-log edits and per-stage HentaiRim and ASL tags.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/slate.rs"]
@@ -27,9 +19,8 @@ pub struct SlateEntry {
     pub tag: String,
 }
 
-/// Applies every `addtag` / `removetag` entry whose `anim` matches `scene_name`
-/// (case-insensitive), in log order. Tags are lowercased. Pass an empty slice when no
-/// action logs were found.
+/// Applies every `addtag` / `removetag` whose `anim` matches `scene_name` (case-insensitive), in log order.
+/// Tags are lowercased. An empty slice means no logs were found.
 pub fn apply_slate_tags(scene_name: &str, scene_tags: &mut Vec<String>, entries: &[SlateEntry]) {
     let scene = scene_name.to_lowercase();
     for entry in entries {
@@ -45,12 +36,7 @@ pub fn apply_slate_tags(scene_name: &str, scene_tags: &mut Vec<String>, entries:
     }
 }
 
-/// Parses one SLATE / HentaiRim action-log JSON document
-/// (`{"stringList": {"slate.actionlog": ["action,anim,tag", ...]}}`).
-///
-/// Each item is split on the first two commas only, so the tag may contain commas. `action` is
-/// lowercased, `anim` and `tag` trimmed. Items with fewer than three parts are skipped; a missing
-/// `stringList` / `slate.actionlog` key is an error.
+/// Parses one SLATE action-log JSON document into `(action, anim, tag)` entries.
 pub fn parse_slate_actionlogs(text: &str) -> Result<Vec<SlateEntry>, String> {
     let info: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
     let items = info
@@ -78,9 +64,7 @@ pub fn parse_slate_actionlog_file(path: &Path) -> Result<Vec<SlateEntry>, String
     parse_slate_actionlogs(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// Reads every `*.json` in `dir` whose name starts with `slate_actionlog` or `hentairim`
-/// (case-insensitive), in file-name order, and concatenates their entries. Returns an empty list
-/// when the directory has no such files.
+/// Reads and concatenates the SLATE and HentaiRim action logs in a folder.
 pub fn load_slate_actionlogs_dir(dir: &Path) -> Result<Vec<SlateEntry>, String> {
     let mut files: Vec<_> = std::fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
@@ -113,12 +97,7 @@ fn position_letter(index: usize) -> &'static str {
     }
 }
 
-/// Moves SLATE's HentaiRim/ASL scene tags for one stage onto the stage (and onto the stage's
-/// positions for HentaiRim) and expands them into regular tags.
-///
-/// `stage_num` is the number as it appears in the SLATE tags (e.g. the `1` in `1akis`).
-/// The original only ran this when SLATE action logs had been found, so the caller must
-/// make that check.
+/// Moves a stage's HentaiRim and ASL scene tags onto the stage and expands them.
 pub fn implement_slate_tags(
     scene_tags: &mut Vec<String>,
     stage_tags: &mut Vec<String>,

@@ -1,5 +1,4 @@
-//! The `Package` data model: one project, made of scenes (see [`scene`]), each made of
-//! stages and positions.
+//! The `Package` model: a project made of scenes (see [`scene`]), each made of stages and positions.
 
 pub mod scene;
 
@@ -26,11 +25,7 @@ pub struct Package {
     pub pack_author: String,
     #[serde(default)]
     pub pack_version: String,
-    /// The on-disk FNIS AnimDirName (`meshes/actors/.../animations/<this>`), and the
-    /// FNIS list / SLAL JSON file stem. Kept separate from `pack_name` (the GUI
-    /// "Package Name" field) so renaming the display name doesn't also rename the
-    /// mesh folder. New packs default this to `pack_name`; imports lock it to the
-    /// AnimDirName resolved from the original pack on disk.
+    /// FNIS folder and file name for the pack. Separate from the display name, and imports lock it.
     #[serde(default)]
     pub anim_dir_name: String,
     pub prefix_hash: NanoID,
@@ -123,13 +118,7 @@ impl Package {
         Ok(())
     }
 
-    /// FNIS / SLAL path stem: the AnimDirName, i.e. the literal folder name under
-    /// `meshes/actors/.../animations/` and the FNIS list / SLAL JSON file stem.
-    ///
-    /// `anim_dir_name` wins when set (imports lock it to the pack's real, original
-    /// AnimDirName so re-exporting doesn't rename/duplicate the mesh folder). New,
-    /// never-imported packs leave it empty and fall back to `pack_name`, so the
-    /// AnimDirName defaults to the Package Name until the user sets one explicitly.
+    /// The AnimDirName used for paths. Falls back to `pack_name` for never-imported packs.
     pub fn fnis_mod_name(&self) -> String {
         let anim_dir = self.anim_dir_name.trim();
         if !anim_dir.is_empty() {
@@ -143,12 +132,7 @@ impl Package {
         }
     }
 
-    /// The human-facing Package Name, for content that *labels* the pack (the SLAL
-    /// JSON's own `"name"` field) rather than content that must match the on-disk
-    /// AnimDirName (`fnis_mod_name()`). These two routinely differ in real packs —
-    /// e.g. a JSON file named `NCK30.json` (its AnimDirName) whose own `"name"` field
-    /// says `"NCK30Anims"` (its display name) — so they must not be conflated.
-    /// Falls back to `fnis_mod_name()` only if no Package Name was ever set.
+    /// Display name for the pack's JSON `"name"` field. Can differ from the AnimDirName.
     pub fn display_pack_name(&self) -> String {
         let trimmed = self.pack_name.trim();
         if trimmed.is_empty() {

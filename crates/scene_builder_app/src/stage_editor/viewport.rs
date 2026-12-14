@@ -121,9 +121,7 @@ impl SceneBuilderApp {
             return;
         };
 
-        // If the close signal was set on a previous frame, the child viewport's
-        // callback has already had a chance to send ViewportCommand::Close.
-        // Clean up our state now.
+        // A close signalled last frame has already been sent; clean up now.
         if self
             .stage_editor_close_signal
             .as_ref()
@@ -160,9 +158,7 @@ impl SceneBuilderApp {
                 .with_maximize_button(false)
                 .with_always_on_top(),
             move |ui, _class| {
-                // `show_viewport_deferred` hands the callback `Deferred` (a real
-                // separate OS window) or `Embedded` (fallback). Both need content
-                // drawn — there is nothing to gate on here.
+                // Deferred and embedded viewports both need content drawn.
                 let ctx = ui.ctx().clone();
                 if close_signal.load(Ordering::Relaxed) {
                     ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -199,8 +195,7 @@ impl SceneBuilderApp {
                 }
                 preview_side_panel(ui, &mut b, preview.as_ref());
                 egui::CentralPanel::default().show(ui, |ui| {
-                    // Destructure through a single deref of the MutexGuard so each
-                    // field below is a plain `&mut T`.
+                    // Destructure through one deref of the MutexGuard, so each field is a plain `&mut T`.
                     let StageEditorBridge {
                         editor,
                         custom_tags,
@@ -246,9 +241,7 @@ impl SceneBuilderApp {
         );
     }
 
-    /// The stage editor is modal: while it is open nothing in the main window may be
-    /// edited. The window is drawn as usual, with an invisible layer over it that takes
-    /// every click, drag and scroll. It sits below dialogs and toasts, which stay usable.
+    /// While open, the editor is modal: an invisible layer blocks the main window. Dialogs stay usable.
     pub(crate) fn block_input_behind_stage_editor(&mut self, ctx: &Context) {
         if self.stage_editor_bridge.is_none() {
             return;
@@ -271,8 +264,7 @@ impl SceneBuilderApp {
             });
     }
 
-    /// Poll the bridge for actions produced by the child viewport's callback.
-    /// Called from the main viewport's update, **after**
+    /// Polls the bridge for actions from the child viewport's callback. Called from the main update, after
     /// `maybe_render_stage_editor_viewport`.
     pub(crate) fn poll_stage_editor_actions(&mut self, ctx: &Context) {
         let bridge = match &self.stage_editor_bridge {
@@ -340,8 +332,8 @@ impl SceneBuilderApp {
         }
     }
 
-    /// After a close was signalled, wake the editor window (to close itself) and this one (to
-    /// clean up); both would otherwise sleep until the mouse moves over them.
+    /// After a close is signalled, wakes the editor window (to close itself) and this window (to clean up).
+    /// Otherwise both sleep until the mouse moves over them.
     pub(crate) fn wake_closing_stage_editor(&self, ctx: &Context) {
         let closing = self
             .stage_editor_close_signal
@@ -399,8 +391,7 @@ fn preview_side_panel(ui: &mut egui::Ui, b: &mut StageEditorBridge, preview: Opt
     let ctx = ui.ctx().clone();
     let dark = ctx.global_style().visuals.dark_mode;
     let gap = sizing::STAGE_EDITOR_PANEL_GAP as i8;
-    // The panel itself paints the window background (so the inset gap is not left unpainted);
-    // the visible card is a nested frame inset like the form (top/bottom/right).
+    // Paint the window background, and inset the visible card like the form.
     let outer = || {
         egui::Frame::new()
             .fill(ctx.global_style().visuals.panel_fill)

@@ -28,8 +28,8 @@ pub struct Extra {
 impl Stage {
     pub fn new(parent_scene: &Scene) -> Self {
         let stage = parent_scene.stages.last();
-        // "Stage N": one past the highest existing auto-numbered name, so numbers only ever
-        // go up in order of addition (deleting a stage never causes a duplicate).
+        // "Stage N": one past the highest existing auto-numbered name, so numbers only increase.
+        // Deleting a stage never causes a duplicate.
         let next = parent_scene
             .stages
             .iter()
@@ -52,9 +52,7 @@ impl Stage {
                 },
                 |s| s.positions.iter().map(|p| Position::new(Some(p))).collect(),
             ),
-            // Stage tags are the theme(s) of *this* stage, not the scene — a new stage
-            // starts out carrying forward the previous stage's tags (consistent with how
-            // positions/sound are carried forward below), never the scene's own tags.
+            // A new stage inherits the previous stage's tags, never the scene's.
             tags: stage.map_or_else(Vec::new, |s| s.tags.clone()),
             extra: stage.map_or_else(Extra::default, |s| Extra {
                 fixed_len: 0.0,
@@ -94,8 +92,7 @@ impl Stage {
         Ok(())
     }
 
-    /// Add a stage tag. Reserved position-tag names and tags already used by the parent
-    /// scene are rejected.
+    /// Adds a stage tag. Rejects reserved position-tag names and tags already used by the parent scene.
     pub fn add_tag(&mut self, parent_scene: &Scene, tag: &str) -> Result<(), String> {
         reject_if_reserved(tag)?;
         if contains_tag(&parent_scene.tags, tag) {
@@ -113,8 +110,7 @@ impl Stage {
 }
 
 impl Stage {
-    /// Merged, normalized (whitespace-stripped, lowercased, deduplicated) tags written to
-    /// `.slr` for this stage: `scene_tags` followed by `self.tags`.
+    /// Normalized tags written to `.slr`: scene tags, then stage tags.
     pub(crate) fn merged_binary_tags(&self, scene_tags: &[String]) -> Vec<String> {
         let mut out = Vec::with_capacity(scene_tags.len() + self.tags.len());
         for tag in scene_tags.iter().chain(self.tags.iter()) {
@@ -157,11 +153,7 @@ impl EncodeBinary for Stage {
     }
 }
 
-/// Remove the `_a<number>` animation-slot token (case-insensitive) from an HKX stem,
-/// keeping everything else, including the stage suffix:
-/// `sth_sthmore_A2_S5` -> `sth_sthmore_S5`, `x_y_a3` -> `x_y`.
-/// Uses the last such token; names without one (or where the token would be the very
-/// start of the name) are returned unchanged.
+/// Removes the last `_a<n>` slot token from an HKX stem, keeping the stage suffix.
 pub fn strip_anim_tag(stem: &str) -> String {
     let b = stem.as_bytes();
     for i in (1..b.len()).rev() {

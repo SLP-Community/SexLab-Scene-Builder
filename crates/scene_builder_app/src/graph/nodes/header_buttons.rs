@@ -126,8 +126,6 @@ pub(crate) fn draw_node_header_buttons(
     buttons
 }
 
-// ─── Private Helpers ──────────────────────────────────────────────
-
 /// Draw a hover-control icon for node header buttons.
 fn draw_node_header_icon(
     painter: &egui::Painter,

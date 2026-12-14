@@ -6,8 +6,6 @@ use crate::catalog::tags::{OFFICIAL_TAGS, TagDef, TagGroup};
 use crate::theme::sizing;
 use crate::widgets::chips::chip;
 
-// ─── Structs ──────────────────────────────────────────────────────
-
 /// Mutable UI state for the tag card UI widget.
 #[derive(Debug, Clone, Default)]
 pub struct TagCardState {
@@ -28,8 +26,6 @@ pub struct TagSection {
     pub group: TagGroup,
     pub tags: Vec<TagDef>,
 }
-
-// ─── Tag Card Render ──────────────────────────────────────────────
 
 pub fn render_scene_tags_card(
     ui: &mut egui::Ui,
@@ -109,8 +105,6 @@ pub fn render_position_tags_card(
     )
 }
 
-// ─── Private Helpers ──────────────────────────────────────────────
-
 /// Generic tag card UI widget
 fn draw_tags_card(
     ui: &mut egui::Ui,
@@ -189,9 +183,7 @@ fn draw_tags_card(
                 let popup_frame = egui::Frame::popup(ui.style());
                 let flyout_w = (flyout_outer_w - popup_frame.total_margin().sum().x).max(sizing::TAG_FLYOUT_INNER_MIN_W);
 
-                // Placement: below the button when the flyout fits there, otherwise on
-                // whichever side has more room (above = anchored by its bottom edge).
-                // The picker body scrolls to fit the space available on that side.
+                // Open below the button if it fits, else on the side with more room.
                 let screen = ui.ctx().content_rect();
                 let edge_margin = 8.0;
                 let off = sizing::TAG_FLYOUT_ANCHOR_OFFSET;
@@ -219,8 +211,7 @@ fn draw_tags_card(
                             let top0 = ui.cursor().top();
 
                             let search_w = ui.available_width();
-                            // Taller, larger-font field: shaded inset background, accent border
-                            // (stronger on hover/focus) and a muted hint so it stands out.
+                            // Larger field with an inset background and accent border.
                             let search_resp = ui
                                 .scope(|ui| {
                                     let accent = ui.visuals().selection.stroke.color; // opaque accent
@@ -408,10 +399,7 @@ fn draw_tags_card(
                         });
                     });
 
-                // Close when clicking anywhere outside the flyout.
-                // Clicks on other foreground layers (e.g. the right-click menu) don't count.
-                // Read the pointer first and query layers *outside* `ui.input`: calling
-                // `layer_id_at` inside that closure re-locks the context and deadlocks.
+                // Close on a click outside the flyout; ignore clicks on other layers.
                 let (any_click, click_pos) =
                     ui.input(|i| (i.pointer.any_click(), i.pointer.interact_pos()));
                 let clicked_outside = any_click
@@ -429,7 +417,6 @@ fn draw_tags_card(
                 }
             }
 
-            // --- Apply custom-tag deletions requested above.
             if let Some(tag) = delete_custom {
                 let key = normalize_tag_key(&tag);
                 custom_tags.retain(|t| normalize_tag_key(t) != key);
@@ -468,8 +455,7 @@ fn wrap_tags_row(
     );
 }
 
-/// Toggle tag on/off. Toggling on a custom tag also registers it in scene's
-/// persistent custom tags pool so it can be re-selected for other stages.
+/// Toggles a tag. Custom tags also join the scene's custom-tag pool.
 fn toggle_tag(
     tags: &mut Vec<String>,
     custom: &mut Vec<String>,
@@ -537,7 +523,7 @@ fn allow_tag_if_unique(
     result
 }
 
-/// Generate a normalized (lowecase + whitespace-stripped) key for a tag string.
+/// Normalized key for a tag string: lowercased, whitespace stripped.
 fn normalize_tag_key(tag: &str) -> String {
     tag.to_lowercase().chars().filter(|c| !c.is_whitespace()).collect()
 }

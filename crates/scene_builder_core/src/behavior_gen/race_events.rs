@@ -1,6 +1,4 @@
-//! Race-specific FNIS fixed event names (indices 0–10).
-//!
-//! Events 2–10 are the same for every race; events 0 and 1 vary by race.
+//! Fixed FNIS event names (indices 0-10) for each race. Events 2-10 are shared; events 0 and 1 vary by race.
 
 const EVENTS_2_TO_10: &[&str] = &[
     "AnimObjLoad",

@@ -60,9 +60,7 @@ impl StageEditorState {
         }
     }
 
-    /// Name and nav text are one thing: the stage is named after its nav text. Only while
-    /// the nav text is empty does the name fall back to the imported HKX (or the original
-    /// name). Anything the user typed always wins; HKX imports never override it.
+    /// Name falls back to the nav text, then the imported HKX; a typed name always wins.
     pub fn sync_auto_name(&mut self) {
         let nav = self.draft.extra.nav_text.trim();
         let name = if nav.is_empty() {
@@ -131,9 +129,7 @@ impl StageEditorState {
         self.draft != self.baseline
     }
 
-    /// The draft was committed into the project as `committed` (which may differ from the
-    /// draft where the project normalises it): it becomes the new baseline and this editor's
-    /// undo history starts over.
+    /// Records the committed draft as the new baseline and restarts undo history.
     pub(crate) fn mark_updated(&mut self, committed: Stage, scene_tags: Vec<String>) {
         self.draft = committed.clone();
         self.baseline = committed;
@@ -186,13 +182,9 @@ impl StageEditorState {
         }
     }
 
-    /// Reset the draft to blank defaults: stage-level data (nav text, fixed length, tags, SLAL
-    /// sound) and every position (events, offsets, anim object, stripping, tags, SLAL fields)
-    /// are cleared. The number of positions and the scene-level actor info are kept. Nothing is
-    /// committed until Update, and the change is undoable.
+    /// Resets the draft to blank defaults. Nothing is committed until Update; the reset is undoable.
     pub(crate) fn clean_stage(&mut self) {
-        // Make sure the form's change tracking records this as its own undo step instead of
-        // coalescing it into whatever was being typed just before.
+        // Record this as its own undo step, rather than merging it with whatever was typed just before.
         self.last_change_time = f64::NEG_INFINITY;
         self.draft.extra = Default::default();
         self.draft.tags.clear();

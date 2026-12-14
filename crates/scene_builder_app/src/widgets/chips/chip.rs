@@ -1,9 +1,4 @@
-//! "Chip" widgets: small pill/rounded-rect selectables used across the app.
-//!
-//! This is the **implementation layer**: every function here only knows how
-//! to paint a chip given its state and report back an `[egui::Response]`. It
-//! has no idea *what* the chip represents. That's the job of formation-layer,
-//! which own the domain data and call into these.
+//! Chip widgets: painting only. Each chip paints its state and returns its response.
 
 use egui::{Color32, FontId, Pos2, Rect, RichText, Stroke, Vec2};
 
@@ -182,8 +177,6 @@ fn tag_tooltip(tag: &str, truncated: bool, info: &str) -> String {
     }
 }
 
-// ─── Internal helpers ───────────────────────────────────────────────
-
 /// Layout + paint logic for `circle_chip()`.
 fn indicator_chip(ui: &mut egui::Ui, selected: bool, label: &str, enabled: bool) -> egui::Response {
     let dark = ui.visuals().dark_mode;
@@ -198,8 +191,7 @@ fn indicator_chip(ui: &mut egui::Ui, selected: bool, label: &str, enabled: bool)
     let gap = sizing::CHIP_INDICATOR_GAP;
     let w = pad_x + ind_r * 2.0 + gap + text_w + pad_x;
 
-    // Disabled chips still occupy space and can be hovered (for tooltips),
-    // they just don't register clicks or show the pointer cursor.
+    // Disabled chips show tooltips but ignore clicks.
     let sense = if enabled {
         egui::Sense::click()
     } else {

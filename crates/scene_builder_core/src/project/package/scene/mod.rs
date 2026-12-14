@@ -66,7 +66,7 @@ impl Scene {
             stage.update_to_latest_version(old_version)?;
         }
         if old_version <= 3 {
-            // Addition 2.0 (v4): PositionInfo are explicitly stored in Scene
+            // v4: PositionInfo is stored explicitly on the Scene.
             self.positions = self
                 .stages
                 .first()
@@ -79,8 +79,7 @@ impl Scene {
         Ok(self)
     }
 
-    /// Add a scene tag. Reserved position-tag names and tags already used by a stage in
-    /// this scene are rejected.
+    /// Adds a scene tag. Rejects reserved position-tag names and tags already used by a stage in this scene.
     pub fn add_tag(&mut self, tag: &str) -> Result<(), String> {
         reject_if_reserved(tag)?;
         if self.stages.iter().any(|s| contains_tag(&s.tags, tag)) {
@@ -162,8 +161,7 @@ impl EncodeBinary for Scene {
         self.id.write_byte(buf);
         self.name.write_byte(buf);
         self.positions.write_byte(buf);
-        // The .slr v4 binary format stores tags per-stage (there is no scene-level tags field),
-        // so merge scene.tags into every stage's serialized tag list.
+        // The .slr v4 format stores tags per stage, so scene tags are merged into each stage.
         (self.stages.len() as u64).write_byte(buf);
         for stage in &self.stages {
             stage.write_byte_with_scene_tags(&self.tags, buf);

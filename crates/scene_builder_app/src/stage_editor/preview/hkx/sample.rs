@@ -3,9 +3,7 @@
 use super::decode::clip::Clip;
 use super::pose::Skeleton;
 
-/// Model-space joint positions of `skeleton` playing `clip` at `time` seconds.
-/// Bones the clip does not drive keep their reference pose; clip tracks beyond
-/// the skeleton's bones are ignored.
+/// Joint positions of `skeleton` playing `clip` at `time`. Undriven bones keep their reference pose.
 pub fn pose(skeleton: &Skeleton, clip: &Clip, time: f32) -> Vec<[f32; 3]> {
     let mut local = skeleton.reference.clone();
     for (track, x) in clip.sample(time).into_iter().enumerate() {

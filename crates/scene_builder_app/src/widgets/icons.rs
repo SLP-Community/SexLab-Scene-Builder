@@ -1,24 +1,10 @@
-//! Vector-painted icon widgets for the theme.
-//!
-//! All icons are drawn with egui shapes (no font glyph dependency) to avoid
-//! tofu fallback on fonts that lack the Unicode glyphs.
-//!
-//! ## Available Icons
-//!
-//! - [`scene_status_icon()`] — Diamond (OK) or warning triangle for scene list entries
-//! - [`dirty_icon()`] — Document with save-status badge (checkmark or X)
+//! Vector-painted icons, so they never show as tofu.
 
 use egui::{Color32, Pos2, Rect, Stroke, Vec2};
 
 use crate::theme::colors;
 
-// ─── Scene status icon ─────────────────────────────────────────────
-
-/// Small vector-painted status dot for scene-list entries: a filled diamond for "OK",
-/// or a filled triangle with an exclamation mark for "has warnings". Painted directly
-/// with the `Painter` rather than relying on a Unicode glyph (like `◆` / `⚠`), which can
-/// silently fall back to an empty tofu box on fonts that lack the glyph. Deliberately
-/// the same warning/ok colors in both modes (status colors, not surface colors).
+/// Status dot for scene-list entries: diamond for OK, warning triangle otherwise.
 pub fn scene_status_icon(ui: &mut egui::Ui, warning: bool, size: f32) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
     if ui.is_rect_visible(rect) {
@@ -60,12 +46,7 @@ pub fn scene_status_icon(ui: &mut egui::Ui, warning: bool, size: f32) -> egui::R
     })
 }
 
-// ─── Dirty/saved icon ──────────────────────────────────────────────
-
-/// Small "document with a status badge" icon for the unsaved-changes indicator: a pen
-/// crossing a sheet of paper, with a red X badge when there are unsaved changes or a
-/// green check badge when everything is saved. Fully vector-painted (no font glyph
-/// dependency).
+/// Document icon with a red X (unsaved) or green check (saved) badge.
 pub fn dirty_icon(ui: &mut egui::Ui, dirty: bool, size: f32) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
     if ui.is_rect_visible(rect) {

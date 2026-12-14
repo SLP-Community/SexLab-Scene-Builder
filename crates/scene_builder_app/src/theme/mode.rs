@@ -15,8 +15,6 @@ impl ThemePref {
     }
 }
 
-// ─── Private Helpers ──────────────────────────────────────────────
-
 /// OS dark-mode guess. Used only as egui's fallback when winit has not reported a theme yet.
 pub fn system_is_dark() -> bool {
     use std::sync::Mutex;

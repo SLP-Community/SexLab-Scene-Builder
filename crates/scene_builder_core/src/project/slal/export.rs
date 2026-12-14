@@ -47,8 +47,7 @@ impl Package {
 
         // File stem / mesh folder: the AnimDirName FNIS actually reads off disk.
         let pack_id = self.fnis_mod_name();
-        // JSON content: the human-facing Package Name — a separate, often-different
-        // value in real packs (e.g. file `NCK30.json` with `"name": "NCK30Anims"`).
+        // JSON name is the human-facing Package Name.
         let display_name = self.display_pack_name();
 
         let root = serde_json::json!({
@@ -67,8 +66,7 @@ impl Package {
 }
 
 impl Package {
-    /// Scenes whose Event Names are all present and unique across the pack;
-    /// only those export Event Names as stage ids.
+    /// Scenes whose event names are unique export them as stage ids.
     pub fn slal_name_scene_ids(&self) -> HashSet<String> {
         let mut candidates: Vec<(String, Vec<String>)> = Vec::new();
         let mut counts: HashMap<String, usize> = HashMap::new();
@@ -181,16 +179,14 @@ fn derive_slal_anim_id(scene: &Scene, stages: &[&Stage], use_names: bool) -> Str
     derived.filter(|id| !id.is_empty()).unwrap_or(fallback)
 }
 
-/// Crate-visible anim id used by both the JSON and the FNIS animlist writers so the
-/// `' <anim id>` comment matches the JSON `"id"` field (native SLAL behavior).
+/// Anim id shared by the JSON and FNIS writers.
 pub fn slal_anim_id(scene: &Scene, stages: &[&Stage], use_names: bool) -> String {
     derive_slal_anim_id(scene, stages, use_names)
 }
 
 /// Convert SLSB milliseconds to SLAL seconds.
 pub fn slal_timer_seconds(fixed_len_ms: f32) -> f32 {
-    // Internally, `Stage.extra.fixed_len` holds milliseconds.
-    // The GUI, however, and SLAL JSON use seconds.
+    // `Stage.extra.fixed_len` is milliseconds; the GUI and SLAL JSON use seconds.
     if fixed_len_ms <= 0.0 {
         0.0
     } else {
@@ -226,8 +222,7 @@ pub fn scene_to_slal_animation_with(
         scene.name.clone()
     };
 
-    // SLAL only has a single flat tag list per animation. Scene tags and
-    // first stage's tags are combined to avoid losing information on export.
+    // SLAL has one tag list per animation: merge scene and first-stage tags.
     let mut tag_set: Vec<String> = scene.tags.clone();
     if let Some(first_stage) = stages.first() {
         for t in &first_stage.tags {

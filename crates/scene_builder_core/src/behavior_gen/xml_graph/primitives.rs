@@ -31,12 +31,7 @@ pub(super) fn string_payload(id: &str, data: &str) -> String {
     )
 }
 
-/// `hkbVariableBindingSet` for a `-AV<name>` sequence wrapper: `bindings` is
-/// `[(memberPath, variableIndex), ...]`, always `BINDING_TYPE_VARIABLE` with
-/// no bit index. `memberClass`/`offsetInObjectPlusOne`/`offsetInArrayPlusOne`/
-/// `rootVariableIndex`/`memberType`/`variableType`/`hasOutputBinding` are all
-/// `SERIALIZE_IGNORED` in this class and are omitted, same as elsewhere in
-/// this file.
+/// `hkbVariableBindingSet` for a `-AV<name>` wrapper.
 pub(super) fn variable_binding_set(id: &str, bindings: &[(&str, i32)]) -> String {
     let mut items = String::new();
     for (member_path, variable_index) in bindings {

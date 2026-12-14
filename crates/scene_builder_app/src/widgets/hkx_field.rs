@@ -1,7 +1,4 @@
-//! Editable `.hkx` filename field: free-text entry for an event's stem, with a
-//! muted/green/red "HKX" indicator glued to its right edge, a "browse for file" icon
-//! button glued to its left edge, and a live autocomplete dropdown of known animation
-//! names (from [`HkxIndex`]) as the user types.
+//! Editable `.hkx` filename field with a status badge, browse button and autocomplete.
 
 use egui::RichText;
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
@@ -11,16 +8,13 @@ use crate::widgets::common;
 
 /// What happened on this frame's draw of the field, beyond the text edit itself.
 pub(crate) struct HkxFieldResponse {
-    /// The "browse for file" icon button was clicked; the caller owns the actual
-    /// file-picker (it knows which `event_idx`/tab this field belongs to).
+    /// The browse button was clicked.
     pub pick_clicked: bool,
-    /// Suggestion the pointer has rested on for a moment (without it being picked), so
-    /// the caller can preview it. `None` when nothing is hovered or the dropdown is closed.
+    /// Suggestion the pointer rests on, for preview. `None` if none.
     pub hovered: Option<String>,
 }
 
-/// How long the pointer must rest on a suggestion before it is reported as hovered, so
-/// sweeping the mouse down the list does not start a clip load for every row passed.
+/// Time the pointer must rest on a suggestion before it counts as hovered.
 const HOVER_DWELL_S: f64 = 0.12;
 
 /// The suggestion currently hovered in some field of the stage editor, for the preview.
@@ -48,8 +42,7 @@ pub(crate) fn begin_hover_frame(ctx: &egui::Context) {
     });
 }
 
-/// True if Enter was pressed in an HKX field this frame (it confirms the typed name, so
-/// the stage editor must not treat it as "save and close"). Call after drawing the fields.
+/// True if Enter confirmed a name in an HKX field this frame.
 pub(crate) fn enter_pressed_in_field(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<bool>(enter_key())).unwrap_or(false)
 }
@@ -71,8 +64,8 @@ pub(crate) fn take_hover(ctx: &egui::Context) -> Option<HkxHover> {
     ctx.data(|d| d.get_temp::<HkxHover>(hover_key()))
 }
 
-/// Debounce for the hovered row: `Some(row)` once the pointer has stayed on it for
-/// [`HOVER_DWELL_S`]; asks for a repaint when the wait is not over yet.
+/// Debounce for the hovered row: `Some(row)` once the pointer has stayed on it for [`HOVER_DWELL_S`].
+/// Requests a repaint while the wait is still running.
 fn settle_hover(ui: &egui::Ui, id: egui::Id, row: Option<&str>) -> Option<String> {
     let key = id.with("hover_dwell");
     let Some(row) = row else {
@@ -109,8 +102,7 @@ pub(crate) fn field_height(ui: &egui::Ui) -> f32 {
         .unwrap_or(ui.spacing().interact_size.y)
 }
 
-/// `id` must be unique per field instance (e.g. tab + event index) so each field's
-/// focus state and autocomplete popup are independent of the others.
+/// `id` must be unique per field (e.g. tab + event index), so focus and autocomplete state stay independent.
 pub(crate) fn hkx_filename_field(
     ui: &mut egui::Ui,
     id: egui::Id,
@@ -193,15 +185,12 @@ pub(crate) fn hkx_filename_field(
     if field_resp.gained_focus() || field_resp.changed() {
         egui::Popup::open_id(ui.ctx(), popup_id);
     }
-    // Enter in a single-line edit ends the edit (the field loses focus on that frame):
-    // it confirms the name, so close the dropdown and tell the editor it was consumed.
+    // Enter ends the single-line edit. Close the dropdown and mark the key as consumed.
     if field_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
         egui::Popup::close_id(ui.ctx(), popup_id);
         ui.ctx().data_mut(|d| d.insert_temp(enter_key(), true));
     }
-    // Checked via memory rather than `field_resp.has_focus()`: clicking a suggestion
-    // below makes the field surrender focus on this very frame (the click lands
-    // outside it), so gating on focus here would drop that same click.
+    // Checked via memory: clicking a suggestion moves focus away this frame.
     if !egui::Popup::is_id_open(ui.ctx(), popup_id) {
         settle_hover(ui, id, None);
         return HkxFieldResponse {
@@ -220,9 +209,7 @@ pub(crate) fn hkx_filename_field(
         };
     }
 
-    // Dropdown placement: open directly below the field when there's room, otherwise
-    // directly above, and cap the list height to the space actually available so egui
-    // never has to relocate the popup (it would otherwise jump to the screen's centre).
+    // Open below the field if there is room, else above.
     let screen = ui.ctx().content_rect();
     // Whole framed field (text + separator + ".HKX" badge), so the dropdown spans all of it.
     let field_rect = framed.response.rect;
@@ -241,9 +228,7 @@ pub(crate) fn hkx_filename_field(
     };
     // Frame padding eats a little of the height too.
     let max_list_h = (avail_h - 12.0).clamp(40.0, sizing::HKX_SUGGEST_MAX_H);
-    // The list's height is computed here instead of left to the scroll area's
-    // auto-shrink: that one sizes itself from the *previous* frame's content, which
-    // does not exist yet when the popup first opens (it came out two rows tall).
+    // Height is computed here, since the scroll area's auto-size is stale on first open.
     let row_h = ui.spacing().interact_size.y;
     let row_gap = ui.spacing().item_spacing.y;
     let content_h = suggestions.len() as f32 * (row_h + row_gap) - row_gap;
@@ -252,18 +237,15 @@ pub(crate) fn hkx_filename_field(
 
     egui::Popup::from_response(&field_resp)
         .id(popup_id)
-        // egui >= 0.32 auto-closes memory-tracked popups on any frame that doesn't call
-        // `keep_popup_open`; `open_memory(None)` does that for us each frame.
+        // egui >= 0.32 closes memory-tracked popups on any frame that does not call `keep_popup_open`.
+        // `open_memory(None)` keeps it open each frame.
         .open_memory(None)
         .anchor(field_rect)
         .align(align)
         .align_alternatives(&[])
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
-            // Exactly the field's width (not just a minimum) so the popup doesn't resize
-            // with the visible rows' text, which made the scrollbar drift sideways.
-            // The popup frame's own margins sit outside this width; subtract them so the
-            // dropdown's outer edge lines up with the field's.
+            // Match the field's width so the popup does not resize.
             let pad = egui::Frame::popup(ui.style()).total_margin().sum().x;
             ui.set_width((field_rect.width().max(180.0) - pad).max(0.0));
             egui::ScrollArea::vertical()

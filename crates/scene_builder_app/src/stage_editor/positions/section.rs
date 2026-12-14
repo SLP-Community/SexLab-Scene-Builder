@@ -36,9 +36,7 @@ pub(crate) fn render_positions_section(
     })
 }
 
-/// Browser-style "Position N" tab strip plus the framed content under it. `body` draws the
-/// content for the active tab. The active tab lives in `state.active_tab`, so every tab strip
-/// built with this (the Positions card and the SLAL Compatibility one) stays in step.
+/// "Position N" tab strip above the framed content. The active tab is `state.active_tab`.
 pub(crate) fn tabbed_positions<R>(
     ui: &mut egui::Ui,
     state: &mut StageEditorState,

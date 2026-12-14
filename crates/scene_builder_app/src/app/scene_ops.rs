@@ -47,8 +47,7 @@ impl SceneBuilderApp {
         self.mark_dirty();
     }
 
-    /// Adding or removing a position touches `scene.positions` and every stage's positions,
-    /// which neither history can replay safely, so both start over.
+    /// Adding or removing a position resets both undo histories.
     pub(crate) fn clear_position_history(&mut self, scene_id: &NanoID) {
         let view = Self::graph_view(&mut self.graph_views, scene_id);
         view.undo_stack.clear();
@@ -74,8 +73,7 @@ impl SceneBuilderApp {
             return;
         };
         Self::graph_view(&mut self.graph_views, scene_id).push_undo(scene);
-        // Bridge the gap: whatever led into the deleted stage now leads to whatever it led to
-        // (A -> X -> B becomes A -> B), spliced in where X was and without duplicates/self-loops.
+        // Splice the deleted stage out: A -> X -> B becomes A -> B.
         let successors: Vec<NanoID> = scene
             .graph
             .get(stage_id)
@@ -163,8 +161,7 @@ impl SceneBuilderApp {
         via: &NanoID,
     ) -> Option<NanoID> {
         let scene = self.package.get_scene_mut(scene_id)?;
-        // "Insert Stage" clones the stage the button belongs to (fresh id, same content);
-        // a blank default stage just gets the next default stage instead.
+        // "Insert Stage" clones the button's stage; a blank stage gets the next default instead.
         let source = scene.get_stage(from)?;
         let blank = is_blank_default(source);
         let stage = if blank {
@@ -214,8 +211,7 @@ impl SceneBuilderApp {
         Some(id)
     }
 
-    /// Validate name/root/reachability, toast problems, then persist has_warnings.
-    /// Returns `false` when validation blocked the store (e.g. missing name).
+    /// Validates the scene and persists `has_warnings`. Returns `false` if validation blocked the save.
     pub(crate) fn store_scene(&mut self, ctx: &Context, scene_id: &NanoID) -> bool {
         let Some(scene) = self.package.get_scene(scene_id) else {
             return false;
@@ -406,10 +402,7 @@ impl SceneBuilderApp {
         });
     }
 
-    /// Clone a stage into a scene of *another* pack (`pack_idx`, already loaded by
-    /// [`Self::start_clone_target_load`]). That pack then becomes the working package (marked
-    /// as modified), exactly as if it had been picked in the sidebar's pack switcher. The
-    /// dialog only offers this while the current pack has no unsaved changes.
+    /// Clones a stage into a scene of another loaded pack, which then becomes the working package.
     pub(crate) fn clone_stage_to_other_pack(
         &mut self,
         ctx: &Context,
@@ -478,8 +471,7 @@ impl SceneBuilderApp {
     }
 }
 
-/// A stage still exactly as "Stage N" was created: auto name, no animations, tags, climax,
-/// navigation text or fixed length.
+/// A stage that has not been edited since creation.
 fn is_blank_default(stage: &Stage) -> bool {
     stage
         .name
@@ -501,8 +493,7 @@ fn node_pos(scene: &Scene, id: &NanoID) -> Pos2 {
     ))
 }
 
-/// First of `base + offset` (in order) where a node card wouldn't overlap an existing one;
-/// falls back to the first candidate when every spot is taken.
+/// First free card position among `base + offset` candidates, or the first candidate if all are taken.
 fn free_spot(scene: &Scene, base: Pos2, offsets: &[Vec2]) -> (f32, f32) {
     let taken = |p: Pos2| {
         scene.graph.values().any(|n| {

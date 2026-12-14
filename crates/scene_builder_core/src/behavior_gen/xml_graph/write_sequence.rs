@@ -12,30 +12,7 @@ use super::transitions::{
 };
 use crate::behavior_gen::animlist::{AnimLine, Sequence};
 
-/// Build hk_2010.2.0-r1 XML for sequenced AnimLists (`s` lines with `+` continuations).
-///
-/// Layout:
-/// - `FNIS_RootBehavior` holds each sequence's state directly. There is no Idles wrapper.
-/// - Each sequence is a top-level `<start_event>_SARoot` state whose generator is its `<start_event>_StM` state machine.
-/// - Stage 1 and re-enter are one state, `<start_event>_REENTER`, that plays stage 1's animation.
-/// - Every state in a sequence's `_StM` shares one local-wildcard array, one entry per stage keyed on that stage's event.
-/// - Clip triggers are `null` unless the stage has `-T<event>/<seconds>`. A last stage with one
-///   also fires the default-state event and its `_DONE` event near the end of the clip.
-/// - The merged stage-1 state fires HeadTrackingOff on enter. Only the last stage fires HeadTrackingOn on exit.
-/// - The root wildcard enters each sequence on its plain stage-1 event. `_REENTER` is fired only inside the sequence.
-///
-/// SARoot is always wrapped as `hkbModifierGenerator` -> `BSIsActiveModifier` -> `_StM`, with or without `-AV`.
-/// Without `-AV`, bIsActive0 binds only to `bAnimationDriven` and there is no bIsActive1.
-/// Each distinct `-AV` variable adds one bool to the variable table, shared across sequences.
-///
-/// A stage with `-o` gets a private enter/exit array carrying its AnimObject events.
-/// `-ac`/`-ac1` start the animated camera on enter; `-ac`/`-ac0` end it on exit.
-/// AnimObject and camera payloads come from one behavior-wide cache.
-///
-/// Every `-AV` stage after the first has its clip behind its own unbound `BSIsActiveModifier`.
-///
-/// Event table: the 11 fixed events, one slot per stage (stage 1 uses `<event>_REENTER`),
-/// then one plain stage-1 name and one `<last>_DONE` per sequence, then `-T` events.
+/// Builds Havok XML for sequenced AnimLists: each sequence is a `_SARoot` state around a `_StM` machine.
 
 /// First state ID of the sequence SARoot states; root wildcards use the same numbering.
 const ROOT_STATE_ID_BASE: i32 = 99;
@@ -229,8 +206,7 @@ impl Builder {
             "null",
         ));
 
-        // SARoot generator: MG around BSIsActiveModifier around StM.
-        // Without `-AV`, bIsActive0 binds only to bAnimationDriven.
+        // SARoot: MG -> BSIsActiveModifier -> StM. Without `-AV`, bIsActive0 binds only to bAnimationDriven.
         let base = xml_escape(&seq[0].event);
         let driven_index = self.variables.index_of("bAnimationDriven");
         let bindings: Vec<(&str, i32)> = match av_name {

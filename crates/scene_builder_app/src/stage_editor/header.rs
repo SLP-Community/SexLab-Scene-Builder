@@ -151,9 +151,7 @@ fn row_label(ui: &mut egui::Ui, text: &str, tip: &str, required: bool) {
     );
 }
 
-/// Top row of the editor: Navigation Text (doubles as the stage name) on the left, Fixed Length
-/// on the right, each in its own half. ("Sound" lives at the top of the SLAL Compatibility
-/// section; Stage Tags is its own full-width card underneath.)
+/// Top row: Navigation Text (the stage name) and Fixed Length.
 pub(crate) fn stage_fields(ui: &mut egui::Ui, state: &mut StageEditorState) {
     common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
         nav_row(&mut cols[0], state);
@@ -241,10 +239,7 @@ pub(crate) fn sound_row(ui: &mut egui::Ui, state: &mut StageEditorState) {
              SLSB/.slr). First non-empty stage sets the animation \
              default; differing stages become per-stage overrides.",
         );
-        // "Unset" (no value at all) and "None" (the literal SLAL sound category meaning
-        // "explicitly no sound") are different things, pinned to the top; everything else
-        // alphabetical below. The stored value for "None" stays "none" (lowercase) for SLAL
-        // compatibility — only the displayed label is capitalized.
+        // "Unset" and "None" sort first; "None" is stored as lowercase "none" for SLAL.
         let current_label = if state.draft.extra.sound.is_empty() {
             "Unset"
         } else if state.draft.extra.sound.eq_ignore_ascii_case("none") {

@@ -1,6 +1,4 @@
-//! Skeleton and pose math for the HKX preview. Rotation + translation only:
-//! scale is ignored on purpose (a stick figure does not need it, and some
-//! exporters write garbage scale tracks).
+//! Skeleton and pose math. Rotation and translation only; scale is ignored.
 
 /// Local bone transform. `r` is a quaternion in (x, y, z, w) order.
 #[derive(Debug, Clone, Copy, PartialEq)]

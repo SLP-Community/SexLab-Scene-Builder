@@ -1,9 +1,4 @@
-//! Finds animation .hkx files by name.
-//!
-//! The project only stores an event's file *stem*, never where the file came
-//! from, so anything that needs the file requires a way back to it: folders
-//! (an imported SLAL pack, a FNIS list folder, the folder of a file you
-//! browsed) are scanned into a lowercase-stem -> path map.
+//! Finds animation `.hkx` files by name, from scanned folders or added files.
 
 #[cfg(test)]
 #[path = "../../../tests/unit/behavior_gen/hkx/index.rs"]
@@ -58,9 +53,7 @@ impl HkxIndex {
         g.get(&k).cloned()
     }
 
-    /// All known stems (original on-disk casing) whose name contains `query`, closest
-    /// (prefix) matches first, then by length. Empty `query` returns every known stem,
-    /// alphabetically.
+    /// Stems containing `query`, prefix matches first.
     pub fn suggest(&self, query: &str) -> Vec<String> {
         let q = key(query);
         let Ok(g) = self.files.lock() else {
@@ -117,8 +110,7 @@ impl HkxIndex {
         }
     }
 
-    /// Scan `dir` for `.hkx` files on a background thread. `on_done` runs on that
-    /// thread afterwards (use it to request a repaint).
+    /// Scans `dir` for `.hkx` files on a background thread.
     pub fn add_dir(&self, dir: &Path, recursive: bool, on_done: impl FnOnce() + Send + 'static) {
         let this = self.clone();
         let dir = dir.to_path_buf();
@@ -128,8 +120,7 @@ impl HkxIndex {
         });
     }
 
-    /// Same as [`add_dir`](Self::add_dir) but on the calling thread (for the CLI).
-    /// Returns how many `.hkx` files were found under `dir`.
+    /// Blocking version of [`add_dir`](Self::add_dir), used by the CLI.
     pub fn add_dir_blocking(&self, dir: &Path, recursive: bool) -> usize {
         let found = scan(dir, recursive);
         let n = found.len();
@@ -178,7 +169,7 @@ fn unresolved_in_stage(
     for (position, pos) in stage.positions.iter().enumerate() {
         for ev in &pos.event {
             let stem = ev.trim();
-            // Empty stems are "not chosen yet", not "missing".
+            // Empty stems mean "not chosen yet", not "missing".
             if stem.is_empty() || index.lookup(stem).is_some() {
                 continue;
             }

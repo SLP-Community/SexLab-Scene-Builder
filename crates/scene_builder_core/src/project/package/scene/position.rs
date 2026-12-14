@@ -6,8 +6,7 @@ use super::position_info::PositionInfo;
 use crate::definitions::{InterType, Offset, Sex, Stripping};
 use crate::encode_binary::EncodeBinary;
 
-/// `event` accepts either a single string or a list in the source JSON/YAML; this is the
-/// only field that needs it, so it lives here rather than in a shared "serialize helpers" file.
+/// Accepts a string or a list for `event` in source JSON/YAML.
 struct DeserializeVecOrString;
 impl<'de> de::Visitor<'de> for DeserializeVecOrString {
     type Value = Vec<String>;
@@ -56,7 +55,7 @@ pub struct Position {
     #[serde(default)] // addition 2.0
     pub tags: Vec<String>,
 
-    // Unused in .slr binary, but kept for project JSON / SLAL round-trip
+    // Not used in .slr; kept for JSON/SLAL round-trip.
     #[serde(default)]
     pub schlong: i8,
     #[serde(default)]
@@ -224,7 +223,7 @@ pub struct Extra {
     #[serde(default)]
     pub custom: Vec<String>,
 
-    // Unused fields, but kept for compatibility
+    // Unused; kept for compatibility.
     #[serde(skip_serializing, default)]
     pub handshackles: bool,
     #[serde(skip_serializing, default)]

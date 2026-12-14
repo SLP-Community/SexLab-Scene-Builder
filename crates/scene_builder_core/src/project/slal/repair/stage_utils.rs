@@ -1,6 +1,4 @@
-//! Scene-furniture inference, ported from `StageUtils.process_scene_furniture` in
-//! `slsb-convert.py`. (`StageUtils.update_pos_counts`, the class's other method, was ported
-//! into [`super::guess_pos_tags::PosCounts`] instead — see that module.)
+//! Scene-furniture inference from scene names and tags.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/stage_utils.rs"]
@@ -10,8 +8,7 @@ use super::keywords::{self, allowed_furn};
 use super::tag_utils::bulk_add;
 use crate::definitions::FurnitureData;
 
-/// `StageUtils.process_scene_furniture`. `cre_count` is `PosCounts::cre_count` for the scene
-/// (see [`super::guess_pos_tags::PosCounts`]).
+/// Scene furniture inference. `cre_count` comes from [`PosCounts`](super::guess_pos_tags::PosCounts).
 pub fn process_scene_furniture(
     scene_name: &str,
     scene_tags: &mut Vec<String>,
@@ -42,8 +39,7 @@ fn incorporate_allowbed(
     bulk_add(scene_tags, &["allowbed"]);
 }
 
-/// Each `if` below is independent (not `elif` in the Python), so when a scene name matches
-/// more than one keyword, the *last* match wins — preserved as-is.
+/// Rules are independent, so the last matching keyword wins.
 fn incorporate_invisfurn(scene_name: &str, scene_tags: &[String], furniture: &mut FurnitureData) {
     if !scene_tags.iter().any(|t| t == "invisfurn") {
         return;

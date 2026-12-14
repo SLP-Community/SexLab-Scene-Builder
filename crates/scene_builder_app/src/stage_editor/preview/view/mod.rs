@@ -1,9 +1,4 @@
-//! The preview's drawing and controls.
-//!
-//! - [`camera`] — orbit camera + perspective projection.
-//! - [`fit`] — framing.
-//! - [`draw`] — the stick figures and status messages.
-//! - [`panel`] — playback clock and control panel.
+//! Preview drawing and controls: camera, framing, stick figures and the playback panel.
 
 pub mod camera;
 pub mod draw;

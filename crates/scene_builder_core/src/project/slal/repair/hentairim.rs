@@ -1,9 +1,4 @@
-//! HentaiRim tag handling, ported from `SLATE.check_hentairim_tags`,
-//! `SLATE.implement_hentairim_tags` and `SLATE.implement_position_tags`.
-//!
-//! SLATE encodes per-stage, per-position HentaiRim info as scene tags of the form
-//! `<stage><position letter><code>` (e.g. `1akis`). These are moved from the scene onto the
-//! stage and expanded into regular interaction tags.
+//! HentaiRim tag handling: moves per-stage codes onto stages and expands them into tags.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/hentairim.rs"]
@@ -17,20 +12,15 @@ use super::tag_utils::{bulk_add, bulk_remove, if_any_found, if_in_then_add, if_t
 const NO_LOOKUP: &[&str] = &[];
 const NONE: &[&str] = &[];
 
-/// HentaiRim codes, in the order the original script checks them.
-/// ldi lead-in, kis kissing, eno/eni end penis outside/inside; s/f = slow/fast:
-/// sst/fst/bst stimulation, cun cunnilingus, sbj/fbj giving blowjob, svp/fvp vaginal,
-/// sap/fap anal, scg/fcg vaginal cowgirl, sac/fac anal cowgirl, sdp/fdp double pen,
-/// sdv/fdv giving vaginal, sda/fda giving anal, shj/fhj handjob, stf/ftf titfuck,
-/// smf/fmf getting blowjob, sfj/ffj footjob.
+/// HentaiRim codes in script order. An `s`/`f` prefix means slow/fast.
 const RIM_CODES: [&str; 32] = [
     "ldi", "kis", "eno", "eni", "sst", "fst", "bst", "cun", "sbj", "fbj", "svp", "fvp", "sap",
     "fap", "scg", "fcg", "sac", "fac", "sdp", "fdp", "sdv", "fdv", "sda", "fda", "shj", "fhj",
     "stf", "ftf", "smf", "fmf", "sfj", "ffj",
 ];
 
-/// Finds `<stage><pos_ind><code>` tags on the scene, moves each onto the stage, and returns
-/// the codes found (in script order). `pos_ind` is `"a"`..`"e"` for positions 0..4, else `""`.
+/// Finds `<stage><pos><code>` tags, moves each onto the stage, and returns the codes in script order.
+/// `pos_ind` is `"a"`..`"e"` for positions 0-4, else `""`.
 pub fn check_hentairim_tags(
     scene_tags: &mut Vec<String>,
     stage_tags: &mut Vec<String>,
@@ -51,8 +41,7 @@ pub fn check_hentairim_tags(
     found
 }
 
-/// Expands the HentaiRim `rimtags` (codes) found for a stage into stage tags, and marks the
-/// scene `postagged`.
+/// Expands the HentaiRim codes for a stage into stage tags and marks the scene `postagged`.
 pub fn implement_hentairim_tags(
     scene_tags: &mut Vec<String>,
     stage_tags: &mut Vec<String>,

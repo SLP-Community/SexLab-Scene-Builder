@@ -81,8 +81,7 @@ pub fn generate_behavior_to(list_path: &Path, out_hkx: &Path) -> Result<(), Beha
 
     let bytes = xml_to_hkx_bytes(&xml)?;
 
-    // Write next to the destination, then rename into place so a failed write
-    // never truncates an existing Behavior.hkx.
+    // Write to a sibling temp file, then rename, so a failed write never truncates an existing Behavior.hkx.
     let tmp_hkx = out_hkx.with_extension("hkx.slsb-tmp");
     if let Err(e) = fs::write(&tmp_hkx, &bytes).and_then(|_| fs::rename(&tmp_hkx, out_hkx)) {
         let _ = fs::remove_file(&tmp_hkx);

@@ -16,13 +16,7 @@ pub(super) fn blend_transition(id: &str) -> String {
 "#
     )
 }
-/// `is_sequence_root`: true for `FNIS_RootBehavior`'s root-level wildcard
-/// entering a sequence's `SARoot` state from outside (the
-/// `build_sequence_behavior_xml` path); false for the plain, non-sequence
-/// `b`-line root wildcard in `build_behavior_xml`.
-///
-/// Sequence roots also set `FLAG_TO_NESTED_STATE_ID_IS_VALID`.
-/// The `b`-line root wildcard leaves this flag unset.
+/// `is_sequence_root`: true for a sequence's root wildcard; only those set the nested-state flag.
 pub(super) fn wildcard_transition(
     blend_id: &str,
     event_id: i32,

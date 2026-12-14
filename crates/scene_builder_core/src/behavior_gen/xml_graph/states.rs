@@ -1,5 +1,4 @@
-/// `BSIsActiveModifier` for a `-AV<name>` sequence wrapper.
-/// Only `bIsActive0`/`bIsActive1` are bound; the other slots are unused.
+/// `BSIsActiveModifier` for a `-AV<name>` sequence. Only `bIsActive0` and `bIsActive1` are bound.
 pub(super) fn is_active_modifier(id: &str, name: &str, binding_set: &str) -> String {
     format!(
         r#"
@@ -23,8 +22,7 @@ pub(super) fn is_active_modifier(id: &str, name: &str, binding_set: &str) -> Str
     )
 }
 
-/// `hkbModifierGenerator` wrapping a sequence's `_StM` behind a
-/// `BSIsActiveModifier` for a `-AV<name>` sequence.
+/// `hkbModifierGenerator` wrapping a sequence's `_StM` in a `BSIsActiveModifier` for `-AV<name>`.
 pub(super) fn modifier_generator(id: &str, name: &str, modifier: &str, generator: &str) -> String {
     format!(
         r#"

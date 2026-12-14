@@ -1,5 +1,4 @@
-//! Havok `.hkx` helpers: [`conv`] converts between the binary and XML forms, [`index`]
-//! finds animation files by name.
+//! Havok `.hkx` helpers: [`conv`] for binary/XML conversion and [`index`] for finding animation files.
 
 pub mod conv;
 pub mod index;

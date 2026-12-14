@@ -1,5 +1,5 @@
-//! Keyword lists used by the SLAL-converter tag repair rules (port of `Keywords` in
-//! `slsb-convert.py`). All entries are lowercase and matched as substrings.
+//! Keyword lists for the SLAL tag-repair rules, ported from the converter's `Keywords`. Entries are lowercase
+//! and matched as substrings.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/keywords.rs"]
@@ -135,8 +135,8 @@ pub const ASL_TAGS: &[&str] = &[
     "triplepenetration",
 ];
 
-/// Creature races whose body is always female, regardless of the position's stated sex
-/// (used by `ActorUtils.relax_creature_gender`).
+/// Creature races whose body is always female, whatever the position says. Used by
+/// [`relax_creature_gender`](super::actor_utils::relax_creature_gender).
 pub const FEM_CRE_BODY_ONLY: &[&str] = &[
     "Chicken",
     "Goat",
@@ -148,9 +148,7 @@ pub const FEM_CRE_BODY_ONLY: &[&str] = &[
     "Flame Atronach",
 ];
 
-/// Furniture categories used by `StageUtils.process_scene_furniture`'s `invisfurn` rule, as
-/// `(category, [`Furniture`](crate::definitions::Furniture) variant names)`. Pass a
-/// variant name to `crate::definitions::Furniture::from_str`.
+/// Furniture categories for the `invisfurn` rule, as variant names.
 pub const ALLOWED_FURN: &[(&str, &[&str])] = &[
     ("beds", &["BedRoll", "BedDouble", "BedSingle"]),
     ("walls", &["Wall", "Railing"]),

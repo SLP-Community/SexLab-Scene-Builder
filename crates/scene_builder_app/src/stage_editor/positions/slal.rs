@@ -1,8 +1,4 @@
-//! SLAL Compatibility section: everything that only matters when exporting to SLAL, kept out of
-//! the main Positions card.
-//!
-//! Holds the stage-level Sound row at the top, then a "Positions" card with the same tab strip as the main Positions card (they share
-//! `state.active_tab`) and the SLAL-only variables of the selected position.
+//! SLAL Compatibility section: SLAL-only fields, shown below the main Positions card.
 
 use scene_builder_core::project::package::scene::position::Position;
 
@@ -33,19 +29,15 @@ pub(crate) fn render_slal_section(ui: &mut egui::Ui, state: &mut StageEditorStat
 const POSITIONS_INFO: &str = "Variables that only SLAL understands, set per position. Pick the \
 position with the tabs, same as in the Positions card above.";
 
-/// Two aligned rows of two columns:
-///   row 1: Event Name | Add Cum
-///   row 2: SOS Angle slider | Open Mouth / Strap-on / Silent toggles
+/// Two rows of two columns: Event Name | Add Cum, then SOS Angle | toggles.
 fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
     common::assert_fill_width(ui);
     ui.spacing_mut().item_spacing.y = sizing::FORM_ROW_GAP;
 
-    // Label columns hug their text (no fixed-width gap before the field); the left column uses the
-    // wider of its two labels so Event Name and SOS Angle fields still line up.
+    // Label columns size to their text, aligned across rows.
     let left_w = label_width(ui, &["Event Name", "SOS Angle"]);
     let right_w = label_width(ui, &["Add Cum"]);
 
-    // ---------------------------------- Row 1 ----------------------------------
     common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
         // Event Name
         cols[0].horizontal(|ui| {
@@ -106,7 +98,6 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
         });
     });
 
-    // ---------------------------------- Row 2 ----------------------------------
     common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
         // SOS Angle (same slider style as the offsets)
         cols[0].horizontal(|ui| {

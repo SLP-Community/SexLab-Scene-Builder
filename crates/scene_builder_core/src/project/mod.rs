@@ -1,6 +1,5 @@
-//! Everything about a project file: the [`package`] data model, loading/saving and
-//! export ([`io`]), legacy SLAL import/export ([`slal`]), and FNIS AnimList text files
-//! ([`fnis`]).
+//! Project files: the [`package`] model, load/save and export ([`io`]), legacy SLAL import/export ([`slal`]),
+//! and FNIS AnimList text ([`fnis`]).
 
 pub mod constants;
 pub mod fnis;

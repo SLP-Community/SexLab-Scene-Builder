@@ -9,9 +9,7 @@ use super::{header, tags_section, validation};
 use crate::theme::sizing;
 use crate::widgets::{common, hkx_field};
 
-/// Render the stage editor form content. Call this inside a `CentralPanel` of the
-/// stage editor viewport — do NOT wrap in `egui::Window` (the editor now runs in
-/// its own OS-level viewport so it can be dragged outside the main window).
+/// Renders the stage editor form. Call inside a `CentralPanel` of the editor's own viewport.
 pub(crate) fn editor_form(
     ui: &mut egui::Ui,
     state: &mut StageEditorState,
@@ -52,11 +50,9 @@ pub(crate) fn editor_form(
         .hscroll(false)
         .max_width(body_w)
         .show(ui, |ui| {
-            // Hard-pin the content column to the known-good viewport width. Whatever the
-            // scroll area reports as "available", nothing inside may be wider than this.
+            // Pin the content column to the viewport width: nothing inside may be wider than this.
             let content_w = (body_w - sizing::SE_SCROLLBAR_ALLOWANCE).max(1.0);
-            // Pin horizontally only. (egui 0.31 gives the scroll content a max_rect one viewport
-            // tall; clipping to it vertically cuts off everything beyond that once scrolled.)
+            // Pin horizontally only; vertical clipping would cut off scrolled content.
             let mut clip = ui.clip_rect();
             clip.min.x = clip.min.x.max(ui.max_rect().min.x);
             clip.max.x = clip.max.x.min(ui.max_rect().max.x);
@@ -69,8 +65,7 @@ pub(crate) fn editor_form(
                     ui.set_max_width(content_w);
                     let dark = ui.visuals().dark_mode;
 
-                    // Navigation Text and Fixed Length share one row; Stage Tags is a full-width
-                    // card under it.
+                    // Nav Text and Fixed Length share a row; Stage Tags is full width below.
                     header::stage_fields(ui, state);
                     ui.add_space(sizing::SE_SECTION_GAP);
                     let accent = ui.visuals().text_color();
@@ -100,8 +95,7 @@ pub(crate) fn editor_form(
                         },
                     );
 
-                    // SLAL-only settings live at the bottom, collapsed until asked for. The stage id
-                    // is mixed into the collapse state so every newly opened stage starts collapsed.
+                    // SLAL-only settings are collapsed by default; each new stage starts collapsed.
                     ui.add_space(sizing::SE_SECTION_GAP);
                     ui.push_id(state.draft.id.0.clone(), |ui| {
                         common::draw_section_card(
@@ -138,10 +132,7 @@ pub(crate) fn editor_form(
     // Nav text / imported HKX drive the stage name (before the undo snapshot below).
     state.sync_auto_name();
 
-    // Local undo/redo: coalesce a burst of rapid edits (typing, dragging a value)
-    // into a single snapshot rather than pushing on every keystroke/tick, by only
-    // pushing a new "before" snapshot once enough idle time has passed since the
-    // last recorded change.
+    // Coalesce rapid edits into one undo snapshot, pushed after an idle pause.
     if matches!(action, StageEditorAction::None) {
         if state.draft != prev_draft {
             let now = ui.input(|i| i.time);

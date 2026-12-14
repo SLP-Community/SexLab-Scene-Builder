@@ -33,9 +33,7 @@ impl Clip {
             .unwrap_or(track)
     }
 
-    /// True if at least one track drives a bone of a skeleton with `bones` bones.
-    /// Extra tracks beyond the skeleton are fine (the game ignores them); a clip
-    /// where none map (e.g. a creature animation) is not.
+    /// True if at least one track drives a bone of the skeleton.
     pub fn fits(&self, bones: usize) -> bool {
         (0..self.num_tracks).any(|t| self.bone_of_track(t) < bones)
     }

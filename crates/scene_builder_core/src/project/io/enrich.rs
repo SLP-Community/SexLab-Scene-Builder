@@ -14,7 +14,7 @@ use crate::project::package::scene::position::Position;
 /// An FNIS AnimList's path and decoded text, read once and shared by every import step.
 pub(crate) type FnisText = (PathBuf, String);
 
-/// Read FNIS lists once; they are often not UTF-8, so decoding is lossy.
+/// FNIS lists are often not UTF-8, so they are decoded lossily.
 pub(crate) fn read_fnis_lists(paths: &[PathBuf]) -> Result<Vec<FnisText>, String> {
     paths
         .iter()
@@ -57,8 +57,7 @@ impl EnrichSummary {
 }
 
 impl Package {
-    /// Rewrite SLAL event names to the `.hkx` stems they play, via the FNIS lists, else a
-    /// unique prefixed match under `pack_dir`. Unresolved events are kept. Returns the count.
+    /// Maps SLAL event names to `.hkx` stems. Unresolved events are kept.
     pub fn resolve_events_to_hkx_files(
         &mut self,
         fnis_lists: &[PathBuf],
@@ -74,8 +73,7 @@ impl Package {
         self.resolve_events_with(&texts, &on_disk)
     }
 
-    /// Same as [`Self::resolve_events_to_hkx_files`], with the lists and the on-disk `.hkx`
-    /// stems already gathered.
+    /// Like [`Self::resolve_events_to_hkx_files`], with the lists and `.hkx` stems already gathered.
     pub(crate) fn resolve_events_with(
         &mut self,
         fnis_lists: &[FnisText],
@@ -132,7 +130,7 @@ impl Package {
     }
 
     /// Drops trailing stages whose animation is neither on disk nor in an AnimList.
-    /// Scenes with no present stage are left alone; gaps in the middle are kept.
+    /// Scenes with no present stage are untouched; gaps in the middle are kept.
     pub(crate) fn drop_trailing_stages_without_hkx(
         &mut self,
         fnis_lists: &[FnisText],
@@ -209,10 +207,7 @@ impl Package {
         dropped_all
     }
 
-    /// Infer the pack's on-disk `AnimDirName` (`.../animations/<AnimDirName>/FNIS_*_List.txt`)
-    /// by finding which FNIS AnimList folder matches the most stage events in this package.
-    /// Useful in multi-pack mods (e.g. Anubs) where several `SLAnims/json/*.json` files share
-    /// one mod root and `SLAnims/source/` may be absent.
+    /// Infers the pack's `AnimDirName` from the FNIS folder matching the most events.
     pub(crate) fn resolve_anim_dir_from_fnis_lists(
         &self,
         fnis_lists: &[FnisText],
@@ -238,8 +233,7 @@ impl Package {
             return None;
         }
 
-        // Accumulate match counts per AnimDirName (a single pack can have both human and
-        // creature lists under separate races sharing the same `<AnimDirName>`).
+        // Count matches per AnimDirName; one pack can have both human and creature lists sharing it.
         let mut counts: HashMap<String, (String, usize)> = HashMap::new();
         for (list, text) in fnis_lists {
             let Some(anim_dir) = anim_dir_from_fnis_list_path(list) else {
@@ -439,8 +433,7 @@ fn collect_hkx_stems(dir: &Path, depth: usize, out: &mut Vec<String>) {
     }
 }
 
-/// The single stem equal to `event` minus a leading `<prefix>_`. `stems` maps each lowercase
-/// stem to its original spelling and how many files carry it.
+/// The stem equal to `event` minus a leading `<prefix>_`.
 fn unique_prefixed_match(
     event_lower: &str,
     stems: &HashMap<String, (&str, usize)>,

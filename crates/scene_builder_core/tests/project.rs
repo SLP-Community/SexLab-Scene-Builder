@@ -954,7 +954,7 @@ fn import_slal_specific_json_from_multi_pack_mod_resolves_root_and_enriches() {
     )
     .unwrap();
 
-    // Author source file only for the human pack (creature pack tests FNIS-based fallback).
+    // Author source file only for the human pack.
     fs::write(source_dir.join("Anub_Human.txt"), "anim_dir(\"Anub\")\n").unwrap();
 
     // Include a non-UTF-8 byte in a comment to verify lossy FNIS list reading.

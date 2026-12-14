@@ -107,9 +107,7 @@ fn convert(in_path: PathBuf, out_dir: PathBuf) -> Result<(), String> {
     project.write(out_path)
 }
 
-/// Index `hkx_roots` and warn about every position event that has no `.hkx` under them.
-/// Warnings only: a missing file never fails the export. Does nothing without roots, since
-/// then there is nothing to check against.
+/// Warns about each position event with no `.hkx` under the roots. Never fails the export.
 fn warn_unresolved_hkx(project: &Package, hkx_roots: &[PathBuf]) -> Result<(), String> {
     if hkx_roots.is_empty() {
         return Ok(());

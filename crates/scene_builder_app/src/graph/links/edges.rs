@@ -31,18 +31,8 @@ impl Side {
     }
 }
 
-/// Computes a suitable orthogonal path between two node positions in screen space.
-///
-/// # Arguments
-/// * `world_to_screen` - Function to transform world coordinates to screen coordinates
-/// * `from` - Source node top-left position in world coordinates
-/// * `to` - Target node top-left position in world coordinates
-/// * `fan_offset` - Perpendicular offset for fanning out sibling edges (world units)
-/// * `obstacles` - World rects of every *other* node. A link never runs behind them: when
-///   the plain route would, it is re-routed through a free channel around them.
-///
-/// # Returns
-/// A vector of screen-space points forming the edge-to-edge path with rounded corners.
+/// Orthogonal screen-space path between two nodes, with rounded corners. `obstacles` are the other nodes' rects;
+/// the path detours around them.
 pub(crate) fn compute_edge_path<F>(
     world_to_screen: F,
     rect: egui::Rect,
@@ -88,7 +78,7 @@ pub(crate) fn draw_edge_path(painter: &egui::Painter, path: &[Pos2], stroke: Str
     if dir.length_sq() > 0.0 {
         let dir = dir.normalized();
         let side = Vec2::new(-dir.y, dir.x);
-        // The arrowhead size scales with zoom level for consistent appearance.
+        // Arrowhead size scales with zoom for a consistent look.
         let len = sizing::EDGE_ARROW_LEN * arrow_zoom(zoom);
         let half_h = sizing::EDGE_ARROW_HALF_H * arrow_zoom(zoom);
         let p1 = tip - dir * len + side * half_h;
@@ -114,13 +104,12 @@ pub(crate) fn arrowhead_handle(path: &[Pos2], zoom: f32) -> Option<(Pos2, f32)> 
     }
     let len = sizing::EDGE_ARROW_LEN * arrow_zoom(zoom);
     let center = tip - dir.normalized() * len * 0.5;
-    // Slightly larger than the drawn triangle so it is easy to grab.
+    // Slightly larger than the drawn triangle, so it is easy to grab.
     Some((center, (len * 0.75).max(8.0)))
 }
 
-/// Edge-to-edge paths/links use a "smart port" system where the connection point
-/// on each node is dynamically chosen based on the relative position of other
-/// node. This is called fresh every frame on live nodes layout coords.
+/// Edge links use smart ports: each node's connection point is chosen from the positions of the other nodes.
+/// Recomputed every frame from the live layout.
 pub(crate) fn best_port(pos: Pos2, target_center: Pos2) -> (Pos2, Side) {
     let center = pos + Vec2::new(sizing::NODE_CARD_W * 0.5, sizing::NODE_CARD_H * 0.5);
     let d = target_center - center;
@@ -137,8 +126,7 @@ pub(crate) fn best_port(pos: Pos2, target_center: Pos2) -> (Pos2, Side) {
     (port_point(pos, side), side)
 }
 
-/// Compute the minimum distance from point `p` to any segment of the polyline `path`.
-/// This is used for edge hit-testing (e.g., right-click to delete an edge).
+/// Minimum distance from `p` to the polyline `path`. Used for edge hit-testing (e.g. right-click to delete).
 pub(crate) fn dist_to_polyline(p: Pos2, path: &[Pos2]) -> f32 {
     let mut best = f32::MAX;
     for w in path.windows(2) {
@@ -156,8 +144,7 @@ pub(crate) fn dist_to_polyline(p: Pos2, path: &[Pos2]) -> f32 {
     best
 }
 
-/// The point a fraction `t` (0..=1) of the way along the polyline `path`, measured by length.
-/// Used to put per-link controls (the Insert Stage "+") at the middle of a link.
+/// Point at fraction `t` (0..=1) along the polyline, by length.
 pub(crate) fn polyline_point_at(path: &[Pos2], t: f32) -> Option<Pos2> {
     let total: f32 = path.windows(2).map(|w| (w[1] - w[0]).length()).sum();
     if path.len() < 2 || total <= 0.0 {
@@ -173,8 +160,6 @@ pub(crate) fn polyline_point_at(path: &[Pos2], t: f32) -> Option<Pos2> {
     }
     path.last().copied()
 }
-
-// ─── Private Helpers ──────────────────────────────────────────────
 
 const ALL_SIDES: [Side; 4] = [Side::Right, Side::Left, Side::Bottom, Side::Top];
 
@@ -193,12 +178,7 @@ fn card_rect(pos: Pos2) -> egui::Rect {
     egui::Rect::from_min_size(pos, Vec2::new(sizing::NODE_CARD_W, sizing::NODE_CARD_H))
 }
 
-/// Orthogonal world-space route for one link, avoiding every node in `obstacles`.
-///
-/// The usual smart-port route is used whenever it is clear. Otherwise every combination of
-/// ports is tried (this is what takes a link from the first to the last card of a row
-/// underneath/above the cards in between instead of straight through them, where it would be
-/// hidden behind the nodes and on top of the neighbouring links) and the cheapest clear one wins.
+/// Orthogonal route for one link that avoids every node in `obstacles`.
 fn route_world_path(from: Pos2, to: Pos2, fan_offset: f32, obstacles: &[egui::Rect]) -> Vec<Pos2> {
     let from_r = card_rect(from);
     let to_r = card_rect(to);
@@ -254,8 +234,7 @@ fn build_route(
         let x = if fs != ts {
             (s_stub.x + e_stub.x) * 0.5
         } else {
-            // Both ports face the same way: run a vertical channel beyond both stubs and
-            // beyond any node standing in that band.
+            // Both ports face the same way: run a vertical channel past both stubs and any node in that band.
             let (lo, hi) = (s_stub.y.min(e_stub.y), s_stub.y.max(e_stub.y));
             let band = obstacles.iter().filter(|o| o.min.y <= hi && o.max.y >= lo);
             if fs == Side::Right {
@@ -276,8 +255,7 @@ fn build_route(
         let y = if fs != ts {
             (s_stub.y + e_stub.y) * 0.5
         } else {
-            // Same-facing vertical ports: a horizontal channel below (or above) everything
-            // standing between the two cards.
+            // Same-facing vertical ports: run a horizontal channel below (or above) the cards between them.
             let (lo, hi) = (s_stub.x.min(e_stub.x), s_stub.x.max(e_stub.x));
             let band = obstacles.iter().filter(|o| o.min.x <= hi && o.max.x >= lo);
             if fs == Side::Bottom {
@@ -309,8 +287,7 @@ fn dedup_points(pts: Vec<Pos2>) -> Vec<Pos2> {
     out
 }
 
-/// How many (segment, node) pairs of `path` overlap: other nodes (with a little clearance)
-/// and the link's own two cards (their interior; touching the border to attach is fine).
+/// How many (segment, node) pairs of `path` overlap other nodes or the link's own cards.
 fn route_hits(
     path: &[Pos2],
     from_r: egui::Rect,

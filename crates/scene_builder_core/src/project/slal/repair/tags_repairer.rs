@@ -1,13 +1,4 @@
-//! Scene-tag repair rules, ported from `TagsRepairer` in `slsb-convert.py`.
-//!
-//! Order per scene, same as the converter's `process_scene`:
-//! 1. [`super::slate::apply_slate_tags`] (SLATE log edits)
-//! 2. [`update_scene_tags`]
-//! 3. [`fix_leadin_tag`]
-//! 4. for each stage (`stage_num = index + 1`): [`super::slate::implement_slate_tags`]
-//! 5. [`fix_submissive_tags`]
-//! 6. [`fix_vampire_tags`]
-//! 7. [`fix_toys_tag`]
+//! Scene-tag repair rules, applied in the converter's order.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/tags_repairer.rs"]
@@ -19,10 +10,7 @@ use super::tag_utils::{
     remove_similar,
 };
 
-/// Matches the Python `''` argument to `if_then_remove`: an empty-string needle is a substring
-/// of everything, so a rule using it **never fires**. The original script has this quirk in
-/// the `furniture` and `leadin` removals; it is preserved here for identical output. Replace
-/// with `&[]` to make those rules active.
+/// Empty needle never matches in these rules, as in the converter. Use `&[]` to enable them.
 const PYTHON_NOOP_GUARD: &[&str] = &[""];
 
 pub fn update_scene_tags(
@@ -143,10 +131,7 @@ pub fn update_scene_tags(
     bulk_remove(tags, &[""]);
 }
 
-/// Adds/removes the submissive-related scene tags according to keyword hits in the tags,
-/// scene name and animation directory name. Returns the sub tags that ended up set, in the
-/// order: unconscious, gore, amputee, ryona, humiliation, forced, asphyxiation, spanking,
-/// dominant.
+/// Adds or removes submissive tags from keyword hits. Returns the tags now set.
 pub fn fix_submissive_tags(
     scene_name: &str,
     scene_tags: &mut Vec<String>,
@@ -196,8 +181,7 @@ pub fn fix_leadin_tag(scene_tags: &mut Vec<String>) {
     }
 }
 
-/// `vampirelord` when a creature position is a Vampire Lord, else `vampire` when the event or
-/// scene name mentions it. `event_name` is matched as given (case-sensitive), like the original.
+/// Adds `vampirelord` or `vampire` when the event or scene name mentions it.
 pub fn fix_vampire_tags(
     scene_name: &str,
     scene_tags: &mut Vec<String>,

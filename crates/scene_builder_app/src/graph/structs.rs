@@ -7,8 +7,6 @@ use scene_builder_core::definitions::{NanoID, Node};
 use scene_builder_core::project::package::scene::Scene;
 use scene_builder_core::project::package::scene::stage::Stage;
 
-// ─── Graph Viewport ───────────────────────────────────────────────
-
 /// Viewport and interaction state for the graph canvas.
 #[derive(Debug, Clone)]
 pub struct GraphView {
@@ -62,8 +60,6 @@ impl Default for GraphView {
     }
 }
 
-// ─── Graph Actions ────────────────────────────────────────────────
-
 /// Actions that can result from graph canvas interaction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GraphAction {
@@ -85,8 +81,6 @@ pub enum GraphAction {
     },
 }
 
-// ─── Graph Snapshots ──────────────────────────────────────────────
-
 /// Snapshot of graph state for undo/redo support.
 #[derive(Debug, Clone)]
 pub struct GraphSnapshot {
@@ -107,9 +101,7 @@ pub(crate) fn backup_graph_snapshot(scene: &Scene) -> GraphSnapshot {
     }
 }
 
-/// Stages that still exist keep their live content: stage content belongs to the project undo
-/// (stage Update), so only which stages exist, their order, links, root and node positions
-/// come back from the snapshot.
+/// Undo restores stage existence, order, links, root and positions, but not stage content.
 pub(crate) fn restore_graph_snapshot(scene: &mut Scene, snapshot: &GraphSnapshot) {
     let mut live: HashMap<NanoID, Stage> = std::mem::take(&mut scene.stages)
         .into_iter()

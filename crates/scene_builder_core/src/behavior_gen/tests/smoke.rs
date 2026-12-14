@@ -270,15 +270,7 @@ fn lesbiandd_xml_diff_against_reference() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Semantic XML comparison against reference output.
-//
-// hkxconv (HKX2Library) and serde-hkx write the same object graph with
-// different object numbering and order, line endings, indentation, comment
-// spacing, bit-flag order, and zero-flag spelling (`FLAG_NONE` vs `0`). This
-// compares graphs with those differences removed: an object's class, its
-// fields, and what each pointer targets (by class and name) must all match.
-// ---------------------------------------------------------------------------
+// Compares XML semantically, ignoring numbering, order, whitespace and flag spelling.
 
 /// A top-level `<hkobject name="#id">` and its raw trimmed lines.
 struct XmlObject {
@@ -362,8 +354,7 @@ fn normalize_flags(line: &str) -> String {
     format!("{}{}{}", &line[..vstart], parts.join("|"), &line[vend..])
 }
 
-/// Canonical text for one object: tokens in order, with pointers replaced by
-/// the target's label, ids and comments dropped, and flags normalized.
+/// Canonical text for one object: pointers become target labels; ids, comments and flag order are normalized.
 fn canonical_object(obj: &XmlObject, ids: &HashMap<String, String>) -> String {
     let mut tokens: Vec<String> = Vec::new();
     for raw in &obj.lines {
@@ -458,7 +449,6 @@ fn read_sample(rel: &str) -> Option<String> {
     }
 }
 
-/// Reference decompile used by the comparison test.
 const HKXCONV_REFERENCE: &str = "../research/behavior_samples/hkxconv/FNIS_NCK30_Behavior.xml";
 /// serde-hkx's decompile of the same .hkx (the `OWN - ...` file).
 const SERDE_DECOMPILE: &str = "../research/behavior_samples/serde/FNIS_NCK30_Behavior.xml";

@@ -1,11 +1,11 @@
-//! The `EncodeBinary` trait used by every `.slr` binary field.
+//! `EncodeBinary` trait for `.slr` binary fields.
 
 use std::collections::HashMap;
 
-/// `f32` values are written as fixed-point i32 with this scale (3 decimal places).
+/// Fixed-point scale for `f32` fields (3 decimal places).
 const FIXED_POINT_SCALE: f32 = 1000.0;
 
-/// Fixed-point i32 encoding shared by all `f32` binary fields.
+/// Fixed-point `i32` encoding for `f32` fields.
 pub(crate) fn fixed_point_i32(value: f32) -> i32 {
     (value * FIXED_POINT_SCALE).round() as i32
 }

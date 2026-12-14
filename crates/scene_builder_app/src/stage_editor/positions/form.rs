@@ -23,10 +23,7 @@ pub(crate) fn render_position_form(
     common::assert_fill_width(ui);
     ui.spacing_mut().item_spacing.y = sizing::FORM_ROW_GAP;
 
-    // Two columns:
-    //   left  = HKX, Event Name, Anim Object, Climax, Offset
-    //   right = Stripping card, Position Tags card
-    // (SLAL-only per-position fields live in the SLAL Compatibility section, see `slal`.)
+    // Left: HKX, Event Name, Anim Object, Climax, Offset. Right: Stripping and Position Tags.
     let sp = ui.spacing().item_spacing.x;
     let sep = sizing::FORM_3COL_SEP_GAP;
     let avail = ui.available_width();
@@ -37,7 +34,6 @@ pub(crate) fn render_position_form(
     let right_w = (avail - left_w - sep * 2.0 - sp * 3.0).max(sizing::FORM_3COL_MIN_W);
 
     ui.horizontal_top(|ui| {
-        // ---------------------------- Left column ----------------------------
         ui.allocate_ui_with_layout(
             egui::vec2(left_w, 0.0),
             egui::Layout::top_down(egui::Align::Min),
@@ -48,8 +44,7 @@ pub(crate) fn render_position_form(
                 position_info_card(ui, info);
                 ui.add_space(sizing::FORM_ROW_GAP);
 
-                // HKX filename(s). Row 0 carries the "+" (add event) button at its far
-                // right; every row carries its own pick-file icon, built into the field.
+                // Row 0 has the "+" add-event button; each row has a pick-file icon.
                 ensure_event0(pos);
                 ui.horizontal(|ui| {
                     // Row as tall as the field so the buttons and the field centre together.
@@ -204,7 +199,6 @@ pub(crate) fn render_position_form(
         ui.add_space(sep);
         ui.add_space(sep);
 
-        // ---------------------------- Right column ---------------------------
         ui.allocate_ui_with_layout(
             egui::vec2(right_w, 0.0),
             egui::Layout::top_down(egui::Align::Min),
@@ -254,9 +248,7 @@ pub(crate) fn render_position_form(
     pick_request
 }
 
-/// Explanation shown by the Stripping info button. Mirrors how the choice is encoded on export
-/// (one byte per position: Default = 0x80, Everything = 0xFF, Nothing = 0x00, otherwise a
-/// Helmet=1 / Gloves=2 / Boots=4 bit mask).
+/// Explains the Stripping encoding: Default, Everything, Nothing, or a Helmet/Gloves/Boots mask.
 const STRIPPING_INFO: &str = "Which of the actors' worn items are removed while this position plays.\n\
 \n\
 Default: no override - SexLab's normal stripping rules/settings apply.\n\
@@ -268,8 +260,7 @@ Custom: choose exactly which pieces to strip with Helmet / Gloves / Boots \
 Only one of Default / Everything / Nothing / Custom applies at a time; picking one \
 clears the others and the Helmet / Gloves / Boots toggles.";
 
-/// Centred one-line summary of this position, read-only here (edited in the Positions panel):
-/// `Race | Gender | Flag · Flag · Scale`. Sits above the HKX filename.
+/// Read-only one-line summary of the position: `Race | Gender | Flags · Scale`.
 fn position_info_card(ui: &mut egui::Ui, info: &PositionInfo) {
     let dark = ui.visuals().dark_mode;
     egui::Frame::new()
@@ -348,9 +339,7 @@ pub(super) fn card_gap(ui: &mut egui::Ui) {
     ui.add_space((sizing::FORM_CARD_GAP - ui.spacing().item_spacing.y).max(0.0));
 }
 
-/// Plain (uncoloured) bordered section with a bold heading, like the Stage Tags card.
-/// `clear`: `Some(enabled)` adds a "Clear all" button at the top right of the title row; the
-/// return value is true on the frame it is clicked (always false when `clear` is `None`).
+/// Bordered section with a bold heading. `clear` adds a "Clear all" button.
 pub(super) fn section_box(
     ui: &mut egui::Ui,
     title: &str,
@@ -400,8 +389,6 @@ pub(super) fn section_box(
         });
     clear_clicked
 }
-
-// ─── Private Helpers ──────────────────────────────────────────────
 
 fn ensure_event0(pos: &mut Position) {
     if pos.event.is_empty() {

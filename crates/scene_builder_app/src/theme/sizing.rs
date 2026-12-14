@@ -2,8 +2,6 @@
 
 use egui::Vec2;
 
-// ─── Structs & Types ──────────────────────────────────────────────
-
 /// Panel's range calculation helper.
 pub struct SizeRange {
     pub min: f32,
@@ -27,21 +25,16 @@ impl SizeRange {
         value.clamp(self.min, self.max)
     }
 
-    /// Range handed to egui for a resizable panel. Its lower bound is deliberately *below*
-    /// `min`, so a drag past `min` is visible to the app (which then collapses the panel)
-    /// rather than being silently clamped by egui.
+    /// Range for a resizable panel. The lower bound is below `min`, so dragging past it reaches the app.
     pub fn drag_range(&self) -> std::ops::RangeInclusive<f32> {
         COLLAPSE_DRAG_FLOOR.min(self.min)..=self.max
     }
 
-    /// True when a panel's actual size (width, or height for the bottom panel) has been dragged
-    /// clearly below the minimum.
+    /// True when the panel is clearly below its minimum size.
     pub fn is_below_min(&self, size: f32) -> bool {
         size < self.min - COLLAPSE_SNAP_SLACK
     }
 }
-
-// ─── Resizable Panel Modules ──────────────────────────────────────
 
 /// Left sidebar (scene list). Collapses to a rail instead of getting narrower than `MIN_FLOOR`.
 mod left_sidebar {
@@ -75,19 +68,13 @@ mod top_bar {
 
 /// The stage editor window.
 mod stage_editor_window {
-    // Fixed-size window: min == max == default (not resizable, no maximize).
-    // Width: the form is the window width minus ~86 of frames, indent and scrollbar allowance;
-    // 800 keeps the Stripping / Position Tags column and the SLAL two-column rows comfortable.
-    // Height: with SLAL Compatibility collapsed (default) the content measures ~600 (fields row,
-    // full-width Stage Tags, Positions card, SLAL header); 650 leaves a little headroom. Expanding SLAL Compatibility (or many tags) uses the body scrollbar.
+    // Fixed size, sized to fit the form's default-collapsed content.
     pub const DEFAULT_W: f32 = 800.0;
     pub const DEFAULT_H: f32 = 650.0;
-    // The HKX preview docks to the right of the form: a slim rail when collapsed (default),
-    // `PREVIEW_W` wide when expanded. The form itself always keeps `DEFAULT_W`.
+    // Preview rail when collapsed, full width when expanded.
     pub const PREVIEW_W: f32 = 420.0;
 }
 
-// ─── Main Window Sizing ───────────────────────────────────────────
 pub const MAIN_WINDOW_W: f32 = 1280.0; // Default inner size for the main application window.
 pub const MAIN_WINDOW_H: f32 = 800.0;
 
@@ -99,7 +86,6 @@ pub const COLLAPSE_DRAG_FLOOR: f32 = 100.0; // Lowest width egui lets a side pan
 pub const COLLAPSE_SNAP_SLACK: f32 = 8.0; // How far under its minimum width a panel may be dragged before it collapses.
 pub const AUTO_COLLAPSE_BOTTOM_H: f32 = 650.0; // Window shorter than this auto-collapses the bottom panel.
 
-// ─── Style & Margins ──────────────────────────────────────────────
 pub const PANEL_MARGIN: i8 = 10; // Inner margin for side panels (left, right, bottom).
 pub const CENTRAL_MARGIN: i8 = 8; // Inner margin for the central canvas area.
 pub const GRAPH_CANVAS_MARGIN: i8 = 4; // Inner margin for the graph canvas Frame.
@@ -123,17 +109,14 @@ pub const HKX_BADGE_GAP: f32 = 4.0; // Gap either side of the separator between 
 pub const HKX_SEPARATOR_W: f32 = 7.0; // Width allocated to the vertical separator between the text field and the ".HKX" indicator.
 pub const HKX_SUGGEST_MAX_H: f32 = 400.0; // Max height of the hkx-name autocomplete dropdown before it scrolls.
 
-// ─── Text Sizes & Typography ──────────────────────────────────────
 pub const TEXT_SIZE_SMALL: f32 = 10.5; // Small text size.
 pub const TEXT_SIZE_BODY: f32 = 12.5; // Body text size.
 pub const TEXT_SIZE_HEADING: f32 = 15.0; // Heading text size.
 pub const TEXT_SIZE_MONO: f32 = 12.5; // Monospace text size.
 
-// ─── Visual Effects & Shadows ─────────────────────────────────────
 pub const SHADOW_DARK_OFFSET_Y: i8 = 4; // Dark-mode window shadow: offset y.
 pub const SHADOW_LIGHT_OFFSET_Y: i8 = 2; // Light-mode window shadow: offset y.
 
-// ─── Widget & Chip Dimensions ─────────────────────────────────────
 pub const CHIP_FONT_SIZE: f32 = 12.0; // Font size for chip labels.
 pub const CHIP_H: f32 = 24.0; // Chip height.
 pub const CHIP_PAD_X: f32 = 10.0; // Horizontal padding inside a chip (a bit more so the indicator clears the rounded end).
@@ -150,7 +133,6 @@ pub const INFO_TIP_MIN_H: f32 = 18.0; // Info-tip button minimum height.
 
 pub const SLAL_SWITCHER_HEIGHT: f32 = 32.0; // Row height of the SLAL pack switcher dropdown.
 
-// ─── Tag Chips & Flyouts ─────────────────────────────────────────
 pub const TAG_CHIP_FONT_SIZE: f32 = 12.0; // Font size for applied and picker tag chips.
 pub const TAG_CHIP_MIN_W: f32 = 48.0; // Minimum width an applied/picker chip is clamped to when wrapping.
 pub const TAG_APPLIED_X_W: f32 = 18.0; // Width of the "x" remove button on applied chips.
@@ -188,7 +170,6 @@ pub const TAG_GROUP_HEADING_FONT_SIZE: f32 = 12.0; // Tag group heading font siz
 pub const TAG_PICKER_WRAP_SPACING: f32 = 4.0; // Picker chip wrap row spacing.
 pub const TAG_POST_GROUP_SPACING: f32 = 4.0; // Post-group spacing.
 
-// ─── Graph Canvas Geometry ──────────────────────────────────────────
 pub const NODE_CARD_W: f32 = 300.0; // Stage node card width in world units.
 pub const NODE_CARD_H: f32 = 140.0; // Stage node card height in world units.
 pub const ENSURE_NODE_GAP: f32 = 40.0; // The minimum gap between adjacent nodes to be ensured.
@@ -216,7 +197,6 @@ pub const DOCK_INNER_MARGIN_Y: i8 = 5;
 pub const DOCK_RADIUS: u8 = 10; // Canvas dock corner radius.
 pub const NODE_NAME_TEXT_MARGIN: f32 = 24.0; // Horizontal margin subtracted from node width for the name label.
 
-// ─── Panels & Layout Spacing ────────────────────────────────────────
 pub const STATUS_BAR_SPACING: f32 = 6.0; // Status bar spacing before the label.
 pub const PANEL_STROKE: f32 = 1.0; // Panel stroke width.
 pub const SCREEN_W_FALLBACK: f32 = 400.0; // Fallback screen width used when ctx.content_rect() is tiny.
@@ -234,7 +214,6 @@ pub const REAL_CANVAS_MIN_W: f32 = 1.0; // Minimum canvas width to consider it "
 
 pub const SCENE_STATUS_ICON_SIZE: f32 = 13.0; // Scene status icon size.
 
-// ─── Position Cards Panel ───────────────────────────────────────────
 pub const POS_GAP_FEW: f32 = 12.0; // Gap for ≤2 position cards.
 pub const POS_GAP_MEDIUM: f32 = 10.0; // Gap for 3 position cards.
 pub const POS_GAP_MANY: f32 = 8.0; // Gap for 4–5 position cards.
@@ -250,7 +229,6 @@ pub const POS_PAD_SMALL: f32 = 6.0; // Small card inner padding.
 pub const RACE_COMBO_MIN_W: f32 = 64.0; // Race combo minimum width.
 pub const SCALE_SLIDER_MIN_W: f32 = 56.0; // Scale slider minimum rail width.
 
-// ─── Bottom Panel, Collapse Rails & Position Card Chrome ────────────
 pub const BOTTOM_PANEL_H: f32 = 224.0; // Default height of the Scene Positions panel (drag its top edge to resize; cards scroll horizontally).
 pub const PANEL_ANIM_SECS: f32 = 0.18; // Collapse / expand animation time.
 pub const RAIL_THICKNESS: f32 = 34.0; // Collapsed rail height (bottom) / width (right).
@@ -272,7 +250,6 @@ pub const POS_DELETE_INSET: f32 = 14.0; // Cross centre inset from the card's to
 pub const POS_DELETE_X_HALF: f32 = 3.5; // Cross arm half-length.
 pub const POS_HOVER_ANIM_SECS: f32 = 0.12; // Card hover fade.
 
-// ─── Furniture Panel (Right Sidebar) ───────────────────────────────
 pub const FURN_GROUP_HEADING_FONT_SIZE: f32 = 13.0; // Furniture dropdown group heading font size.
 pub const SLIDER_RAIL_H: f32 = 2.0; // Slider rail thickness (thin line).
 pub const SLIDER_RAIL_FADE: f32 = 0.35; // Rail colour = text colour * this (faded out line).
@@ -287,7 +264,6 @@ pub const FURN_OFFSET_GRID_SPACING: (f32, f32) = (8.0, 6.0); // Furniture offset
 pub const FURN_FLAGS_SPACING: f32 = 10.0; // Furniture flags section spacing.
 pub const FURN_FLAGS_ITEM_SPACING: (f32, f32) = (6.0, 4.0); // Furniture flags item spacing.
 
-// ─── Modals & Toasts ────────────────────────────────────────────────
 pub const MODAL_MAX_W: f32 = 460.0; // Modal max width (export tip, merge warning, etc.).
 pub const MODAL_BEFORE_CHECKBOX: f32 = 6.0; // Modal spacing before a checkbox.
 pub const MODAL_AFTER_CHECKBOX: f32 = 4.0; // Modal spacing after a checkbox.
@@ -300,7 +276,6 @@ pub const TOAST_INNER_MARGIN: i8 = 10; // Toast inner margin.
 pub const TOAST_MAX_W: f32 = 340.0; // Toast max width.
 pub const TOAST_GLYPH_SIZE: f32 = 15.0; // Toast glyph (emoji) size.
 
-// ─── Stage Editor Sizing ────────────────────────────────────────────
 pub const SE_SCROLLBAR_ALLOWANCE: f32 = 14.0; // Width reserved for the body scrollbar.
 pub const SE_LABEL_COL_W: f32 = 96.0; // Stage fields: label column width.
 pub const SE_TAGS_MAX_H: f32 = 170.0; // Stage Tags card: max height of the tag area before it scrolls.
@@ -329,12 +304,10 @@ pub const FORM_3COL_MIN_W: f32 = 90.0; // 3-column minimum column width.
 pub const FORM_3COL_SEP_GAP: f32 = 5.0; // Half-gap before separator in 3-col layout.
 pub const ITEM_SPACING_CHIP: (f32, f32) = (6.0, 4.0); // Generic chip row item spacing (6, 4) used for sex chips, state flags, etc.
 
-// ─── Default Preferences Constants ─────────────────────────────────
 pub const DEFAULT_LEFT_PANEL_W: f32 = 260.0; // Default left panel width.
 pub const DEFAULT_RIGHT_PANEL_W: f32 = 300.0; // Default right panel width.
 pub const JITTER_THRESHOLD_PX: f32 = 1.0; // Jitter threshold to avoid writing prefs every frame (pixels).
 
-// ─── Public API Helper Functions ───────────────────────────────────
 pub fn left_sidebar_range(screen_w: f32) -> SizeRange {
     use left_sidebar::*;
     SizeRange::compute(screen_w, MIN_FLOOR, MIN_FRACTION, MAX_FRACTION, MAX_SLACK)
@@ -351,14 +324,12 @@ pub fn right_sidebar_range(screen_w: f32) -> SizeRange {
     SizeRange::compute(screen_w, MIN_FLOOR, MIN_FRACTION, MAX_FRACTION, MAX_SLACK)
 }
 
-/// Window width below which the right panel (at its minimum width) plus the left panel
-/// (`left_w` wide) would squeeze the canvas under `CANVAS_MIN_W`, so the right panel collapses.
+/// Window width below which the right panel collapses to keep the canvas usable.
 pub fn right_collapse_below(left_w: f32) -> f32 {
     left_w + right_sidebar::MIN_FLOOR + CANVAS_MIN_W + PANEL_LAYOUT_SLACK
 }
 
-/// Window width below which the left panel (at its minimum width) plus the right panel's rail
-/// would squeeze the canvas under `CANVAS_MIN_W`, so the left panel collapses too.
+/// Window width below which the left panel collapses to keep the canvas usable.
 pub fn left_collapse_below() -> f32 {
     left_sidebar::MIN_FLOOR + RAIL_THICKNESS + CANVAS_MIN_W + PANEL_LAYOUT_SLACK
 }
@@ -370,8 +341,7 @@ pub struct TopBarRects {
     pub height: f32,       // total height to reserve
 }
 
-/// One row (name | actions) when it fits; otherwise two rows, with the name on top and the
-/// actions underneath, so nothing collapses to zero width or gets clipped on a narrow canvas.
+/// Top-bar layout: one row if it fits, otherwise name above actions.
 pub fn top_bar_rects(full: egui::Rect, row_h: f32, row_gap: f32) -> TopBarRects {
     let avail = full.width().max(0.0);
     let size = |w: f32| Vec2::new(w, row_h);
@@ -432,11 +402,7 @@ pub fn clamp_ui_to_available(ui: &mut egui::Ui) {
     ui.set_clip_rect(ui.max_rect());
 }
 
-/// Run `add_contents` in a child ui pinned to exactly the currently-available rect.
-///
-/// Anything that overflows is clipped and is never reported back to the parent. A resizable
-/// egui panel remembers the size its content actually took, so without this a widget that is a
-/// few pixels too wide makes the panel grow every frame until it hits its max width.
+/// Runs `add_contents` in a child ui clipped to the available rect, so overflow cannot grow the panel.
 pub fn pinned_child<R>(
     ui: &mut egui::Ui,
     id_salt: &str,
@@ -467,9 +433,7 @@ pub fn ease_out_cubic(t: f32) -> f32 {
     1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
 }
 
-/// Lay `add_contents` out at its full `full_size` (anchored top-left of the available rect) but
-/// clip it to what is currently available. Used while a panel animates open/closed so the content
-/// is revealed rather than reflowed.
+/// Lays out `add_contents` at full size but clipped to what is available, while a panel animates.
 pub fn reveal_child(ui: &mut egui::Ui, full_size: Vec2, add_contents: impl FnOnce(&mut egui::Ui)) {
     let visible = ui.available_rect_before_wrap();
     let full = egui::Rect::from_min_size(visible.min, full_size);

@@ -57,11 +57,8 @@ impl AnimLine {
         self.has_opt("o") || !self.anim_objects.is_empty()
     }
 
-    /// `-AV<varname>` option: forces a behavior-graph variable while this
-    /// sequence's stage-1 state (and every other stage, via the shared
-    /// `BSIsActiveModifier` wrapper around the sequence's `_StM`) is active.
-    /// Returns `<varname>` without the `AV` prefix, e.g. `Some("bHumanoidFootIKDisable")`
-    /// for `-AVbHumanoidFootIKDisable` or `-o,AVbHumanoidFootIKDisable`.
+    /// `-AV<varname>`: forces a behavior variable while this sequence's stage is active.
+    /// Returns `<varname>` without the `AV` prefix, e.g. `Some("bHumanoidFootIKDisable")`.
     pub fn av_variable(&self) -> Option<&str> {
         self.options.iter().find_map(|o| {
             if o.len() > 2 && o[..2].eq_ignore_ascii_case("av") {

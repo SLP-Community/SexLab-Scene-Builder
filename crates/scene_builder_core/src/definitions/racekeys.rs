@@ -123,7 +123,7 @@ pub fn map_legacy_to_racekey(legacykey: &str) -> Result<String, String> {
         .ok_or_else(|| format!("Unrecognized legacy key: {}", legacykey))
 }
 
-/// Reverse of [`map_legacy_to_racekey`].
+/// Inverse of [`map_legacy_to_racekey`].
 pub fn map_racekey_to_legacy(racekey: &str) -> Result<String, String> {
     LEGACY_RACEKEY_PAIRS
         .iter()
@@ -132,8 +132,7 @@ pub fn map_racekey_to_legacy(racekey: &str) -> Result<String, String> {
         .ok_or_else(|| format!("Unrecognized race key for SLAL export: {}", racekey))
 }
 
-/// Mesh folder under `meshes/actors/` for a race key.
-/// Uses `/` so `Path::join` works on Windows and Linux.
+/// Mesh folder under `meshes/actors/`. Uses `/`, which `Path::join` accepts on every platform.
 pub fn map_race_to_folder(race: &str) -> Result<String, ()> {
     match race {
         "Human" => Ok("character".into()),
@@ -246,8 +245,7 @@ fn race_map() -> &'static HashMap<String, RaceKey> {
     })
 }
 
-/// All race keys, unsorted (map iteration order). See [`get_race_keys_sorted`] for the
-/// display/CLI ordering (Human first, then case-insensitive alphabetical).
+/// All race keys in map order. Use [`get_race_keys_sorted`] for display (Human first, then alphabetical).
 pub fn get_race_keys_string() -> Vec<String> {
     race_map().iter().map(|(key, _)| key.clone()).collect()
 }

@@ -4,7 +4,7 @@ pub trait Progress: Send {
     fn set_fraction(&self, fraction: f32); // 0.0..=1.0
 }
 
-/// No-op [`Progress`] for callers (e.g. the CLI) that don't report progress.
+/// No-op [`Progress`] for callers that don't report progress.
 pub struct NullProgress;
 
 impl Progress for NullProgress {

@@ -26,9 +26,7 @@ pub(crate) struct Part {
     pub state: ActorState,
 }
 
-/// One actor (position) of the stage. A position can chain several events; the game
-/// plays them back to back as one animation, so the actor is a sequence of parts.
-/// No parts at all means the position has no `.hkx` yet.
+/// One actor of the stage. A position can chain several events, played back to back.
 #[derive(Default)]
 pub(crate) struct Actor {
     pub parts: Vec<Part>,
@@ -70,8 +68,7 @@ pub(crate) struct PreviewState {
     pub skel: SkelPhase,
     pub(super) skel_gen: u64,
     pub actors: Vec<Actor>,
-    /// Decoded clips of recently shown actors, so hovering back and forth over the
-    /// dropdown's suggestions does not re-read and re-decode the same files.
+    /// Recently decoded clips, so hovering suggestions does not re-decode files.
     pub(super) cache: Vec<Part>,
     pub active: usize,
     pub playing: bool,

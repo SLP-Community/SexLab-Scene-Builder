@@ -1,11 +1,4 @@
-//! Collapse / expand controls for the dockable panels.
-//!
-//! Everything is vector-painted (no font glyphs) so nothing can fall back to a tofu box.
-//!
-//! - [`bottom_rail()`] — slim strip shown in place of a collapsed bottom panel
-//! - [`right_rail()`] — slim vertical strip shown in place of a collapsed right panel
-//! - [`left_rail()`] — slim vertical strip shown in place of a collapsed left panel
-//! - [`chevron_button()`] — small square prev/next style button
+//! Collapse and expand controls for the dockable panels.
 
 use egui::{Align2, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 
@@ -34,10 +27,7 @@ fn paint_chevron(painter: &egui::Painter, c: Pos2, dir: Chevron, color: Color32)
     ));
 }
 
-/// Hover highlight, chevron, title and optional count badge of a bottom panel's header. Shared by
-/// the collapsed rail ([`bottom_rail`], chevron up) and the expanded panel's header row (chevron
-/// down) so collapsing and expanding look and feel the same. Returns the x of the right edge of
-/// what was painted, so a caller can place its own widgets after it.
+/// Header row of a bottom panel, shared by its collapsed rail and expanded header.
 pub fn paint_rail_header(
     ui: &egui::Ui,
     rect: Rect,

@@ -1,16 +1,4 @@
-//! Rules for keeping Scene tags, Stage tags, and Position tags fully separate.
-//!
-//! - **Scene tags** describe things that stay constant for the *whole* scene: author
-//!   name(s), general nature of the scene, an interaction name that is consistent
-//!   across every stage (e.g. "Vaginal" if the scene never changes act).
-//!
-//! - **Stage tags** describe the theme of one particular stage within a (possibly
-//!   multi-stage) scene, e.g. one stage might be tagged `LeadIn`, another `Kissing`,
-//!   another `Vaginal`.
-//!
-//! - **Position tags** are closed InterType` set and describe a specific participant's
-//!   role within a specific position (e.g. `pVaginal` vs `aVaginal`). They are handled
-//!   separately and are never mixed with Scene/Stage tags.
+//! Scene, stage and position tags, kept separate from one another.
 
 use super::InterType;
 
@@ -54,7 +42,7 @@ pub enum TagCategory {
     InterPassive,
 }
 
-/// One official tag: its spelling, category and hover description.
+/// One official tag: spelling, category and hover text.
 #[derive(Debug, Clone, Copy)]
 pub struct OfficialTag {
     pub name: &'static str,
@@ -62,8 +50,7 @@ pub struct OfficialTag {
     pub info: &'static str,
 }
 
-/// The single list of official **scene/stage** tags. Official **position** tags live in
-/// `InterType` (one row each); use [`all_official_tags`] to see both as one collection.
+/// Official scene/stage tags. Position tags live in `InterType`; see [`all_official_tags`] for both.
 pub const SCENE_TAGS: &[OfficialTag] = &[
     OfficialTag {
         name: "Behind",
@@ -342,7 +329,7 @@ pub const SCENE_TAGS: &[OfficialTag] = &[
     },
 ];
 
-/// Every official tag (scene/stage tags followed by position tags).
+/// All official tags: scene/stage first, then position.
 pub fn all_official_tags() -> impl Iterator<Item = OfficialTag> {
     SCENE_TAGS
         .iter()
@@ -354,14 +341,13 @@ pub fn all_official_tags() -> impl Iterator<Item = OfficialTag> {
         }))
 }
 
-/// Look up any official tag (scene/stage or position), ignoring case and whitespace.
+/// Looks up any official tag (scene/stage or position), ignoring case and whitespace.
 pub fn find_official_tag(tag: &str) -> Option<OfficialTag> {
     let key = normalize_tag(tag);
     all_official_tags().find(|t| normalize_tag(t.name) == key)
 }
 
-/// Returns the official spelling of a scene/stage tag (case/whitespace-insensitive), or the
-/// trimmed input unchanged if it is a custom tag.
+/// Official spelling of a scene or stage tag, or the trimmed input if custom.
 pub fn canonical_tag(tag: &str) -> String {
     let key = normalize_tag(tag);
     SCENE_TAGS

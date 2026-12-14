@@ -7,11 +7,7 @@ use super::mode::{self, ThemePref};
 use super::{colors, sizing};
 use crate::config::constants;
 
-// Apply the theme to the given egui context.
-//
-// egui keeps one `Style` per theme (dark and light) and picks the active one from its own
-// theme preference. Both slots are styled here so the active one is always fully themed, and
-// egui itself decides which slot is active, so the app never needs its own dark/light flag.
+// Applies the theme to both dark and light egui styles.
 pub(crate) fn apply_styling(ctx: &egui::Context, pref: ThemePref) {
     ctx.set_style_of(egui::Theme::Dark, style(true));
     ctx.set_style_of(egui::Theme::Light, style(false));

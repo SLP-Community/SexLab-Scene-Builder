@@ -1,9 +1,6 @@
 use super::ids::xml_escape;
 
-/// `variables`: `(name, VARIABLE_TYPE_*)` pairs, in index order. The fixed
-/// base case is `[("bAnimationDriven", "VARIABLE_TYPE_BOOL"), ("IsFNIS",
-/// "VARIABLE_TYPE_INT32")]`; a `-AV<name>` sequence appends one
-/// `VARIABLE_TYPE_BOOL` entry per distinct name.
+/// `variables`: `(name, type)` pairs. `-AV<name>` sequences add a bool each.
 pub(super) fn variable_value_set(id: &str, variables: &[(String, &str)]) -> String {
     let values: String = variables
         .iter()

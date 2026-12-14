@@ -1,5 +1,4 @@
-//! The crate's shared vocabulary: small value types and lookup tables referenced throughout
-//! the project/package model, rather than specific to any one of its aggregates.
+//! Shared value types and lookup tables used across the project/package model.
 
 mod furniture_data;
 mod furniture_flags;

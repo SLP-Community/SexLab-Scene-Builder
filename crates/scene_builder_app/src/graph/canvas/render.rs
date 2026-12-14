@@ -1,4 +1,4 @@
-//! the main entry point for graph canvas UI rendering and interaction handling.
+//! Graph canvas: rendering and input handling.
 
 use std::collections::HashSet;
 
@@ -231,12 +231,10 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Node rendering ───────────────────────────────────────────
     let mut clicked: Option<NanoID> = None;
     let mut double: Option<NanoID> = None;
     let mut button_hit: Option<(NanoID, NodeHeaderButton)> = None;
-    // "+" Insert Stage buttons sit in the middle of each link, so they take priority over
-    // the link's own handling below.
+    // The "+" Insert Stage buttons sit mid-link, so they take priority over the link's own handling.
     let add_buttons = if view.locked {
         Vec::new()
     } else {
@@ -421,10 +419,9 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Drag start handling ──────────────────────────────────────
     if response.drag_started_by(egui::PointerButton::Primary) {
         if let Some(p) = pointer_pos {
-            // egui reports the drag a few px after the press, so test where it was pressed.
+            // egui reports the drag a few px after the press, so hit-test at the press point.
             let press = ui.input(|i| i.pointer.press_origin()).unwrap_or(p);
             let arrow_hit = if view.locked
                 || (topmost_node_at(press).is_none()
@@ -488,8 +485,7 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // Middle-button drag always pans; right-button drag pans only on the
-    // background, so it never fights the right-click node context menu.
+    // Middle-drag pans everywhere; right-drag pans only on the background.
     if response.drag_started_by(egui::PointerButton::Middle) {
         view.panning_bg = true;
         view.pending_node = None;
@@ -502,7 +498,6 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Drag motion handling ───────────────────────────────────────
     let primary_drag = response.dragged_by(egui::PointerButton::Primary);
     let mid_right_drag = response.dragged_by(egui::PointerButton::Middle)
         || response.dragged_by(egui::PointerButton::Secondary);
@@ -557,7 +552,6 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Drag end handling ──────────────────────────────────────────
     if response.drag_stopped() {
         // Complete connect-drag: create edge
         if let Some(from) = view.connect_drag.take() {
@@ -577,9 +571,7 @@ pub(crate) fn render_graph_canvas_ui(
                 }
             }
         }
-        // Complete arrowhead drag: re-point the link at the node it was dropped on.
-        // Dropping on empty canvas, on the source node, or on a node the source already
-        // links to leaves the link as it was.
+        // Dropping on empty canvas, the source, or an already-linked node cancels the re-route.
         if let Some((from, old_dest)) = view.reconnect_drag.take() {
             if let Some(target) = hover_pos.or(pointer_pos).and_then(|p| topmost_node_at(p)) {
                 let slot = scene.graph.get(&from).and_then(|n| {
@@ -613,7 +605,6 @@ pub(crate) fn render_graph_canvas_ui(
         view.drag_snapshot = None;
     }
 
-    // ─── Scroll zoom ────────────────────────────────────────────────
     if response.hovered() {
         let scroll = ui.input(|i| i.smooth_scroll_delta.y);
         if scroll.abs() > 0.0 {
@@ -627,7 +618,6 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Action dispatch ────────────────────────────────────────────
     if let Some(edge) = clicked_edge {
         view.selected_edge = Some(edge);
         view.selected = None;
@@ -676,14 +666,12 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // ─── Right-click link menu ──────────────────────────────────────
     if let Some(((from, to), pos)) = view.edge_menu.clone() {
         let exists = scene
             .graph
             .get(&from)
             .is_some_and(|n| n.dest.iter().any(|d| d == &to));
-        // A link that already exists the other way round can't be reversed without
-        // duplicating it, so two-way links can only be broken.
+        // A two-way link cannot be reversed without duplicating it, so it can only be broken.
         let can_reverse = exists
             && !scene
                 .graph
@@ -750,8 +738,7 @@ pub(crate) fn render_graph_canvas_ui(
             if view.selected_edge.as_ref() == Some(&(from.clone(), to.clone())) {
                 view.selected_edge = Some((to.clone(), from.clone()));
             }
-            // The start stage handed its only way in: whatever now leads nowhere but out
-            // of `to` becomes the start.
+            // The start stage lost its only entry: whatever now leads only out of `to` becomes the new start.
             if scene.root == from && !scene.graph.values().any(|n| n.dest.contains(&to)) {
                 scene.root = to.clone();
             }

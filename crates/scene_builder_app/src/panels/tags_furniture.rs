@@ -224,9 +224,7 @@ impl SceneBuilderApp {
             let none_selected = furniture.furni_types.iter().any(|t| t == "None");
 
             ui.add_space(sizing::FURN_OFFSET_SPACING);
-            // Two rows of two fields (X | Y, Z | °). `ui.columns` gives every cell its real
-            // column width, so nothing can stretch past the sidebar's right edge. Each field
-            // uses the same slider style as the position Scale control.
+            // Two rows of two fields, each in its own column.
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(
                     sizing::FURN_OFFSET_GRID_SPACING.0,

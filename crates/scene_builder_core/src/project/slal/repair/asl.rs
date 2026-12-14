@@ -1,8 +1,4 @@
-//! ASL / ASL-SFX tag handling, ported from `SLATE.check_asl_tags`, `SLATE.implement_asl_tags`
-//! and `SLATE.correct_aslsfx_tags`.
-//!
-//! ASL encodes per-stage info as scene tags of the form `<stage><code>` (e.g. `2fv`). These are
-//! moved from the scene onto the stage and (for non-SFX codes) expanded into interaction tags.
+//! ASL / ASL-SFX tag handling.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/asl.rs"]
@@ -63,8 +59,7 @@ pub fn correct_aslsfx_tags(
     move_stage_codes(scene_tags, stage_tags, stage_num, &ASL_SFX_CODES);
 }
 
-/// Expands ASL codes into stage tags. Skipped entirely when the scene is already `postagged`
-/// (HentaiRim took precedence).
+/// Expands ASL codes into stage tags, unless the scene is already `postagged`.
 pub fn implement_asl_tags(
     scene_tags: &mut Vec<String>,
     stage_tags: &mut Vec<String>,
@@ -73,7 +68,7 @@ pub fn implement_asl_tags(
     if scene_tags.iter().any(|t| t == "postagged") {
         return;
     }
-    // stores info on vaginal/anal tag presence (for spitroast)
+    // Records vaginal/anal presence (for spitroast).
     if_then_add(
         scene_tags,
         NO_LOOKUP,
@@ -88,12 +83,12 @@ pub fn implement_asl_tags(
         &["anal"],
         &["srvagtmp"],
     );
-    // removes all scene tags that would be added by ASL
+    // Removes scene tags that ASL would add.
     let mut asl_tags = keywords::ASL_TAGS.to_vec();
     asl_tags.push("leadin");
     bulk_remove(scene_tags, &asl_tags);
 
-    // each stage tagged differently based on ASL interactions
+    // Tag each stage differently based on its ASL interactions.
     if_in_then_add(stage_tags, asltags, &["li"], "leadin");
     if_in_then_add(stage_tags, asltags, &["sb", "fb"], "oral");
     if_in_then_add(stage_tags, asltags, &["sv", "fv"], "vaginal");

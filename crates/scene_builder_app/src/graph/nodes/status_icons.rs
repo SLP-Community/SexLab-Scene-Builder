@@ -93,8 +93,6 @@ pub(crate) fn draw_node_status_icon(
     }
 }
 
-// ─── Private Helpers ──────────────────────────────────────────────
-
 /// Heart from two circles + a triangle (all convex)
 fn draw_heart_icon(painter: &egui::Painter, c: Pos2, s: f32, color: Color32) {
     let r = s * 0.48;

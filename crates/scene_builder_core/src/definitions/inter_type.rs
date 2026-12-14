@@ -36,10 +36,8 @@ pub enum InterType {
     pAnal = 26,
 }
 
-/// Single source of truth for every `InterType` variant's stable string name and
-/// its hover description (the text shown in the tag picker).
-/// NOTE: order must match declaration order above — `TABLE[i]` corresponds to
-/// the variant whose discriminant is `i`.
+/// Stable name and hover text for every `InterType` variant.
+/// `TABLE[i]` must hold the variant with discriminant `i`.
 const TABLE: [(InterType, &str, &str); 27] = [
     (
         InterType::bKissing,
@@ -179,7 +177,7 @@ const TABLE: [(InterType, &str, &str); 27] = [
 ];
 
 impl InterType {
-    // Use this to drive the position-tag checkbox list in the UI rather than hand-maintaining a parallel list.
+    // Drives the position-tag checkbox list in the UI.
     pub const ALL: [InterType; 27] = [
         InterType::bKissing,
         InterType::aAnimObjFace,
@@ -210,9 +208,7 @@ impl InterType {
         InterType::pAnal,
     ];
 
-    /// Look up this variant's row in `TABLE` by discriminant. `TABLE` is kept in
-    /// declaration order so this is a direct index, with a debug-only check that
-    /// the row actually matches (catches TABLE/enum drift in tests/debug builds).
+    /// Row for this variant in `TABLE`, checked against the discriminant in debug builds.
     fn table_entry(self) -> &'static (InterType, &'static str, &'static str) {
         let entry = &TABLE[self as usize];
         debug_assert_eq!(
@@ -222,26 +218,22 @@ impl InterType {
         entry
     }
 
-    // Stable string form; used both for JSON (via serde) and for the underlying `Vec<String>` tag storage on `Position`.
+    // Used for JSON (serde) and for `Position` tag storage.
     pub fn as_str(self) -> &'static str {
         self.table_entry().1
     }
 
-    /// Parse a tag string back into an `InterType`. Case-sensitive exact match against
-    /// `as_str()` — position tags are a closed set, so anything that doesn't match one
-    /// of these names is not a valid position tag.
+    /// Parses a case-sensitive tag string. Returns `None` for anything that isn't a position tag.
     pub fn parse(s: &str) -> Option<InterType> {
         TABLE.iter().find(|(_, name, _)| *name == s).map(|(t, ..)| *t)
     }
 
-    /// The integer discriminant, matching the native `InterType` enum values, for use
-    /// when translating to the binary/SLAL export format.
+    /// Integer discriminant used by the binary/SLAL export.
     pub fn as_i32(self) -> i32 {
         self as i32
     }
 
-    /// Short human-readable label for the checkbox list, e.g. `aVaginal` -> "Vaginal
-    /// (active)". `bKissing` has no active/passive distinction.
+    /// Short checkbox label, e.g. `aVaginal` -> "Vaginal (active)". `bKissing` has no active/passive form.
     pub fn label(self) -> String {
         let name = self.as_str();
         if let Some(rest) = name.strip_prefix('b') {
@@ -255,8 +247,7 @@ impl InterType {
         }
     }
 
-    /// Category used for grouping in the UI, derived from the name prefix
-    /// (`b` = mutual, `a` = active, `p` = passive) so it can never drift from the name.
+    /// UI grouping, derived from the name prefix (`b` mutual, `a` active, `p` passive).
     pub fn category(self) -> TagCategory {
         match self.as_str().as_bytes()[0] {
             b'a' => TagCategory::InterActive,
@@ -265,7 +256,7 @@ impl InterType {
         }
     }
 
-    /// One-line explanation of what this position tag means, for tooltip / help text.
+    /// One-line tooltip for this position tag.
     pub fn description(self) -> &'static str {
         self.table_entry().2
     }

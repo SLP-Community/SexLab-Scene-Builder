@@ -1,34 +1,4 @@
-//! Per-actor sex / submissive / vampire / scale inference, ported from `ActorUtils` in
-//! `slsb-convert.py`.
-//!
-//! These operate on a scene's canonical per-actor identity ([`PositionInfo`], i.e.
-//! `Scene.positions`) — the same objects [`super::guess_pos_tags`] reads — plus, for
-//! [`process_pos_leadin`], a single stage's [`Position`]. There is no orchestrator wiring
-//! these in yet (see the handoff doc); once there is, the call order should match
-//! `PackageProcessor.process_scene`'s per-position loop:
-//! [`relax_creature_gender`] → `TagsRepairer::fix_vampire_tags` (already ported) →
-//! [`process_pos_flag_futa_1`] → [`process_pos_flag_sub`] →
-//! (`ParamUtils.incorporate_slal_json_data`, superseded — see [`actor_has_schlong`] /
-//! [`actor_has_strap_on`]) → [`process_pos_flag_vampire`] → [`process_pos_flag_futa_3`] →
-//! [`process_pos_scaling`].
-//!
-//! ## Deliberate differences from the Python
-//!
-//! - [`process_pos_flag_futa_2`] and [`allow_flexible_futa`] no longer take `actor_key` /
-//!   `pos_num` to look up `StoredData.tmp_params['has_schlong'/'has_strap_on']`. The Python
-//!   built those as comma-joined strings of actor numbers during JSON parsing (via
-//!   `ParamUtils`, itself superseded — see the handoff doc §2), then checked membership with
-//!   a **substring** test (`actor_key[1:] in "...‍"`), which is itself fragile (e.g. the digit
-//!   `"1"` is a substring of `"12"`). Since the Rust import already stores `schlong`/
-//!   `strap_on` directly on every stage's [`Position`], the per-actor flag can just be read
-//!   straight off the already-imported [`Stage`]s — see [`actor_has_schlong`] /
-//!   [`actor_has_strap_on`]. Callers pass the resulting `bool`s in directly.
-//! - `ActorUtils.process_pos_animobjects` is **not** ported: it copied `anim_obj` from
-//!   `StoredData.slal_fnislists_data`, which came from `Parsers.parse_slal_fnislists` — not
-//!   ported either, since its only other consumers (`ConvertUtils.hardlink_hkx_files`,
-//!   `Editors.edit_output_fnis`) are part of the obsolete subprocess pipeline. `anim_obj` is
-//!   already populated natively by `package::io::enrich::enrich_from_fnis_animlists`. If a
-//!   gap shows up in practice, revisit this rather than re-adding the old data source.
+//! Per-actor sex, submissive, vampire and scale inference, ported from the converter.
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/project/slal/repair/actor_utils.rs"]
@@ -40,16 +10,14 @@ use crate::project::package::scene::position::Position;
 use crate::project::package::scene::position_info::PositionInfo;
 use crate::project::package::scene::stage::Stage;
 
-/// True if any stage has a nonzero `schlong` value for the actor at `pos_num`. Replaces
-/// `StoredData.tmp_params['has_schlong']` (see module docs).
+/// True if any stage has a nonzero `schlong` for the actor at `pos_num`.
 pub fn actor_has_schlong(stages: &[Stage], pos_num: usize) -> bool {
     stages
         .iter()
         .any(|s| s.positions.get(pos_num).is_some_and(|p| p.schlong != 0))
 }
 
-/// True if any stage has `strap_on` set for the actor at `pos_num`. Replaces
-/// `StoredData.tmp_params['has_strap_on']` (see module docs).
+/// True if any stage has `strap_on` set for the actor at `pos_num`.
 pub fn actor_has_strap_on(stages: &[Stage], pos_num: usize) -> bool {
     stages
         .iter()
@@ -89,13 +57,10 @@ pub fn process_pos_flag_futa_1(
     }
 }
 
-/// Races the `hcos`-dominance rule below applies to (ported inline from the Python's set
-/// literal in `process_pos_flag_sub`).
+/// Races the `hcos`-dominance rule applies to.
 const HCOS_DOMINANT_RACES: &[&str] = &["Rabbit", "Skeever", "Horse"];
 
-/// `ActorUtils.process_pos_flag_sub`. `counts` must be `PosCounts::from_positions` over the
-/// same scene's positions (same struct [`super::guess_pos_tags::guess_missing_pos_tags`]
-/// uses — `male`/`female` here are its *total* counts, not the `human_*`/`cre_*` splits).
+/// Like the converter's `process_pos_flag_sub`, using total counts.
 pub fn process_pos_flag_sub(
     scene_tags: &[String],
     scene_pos: &mut PositionInfo,
@@ -135,8 +100,7 @@ pub fn process_pos_flag_sub(
     }
 }
 
-/// `ActorUtils.process_pos_flag_futa_2`. See module docs for why this takes `has_schlong` /
-/// `has_strap_on` directly instead of `actor_key`.
+/// Like `process_pos_flag_futa_2`, taking flags directly.
 pub fn process_pos_flag_futa_2(
     scene_tags: &[String],
     scene_pos: &mut PositionInfo,
@@ -157,13 +121,7 @@ pub fn process_pos_flag_futa_2(
     }
 }
 
-/// `ActorUtils.process_pos_flag_futa_3`.
-///
-/// **Preserves a Python quirk on purpose:** the original's `billyy`/`2futa` branch checks
-/// `pos_num == 0|1`, which in Python is `0 | 1` (bitwise OR) = `1`, i.e. `pos_num == 1` —
-/// *not* "`pos_num` is 0 or 1" as the `0|1` almost certainly was meant to read. Kept exact
-/// for identical output; change to `pos_num == 0 || pos_num == 1` if the intent should win
-/// instead.
+/// Like `process_pos_flag_futa_3`. Keeps the converter's `pos_num == 0|1` quirk (true only for 1).
 pub fn process_pos_flag_futa_3(
     scene_tags: &[String],
     scene_pos: &mut PositionInfo,
@@ -194,9 +152,7 @@ pub fn process_pos_flag_futa_3(
     }
 }
 
-/// `ActorUtils.process_pos_flag_vampire`. `event_name` is matched as given (case-sensitive
-/// substring, like the rest of `if_any_found`'s callers in this crate); lowercase it first if
-/// the source isn't already lowercase.
+/// Like `process_pos_flag_vampire`. Case-sensitive substring match on `event_name`.
 pub fn process_pos_flag_vampire(
     scene_tags: &[String],
     scene_pos: &mut PositionInfo,
@@ -219,13 +175,7 @@ pub fn process_pos_flag_vampire(
     }
 }
 
-/// `ActorUtils.process_pos_scaling`.
-///
-/// **Fixes a latent crash, documented rather than silently dropped:** the Python calls
-/// `float(scaling_value.group(2))` unconditionally in the `elif scaling_value:` branch, but
-/// `SCALING_PATTERN`'s value group is optional (a bare `"Set Scale"` with no number matches
-/// with `group(2) is None`), which would raise `TypeError` in Python. Here, a `None` capture
-/// just skips the scaling adjustments for that branch instead of panicking.
+/// Like `process_pos_scaling`. A missing scale value skips the adjustment instead of panicking.
 pub fn process_pos_scaling(scene_name: &str, scene_tags: &[String], scene_pos: &mut PositionInfo) {
     let has = |t: &str| scene_tags.iter().any(|x| x == t);
     if !(has("bigguy") || has("scaling")) {
@@ -265,12 +215,7 @@ fn round2(v: f32) -> f32 {
     (v * 100.0).round() / 100.0
 }
 
-/// `ActorUtils.process_pos_leadin`.
-///
-/// **Not currently called in the Python either:** `PackageProcessor.process_stage` has this
-/// call commented out (`#ActorUtils.process_pos_leadin(scene_tags, stage_pos)`). Ported for
-/// parity and available if the orchestrator decides to enable it, but it should stay unwired
-/// by default to match current upstream behavior.
+/// Like `process_pos_leadin`. Unused by default, matching the converter.
 pub fn process_pos_leadin(scene_tags: &[String], stage_pos: &mut Position) {
     if scene_tags.iter().any(|t| t == "leadin") {
         stage_pos.strip_data.default = false;
@@ -279,16 +224,7 @@ pub fn process_pos_leadin(scene_tags: &[String], stage_pos: &mut Position) {
     }
 }
 
-/// `ActorUtils.allow_flexible_futa`.
-///
-/// **Flag worth a second look before wiring up:** in the Python, the only call site
-/// (`ParamUtils.incorporate_slal_json_data`) always passes `flexibility_lvl=3`, which makes
-/// the `flexibility_lvl > 2` branch below — `futa = true` **unconditionally** for any
-/// non-stricter, non-explicitly-futa, Human position — always fire once the earlier guards
-/// pass. That branch is kept faithfully, but it is a very permissive default (effectively:
-/// "any Human actor whose scene doesn't already say `futa`, with `stricter_futa` off, becomes
-/// futa"). Decide deliberately what `flexibility_lvl` the orchestrator should pass; don't
-/// default to `3` without reading this.
+/// Like `allow_flexible_futa`. Only applied when the level is set explicitly.
 pub fn allow_flexible_futa(
     scene_tags: &[String],
     scene_pos: &mut PositionInfo,

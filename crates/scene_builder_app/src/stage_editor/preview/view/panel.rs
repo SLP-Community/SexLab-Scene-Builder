@@ -145,9 +145,7 @@ pub fn controls(ui: &mut Ui, st: &mut PreviewState) -> bool {
     change_skeleton
 }
 
-/// Seekable timeline: a visible rail with the elapsed part filled in, a splitter at each
-/// point where one clip of the sequence ends and the next starts (`bounds`, in seconds)
-/// and a playhead. Pressing or dragging anywhere on it seeks.
+/// Seekable timeline with clip boundaries marked and a playhead.
 fn timeline(ui: &mut Ui, time: &mut f32, duration: f32, bounds: &[f32]) {
     const KNOB_R: f32 = 6.5;
     const RAIL_H: f32 = 6.0;

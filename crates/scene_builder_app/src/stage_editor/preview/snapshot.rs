@@ -8,9 +8,7 @@ pub(crate) struct StageSnapshot {
     /// `events[position][event slot]`; slot 0 is the animation, more are a sequence.
     pub events: Vec<Vec<String>>,
     pub active_tab: usize,
-    /// Suggestion hovered in the HKX dropdown of a position's field:
-    /// `(position, event slot, stem)`. While set, that slot previews this stem instead
-    /// of what its field holds.
+    /// A suggestion hovered in a position's HKX dropdown, previewed in place of its field.
     pub hover: Option<(usize, usize, String)>,
     pub version: u64,
 }

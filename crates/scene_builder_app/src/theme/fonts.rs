@@ -1,6 +1,4 @@
-//! Font configuration for the application.
-//!
-//! Prefers Tahoma for UI text (falling back to Verdana / Liberation / Segoe)
+//! Font configuration. Prefers Tahoma for UI text, falling back to Verdana, Liberation or Segoe.
 
 use std::path::{Path, PathBuf};
 
@@ -117,13 +115,7 @@ pub fn configure_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
-/// Remove the embedded-bitmap tables (`EBDT`, `EBLC`, `EBSC`) from a font file.
-///
-/// Classic UI fonts (Tahoma, Verdana, ...) ship monochrome bitmap strikes for small sizes.
-/// egui 0.38 classifies any glyph that has a bitmap strike as a *colour* glyph and draws it
-/// untinted, so every label comes out white no matter which colour was requested. The vector
-/// outlines are all the app needs, so the bitmap tables are dropped before egui sees the font.
-/// Returns the bytes unchanged if there is nothing to strip or the file is not a plain sfnt.
+/// Strips embedded-bitmap tables from a font. egui would draw those glyphs untinted (white).
 fn strip_embedded_bitmaps(data: Vec<u8>) -> Vec<u8> {
     strip_sfnt_tables(&data, &[*b"EBDT", *b"EBLC", *b"EBSC"]).unwrap_or(data)
 }
@@ -239,8 +231,7 @@ mod tests {
     }
 }
 
-/// Put `fallback` just after the custom primary face so Latin stays Tahoma
-/// (or similar) while missing glyphs resolve before egui's box font.
+/// Puts `fallback` after the primary face, so missing glyphs resolve before egui's box font.
 fn prepend_after_primary(family: &mut Vec<String>, primary: &str, fallback: &str) {
     let idx = usize::from(family.first().map(String::as_str) == Some(primary));
     family.insert(idx, fallback.into());

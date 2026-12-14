@@ -1,5 +1,4 @@
-/// Escape text for Havok XML element bodies / attribute values.
-/// No-op for typical FNIS event names (keeps byte-identical output).
+/// Escapes text for Havok XML. Typical FNIS event names pass through unchanged.
 pub(super) fn xml_escape(s: &str) -> String {
     if !s.bytes().any(|b| matches!(b, b'&' | b'<' | b'>' | b'"')) {
         return s.to_string();
@@ -33,11 +32,8 @@ impl IdGen {
     }
 }
 
-/// Shared AnimObject payload-cache lookup used by both `build_behavior_xml`
-/// and `build_sequence_behavior_xml`. Looks up (or allocates) the
-/// `hkbStringEventPayload` object id for an AnimObject name.
-///
-/// Names match case-insensitively; the first spelling seen is stored.
+/// Looks up or allocates the `hkbStringEventPayload` id for an AnimObject name, shared by both XML builders.
+/// Names match case-insensitively; the first spelling seen is kept.
 pub(super) fn payload_id_for(
     payload_cache: &mut Vec<(String, String)>,
     new_payloads: &mut Vec<(String, String)>,

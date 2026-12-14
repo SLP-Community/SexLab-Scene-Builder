@@ -1,22 +1,4 @@
-//! Coordinate conversions between legacy SexLab / SLAL / FurnitureMarkerSex offsets
-//! and SexLab P+'s coordinate system.
-//!
-//! Two legacy differences are handled here:
-//!
-//! 1. **Legacy `CalcCenterAdjuster`** (`sslBaseAnimation.psc`): for every animation with
-//!    more than one actor, legacy SexLab shifts every position's `forward` (`offset.y`) in
-//!    a stage by `-0.5 * adjuster`, where `adjuster` is the `forward` with the strictly
-//!    largest absolute value (iterating positions in reverse). SexLab P+ applies stage
-//!    offsets directly without this centering step, so SLAL imports must apply it and SLAL
-//!    exports must invert it.
-//!
-//! 2. **FurnitureMarkerSex (`InvisFurn`) marker origins**: legacy `InvisFurn` packs were
-//!    aligned against `FurnitureMarkerSex`'s `marker*.nif` meshes, whose origins sit in
-//!    front of the furniture surface (and for benches/thrones, facing *into* the seat).
-//!    SexLab P+ furniture anchors sit flush on the surface (or centered facing *out* of
-//!    benches/thrones). Applying the rigid change-of-basis transform on
-//!    `scene.furniture.offset` maps SexLab P+'s anchor onto the legacy marker origin while
-//!    keeping per-stage `position.offset` clean for SLAL round-trips.
+//! Converts legacy SexLab / SLAL / InvisFurn offsets to and from SexLab P+ coordinates.
 
 #[cfg(test)]
 #[path = "../../../tests/unit/project/slal/offsets.rs"]
@@ -25,16 +7,7 @@ mod tests;
 use super::super::package::scene::stage::Stage;
 use crate::definitions::Offset;
 
-// Marker-origin offsets relative to SexLab P+'s furniture anchor, derived from
-// `FurnitureMarkerSex`'s `meshes/CityMarkers/marker*.nif` geometry and
-// `FurnitureMarkerSexAPI.psc::GetMarkerLocation`.
-//
-// For front-rim / wall markers (`Table`, `TableCounter`, `Wall`, crafting tables),
-// both FMS and SexLab P+ face +Y into the furniture, and the FMS origin sits behind
-// the P+ rim by the distance from marker origin to the plane.
-//
-// For `Bench` and `Throne`, SexLab P+ anchors sit at the seat center facing OUT (+Y),
-// while FMS markers sit in front of the seat (+Y of P+) facing IN (+180°).
+// Marker offsets relative to SexLab P+'s furniture anchor.
 const MARKER_TABLE: Offset = Offset {
     x: 0.0,
     y: -22.9,
@@ -90,8 +63,7 @@ pub fn apply_legacy_center_adjust(stage: &mut Stage) {
     if stage.positions.len() <= 1 {
         return;
     }
-    // Match `sslBaseAnimation.psc::CalcCenterAdjuster`: iterate backwards from
-    // `Actors - 1` down to `0` and keep the first strictly largest `|forward|`.
+    // Matches `CalcCenterAdjuster`: scan backwards, keep the first largest `|forward|`.
     let mut adjuster = 0.0_f32;
     for pos in stage.positions.iter().rev() {
         let forward = pos.offset.y;
@@ -110,16 +82,7 @@ pub fn apply_legacy_center_adjust(stage: &mut Stage) {
     }
 }
 
-/// Computes the per-stage `forward` compensation to add on SLAL export so that legacy
-/// SexLab's `CalcCenterAdjuster` reconstructs each position's `offset.y` exactly.
-///
-/// Proof: let `c = max_y` when `min_y + max_y >= 0`, else `min_y`.
-/// - When `min_y + max_y >= 0`: `max_y >= 0` and every `f_i = y_i + max_y` lies in
-///   `[0, 2 * max_y]`, with maximum `2 * max_y`, so `CalcCenterAdjuster` returns `-max_y`
-///   and `f_i - max_y == y_i`.
-/// - When `min_y + max_y < 0`: `min_y < 0` and every `f_i = y_i + min_y` lies in
-///   `[2 * min_y, 0)`, with minimum `2 * min_y`, so `CalcCenterAdjuster` returns `-min_y`
-///   and `f_i - min_y == y_i`.
+/// Per-stage `forward` compensation so legacy `CalcCenterAdjuster` reproduces each `offset.y`.
 pub fn slal_forward_compensation(stage: &Stage) -> f32 {
     if stage.positions.len() <= 1 {
         return 0.0;
@@ -134,9 +97,7 @@ pub fn slal_forward_compensation(stage: &Stage) -> f32 {
     if comp == 0.0 { 0.0 } else { comp }
 }
 
-/// Returns the `scene.furniture.offset` needed to align a legacy `FurnitureMarkerSex`
-/// (`InvisFurn`) scene with SexLab P+'s furniture anchor, or `None` when the scene is not
-/// an `InvisFurn` scene or targets a category with mixed conventions (`Chair`, `Bed`).
+/// Furniture offset aligning an `InvisFurn` scene with P+. `None` for other scenes.
 pub fn invisfurn_furniture_offset(
     pack_name: &str,
     scene_name: &str,
@@ -216,10 +177,7 @@ pub fn invisfurn_furniture_offset(
     None
 }
 
-/// Returns the `scene.furniture.furni_types` needed for SexLab P+ to treat a legacy
-/// `FurnitureMarkerSex` (`InvisFurn`) scene as a furniture scene (so SexLab teleports
-/// actors to matching nearby furniture instead of playing on the floor), or `None` when
-/// the scene is not an `InvisFurn` scene or has no recognizable furniture category.
+/// Furniture types that make P+ treat an `InvisFurn` scene as furniture. `None` if not applicable.
 pub fn invisfurn_furniture_types(
     pack_name: &str,
     scene_name: &str,

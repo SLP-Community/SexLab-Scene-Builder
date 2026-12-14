@@ -1,5 +1,4 @@
-//! FNIS/Pandora `AnimList` text files, split by direction: [`parse`] reads one in,
-//! [`write`] generates and flushes one out.
+//! FNIS/Pandora AnimList files: [`parse`] reads them, [`write`] generates them.
 
 pub mod parse;
 pub mod write;

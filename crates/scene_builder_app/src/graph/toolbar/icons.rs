@@ -1,4 +1,4 @@
-//! Handles drawing the custom-drawn toolbar icons (CenterNodes, FitNodes, ArrangeNodes, Pin) for the graph canvas.
+//! Custom-drawn toolbar icons for the graph canvas.
 
 use egui::{Color32, Pos2, Rect, Stroke};
 
@@ -38,8 +38,6 @@ pub(crate) fn toolbar_icon_button(
     draw_toolbar_icon(ui.painter(), icon, rect.shrink(3.0), color);
     resp.on_hover_text(tip)
 }
-
-// ─── Private Helpers ──────────────────────────────────────────────
 
 /// Draw a toolbar icon within the given rectangle.
 fn draw_toolbar_icon(painter: &egui::Painter, icon: GraphToolbarIcon, rect: Rect, color: Color32) {

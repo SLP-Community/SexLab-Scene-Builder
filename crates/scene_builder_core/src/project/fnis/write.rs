@@ -1,4 +1,4 @@
-//! Generates FNIS AnimList files for SLSB and legacy-SLAL export. Reading them is [`super::parse`]'s job.
+//! Generates FNIS AnimList files for SLSB and legacy SLAL export. Reading is in [`super::parse`].
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -12,7 +12,7 @@ use super::super::package::Package;
 
 /// Split animation object string (comma-separated or space-separated).
 pub fn split_anim_objs(anim_obj: &str) -> Vec<String> {
-    // Accept comma-separated (SLSB JSON) and space-separated (FNIS / paste) forms.
+    // Accepts comma-separated (SLSB JSON) and space-separated (FNIS, paste) forms.
     anim_obj
         .split(|c: char| c == ',' || c.is_whitespace())
         .map(|x| x.trim().to_string())
@@ -63,8 +63,7 @@ pub fn flush_fnis_lists(
     for (racekey, anim_events) in events {
         let target_folder = crate::definitions::racekeys::map_race_to_folder(racekey)
             .expect(format!("Cannot find folder for RaceKey {}", racekey).as_str());
-        // Join component-wise so Linux and Windows both get meshes/actors/<race>/...
-        // (a single "meshes\\actors\\..." string is one path segment on Unix).
+        // Join components so the path is valid on both Linux and Windows.
         let mut path = root_dir.join("meshes").join("actors");
         for part in target_folder.split(['/', '\\']).filter(|p| !p.is_empty()) {
             path.push(part);
@@ -81,7 +80,7 @@ pub fn flush_fnis_lists(
             let name = file_path.to_str().unwrap_or("NONE").to_string();
             let file = fs::File::create(file_path)?;
             let mut file = BufWriter::new(file);
-            // FNIS / Pandora AnimLists on Windows are CRLF; LF-only lists are often ignored.
+            // FNIS / Pandora on Windows expects CRLF; LF-only lists are often ignored.
             if slal_header {
                 write_fnis_line(&mut file, "Version V1.0")?;
                 write_fnis_line(&mut file, "")?;
@@ -174,9 +173,7 @@ impl Package {
             let stages = super::super::slal::export::linear_stage_order(scene)?;
             let anim_id = super::super::slal::export::slal_anim_id(scene, &stages, use_names);
 
-            // One `' <anim_id>` comment per animation, not per actor: actors sharing a
-            // race land in the same AnimList file, so their `s`/`+` blocks are collected
-            // here and only then written out once under a single shared header.
+            // One `' <anim_id>` header per animation; actors sharing a race share one file.
             let mut race_blocks: HashMap<&str, Vec<String>> = HashMap::new();
             for actor_idx in 0..scene.positions.len() {
                 let race = scene.positions[actor_idx].race.as_str();
@@ -230,8 +227,7 @@ impl Package {
     }
 }
 
-/// Strip `_A#_S#` actor/stage suffix from event ID (e.g., "B_B_CGGrind_A1_S1" → "B_B_CGGrind").
-/// Returns `None` if the pattern doesn't match.
+/// Strips the `_A#_S#` suffix from an event id.
 pub fn strip_actor_stage_suffix(event: &str) -> Option<String> {
     static SUFFIX_RE: OnceLock<Regex> = OnceLock::new();
     let re =
@@ -267,11 +263,7 @@ fn make_fnis_lines(
     fixed_len: bool,
     anim_obj: &[String],
 ) -> Vec<String> {
-    // SexLab P+: a single-event stage is a plain `b` line, hash prefixes the event,
-    // always -md. A "Sequenced Stage" (events.len() > 1) is a classic FNIS sequence
-    // instead: `s` for the first clip, `+` for the rest - only the first event is
-    // registered with SexLab, the following clips are chained automatically by
-    // Havok, so they must stay a sequence rather than independent `b` lines.
+    // Single-event stages are plain `b` lines; sequenced stages are `s`/`+` chains.
     if events.len() == 1 {
         let opts = slsb_fnis_options(fixed_len, !anim_obj.is_empty());
         return vec![make_fnis_line(
@@ -299,15 +291,11 @@ fn slsb_fnis_options(fixed_len: bool, has_anim_obj: bool) -> String {
     }
 }
 
-// SLAL animations are Havok-driven stage chains: the first stage of an actor is an `s` line and
-// every following stage of that same actor is a `+` line, so the generated behavior can move
-// between stages without scripting. One `s` block per actor, a fresh `s` for the next actor.
-// Event names are un-hashed to match SLAL JSON stage ids.
+// SLAL animations: each actor is an `s` line followed by `+` lines, un-hashed.
 
-// `AVbHumanoidFootIKDisable` is written only where the position carries it (parsed from the
-// SLAL FNIS animlist); the SLSB/P+ writer never emits it.
+// `AVbHumanoidFootIKDisable` appears only where SLAL sets it.
 
-// Stage rows are `(event, file_path, anim_objs, foot_ik_disable, extra_options)`.
+// Stage rows: `(event, file_path, anim_objs, foot_ik_disable, extra_options)`.
 type SlalStageRow = (String, String, Vec<String>, bool, Vec<String>);
 
 fn slal_fnis_options(has_anim_obj: bool, foot_ik_disable: bool, extra: &[String]) -> String {
@@ -321,9 +309,7 @@ fn slal_fnis_options(has_anim_obj: bool, foot_ik_disable: bool, extra: &[String]
     opts.join(",")
 }
 
-/// Lines for a single actor's stage chain only (`s` then `+`...) — no header comment,
-/// no trailing blank line. The caller writes the shared `' <anim_id>` header once and
-/// appends every actor's block under it before adding one trailing blank line.
+/// One actor's `s`/`+` block, without header or trailing blank line.
 fn make_fnis_lines_slal_actor(stages: &[SlalStageRow]) -> Vec<String> {
     stages
         .iter()

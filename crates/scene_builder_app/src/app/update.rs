@@ -59,12 +59,10 @@ impl App for SceneBuilderApp {
             }
         }
 
-        // ---- Menu bar ----
         egui::Panel::top("menu").show(ui, |ui| {
             self.menu_bar(ui, ctx);
         });
 
-        // ---- Status bar ----
         if !self.status_bar_dismissed {
             egui::Panel::bottom("status").resizable(false).show(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -84,7 +82,6 @@ impl App for SceneBuilderApp {
             });
         }
 
-        // ---- Left sidebar (collapsible) ----
         let dark = ctx.theme() == egui::Theme::Dark;
         let panel_stroke = egui::Stroke::new(sizing::PANEL_STROKE, colors::border(dark));
         self.auto_collapse_panels(ctx.content_rect().size());
@@ -160,7 +157,6 @@ impl App for SceneBuilderApp {
             }
         }
 
-        // ---- Central region (bottom positions panel, right tags/furniture panel, center canvas) ----
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::central_panel(&ctx.global_style())
@@ -211,9 +207,7 @@ impl App for SceneBuilderApp {
                         let bottom_range = sizing::bottom_panel_range(ui.available_height());
                         let animating = bottom_open < 1.0;
                         if animating {
-                            // Collapsing: start from the height the panel actually had (so a
-                            // drag-collapse doesn't pop back open first). Expanding: open to the
-                            // saved height.
+                            // Collapse from the current height so a drag-collapse does not pop back open.
                             let full_h = if self.prefs.bottom_panel_collapsed {
                                 self.bottom_last_h.max(sizing::RAIL_THICKNESS)
                             } else {

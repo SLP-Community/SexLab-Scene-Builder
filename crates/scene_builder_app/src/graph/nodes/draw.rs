@@ -7,17 +7,7 @@ use super::header_buttons::{NodeHeaderButton, draw_node_header_buttons};
 use super::status_icons::{NodeStatusIcon, draw_node_status_icon};
 use crate::theme::{colors, sizing};
 
-/// Draw a stage node card and return header button rects.
-///
-/// # Some Arguments
-/// * `ui` - Egui UI context (for fonts and pointer state)
-/// * `painter` - Painter for the graph canvas
-/// * `node_rect` - Screen-space rectangle for the node
-/// * `connect_src` - Whether this node is the source of an active connect-drag
-/// * `unedited` - Copied/inserted stage the user hasn't edited yet (tinted, hover hint)
-///
-/// # Returns
-/// A vector of (rect, button_type) pairs for clickable header buttons.
+/// Draws a stage node card. Returns the rects of its clickable header buttons.
 pub(crate) fn draw_graph_node(
     ui: &egui::Ui,
     painter: &egui::Painter,
@@ -151,8 +141,7 @@ pub(crate) fn draw_graph_node(
         icon_x = icon_rect.right() + 6.0 * z.max(0.5);
     }
 
-    // Unedited copy: nudge the user toward editing it. Only over the card body, so it never
-    // competes with the header's status-icon / button tooltips, and not mid-drag.
+    // Unedited copy: hint to edit it, over the card body only.
     if unedited && hovered && !ui.input(|i| i.pointer.any_down()) {
         if let Some(p) = ui.ctx().pointer_hover_pos() {
             if node_rect.contains(p) && p.y > header_bottom {
@@ -184,8 +173,7 @@ pub(crate) fn draw_graph_node(
     };
     let base_px = (sizing::NODE_NAME_FONT_PX * z.max(0.7)).max(11.0);
     let max_w = node_rect.width() - sizing::NODE_NAME_TEXT_MARGIN * z;
-    // Shrink the font to fit the card first; only truncate with "…" if even the
-    // smallest allowed size can't fit the whole name.
+    // Shrink the font to fit first. Truncate with "…" only if even the smallest size cannot fit the name.
     let (name_font, text) = fit_name_font(painter, &label, base_px, max_w);
     let name_area_center = Pos2::new(
         node_rect.center().x,
@@ -202,9 +190,7 @@ pub(crate) fn draw_graph_node(
     buttons
 }
 
-/// Node border hit-testing: Returns true if screen-space point `p` is
-/// within the band around any edge of the node at world position `pos`.
-/// This lets connect-drag be started from anywhere on node's boundary.
+/// True if `p` is in the grab band around the node's border.
 pub(crate) fn on_node_border(
     rect: Rect,
     pos: Pos2,
@@ -226,15 +212,12 @@ pub(crate) fn on_node_border(
     outer.contains(p) && !inner.contains(p)
 }
 
-// ─── Private Helpers ──────────────────────────────────────────────
-
 /// Smallest the stage name may shrink to, as a fraction of its normal size.
 const NAME_MIN_SCALE: f32 = 0.5;
 /// Absolute floor in px so the name never becomes unreadable.
 const NAME_MIN_PX: f32 = 7.0;
 
-/// Pick the largest font size (down to a minimum) at which `label` fits in `max_w`.
-/// Falls back to ellipsis truncation at the minimum size when it still doesn't fit.
+/// Largest font size (down to a minimum) at which `label` fits in `max_w`, else ellipsis.
 fn fit_name_font(
     painter: &egui::Painter,
     label: &str,

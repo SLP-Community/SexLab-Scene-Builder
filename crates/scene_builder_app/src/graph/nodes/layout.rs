@@ -133,8 +133,6 @@ pub(crate) fn get_content_bound_rect(
     Some(bounds)
 }
 
-// ─── Private Helpers ──────────────────────────────────────────────
-
 /// Helper to calculate and assign default graph coordinates based on a node's index.
 fn assign_default_node_coords(index: usize) -> Node {
     let col = (index % constants::DEFAULT_GRID_COLS) as f32;
@@ -146,8 +144,7 @@ fn assign_default_node_coords(index: usize) -> Node {
     }
 }
 
-/// Horizontal distance between tree columns: wide enough for both link stubs, the link's
-/// vertical run and its "+" button between two cards.
+/// Horizontal distance between tree columns.
 const TREE_COL_PITCH: f32 = sizing::NODE_CARD_W + 4.0 * sizing::EDGE_STUB_LEN;
 
 /// Give `id` and everything below it a row: leaves take the next free row, a stage with
@@ -188,14 +185,8 @@ fn ensure_all_graph_nodes(scene: &mut Scene) {
     }
 }
 
-/// Computes a layout HashMap for a subset of nodes in the scene graph.
-///
-/// This starts from given `root_id` to assign hierarchical levels to connected node.
-/// It then calculates 2D coordinates:
-/// - **Linear graphs** exceeding `max_per_row` wrap into snaking rows (odd rows run right-to-left).
-/// - **Branching graphs** are laid out as a tidy tree: one column per depth, branches stacked
-///   in their own rows, each stage vertically centred on its branches.
-/// - **Orphaned nodes** (unreachable from the root) are grouped and placed at the bottom.
+/// Lays out nodes reachable from `root_id`: linear chains wrap into snaking rows, branches form a tidy tree,
+/// and unreachable nodes go at the bottom.
 fn compute_nodes_layout_hashmap(
     scene: &Scene,
     root_id: &NanoID,
@@ -215,10 +206,7 @@ fn compute_nodes_layout_hashmap(
         outgoing.insert(id, dest);
     }
 
-    // Layering: longest path from the root, ignoring back edges (links returning to a stage
-    // that is still being visited). Plain BFS depth would put a stage that is linked both
-    // straight from the root and at the end of a chain right next to the root, so the
-    // chain's last link would run backwards through the whole graph.
+    // Layer by longest path from the root, ignoring back edges.
     let mut level: HashMap<&NanoID, usize> = HashMap::new();
     // Spanning tree of the graph: each stage hangs under its deepest incoming stage.
     let mut children: HashMap<&NanoID, Vec<&NanoID>> = HashMap::new();
@@ -289,9 +277,7 @@ fn compute_nodes_layout_hashmap(
         for (i, id) in ordered.iter().enumerate() {
             let row_idx = i / max_per_row;
             let mut col_idx = i % max_per_row;
-            // Snake layout: odd rows run right-to-left so the node that wraps sits
-            // directly below the last node of the previous row (short vertical link
-            // instead of a long diagonal back to column 0).
+            // Odd snake rows run right-to-left, so wrapped nodes stack directly below.
             if row_idx % 2 == 1 {
                 col_idx = max_per_row - 1 - col_idx;
             }

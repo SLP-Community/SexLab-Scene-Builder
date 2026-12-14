@@ -1,4 +1,4 @@
-//! Reads FNIS AnimList files. Writing them is [`super::write`]'s job.
+//! Reads FNIS AnimList files. Writing is in [`super::write`].
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -9,10 +9,8 @@ pub struct FnisAnimObjects {
     pub anim_objs: Vec<String>,
 }
 
-/// Parse a FNIS AnimList into event → AnimObject names.
-///
-/// Tokens after the `.hkx` file are treated as AnimObjects (author hand-edits).
-/// Event names are stored lowercased for matching.
+/// Parses a FNIS AnimList into event → AnimObject names. Tokens after the `.hkx` file are AnimObjects
+/// (hand-edited by authors). Event names are lowercased for matching.
 pub fn parse_fnis_list(text: &str) -> HashMap<String, FnisAnimObjects> {
     let mut out: HashMap<String, FnisAnimObjects> = HashMap::new();
     for line in text.lines() {
@@ -179,9 +177,7 @@ pub fn parse_fnis_list_file(path: &Path) -> Result<HashMap<String, FnisAnimObjec
     Ok(parse_fnis_list(&text))
 }
 
-/// Match a project event id against FNIS map keys (exact, or strip 4-char SLSB hash prefix).
-/// Returns `(map_key, objects)`. Builds the lookup index per call; use
-/// [`lookup_fnis_objects_in`] with one [`fnis_tail_index`] when matching many events.
+/// Matches a project event id against FNIS keys, with or without its SLSB hash prefix.
 pub fn lookup_fnis_objects<'a>(
     map: &'a HashMap<String, FnisAnimObjects>,
     event: &str,
@@ -222,27 +218,11 @@ pub fn anim_objs_to_csv(objs: &[String]) -> String {
         .join(",")
 }
 
-/// FNIS AnimList option tokens SLSB/the SLAL importer already controls, so a pack-author's
-/// own `-option,option` block never needs to repeat them. Matches the exclusion set in
-/// `Parsers.parse_slal_fnislists` (`slsb-convert.py`), compared case-insensitively.
+/// FNIS option tokens that SLSB and the SLAL importer already control, so authors never repeat them in their
+/// `-option,option` block. Same exclusion set as the converter, compared case-insensitively.
 const CONTROLLED_OPTIONS: &[&str] = &["avbhumanoidfootikdisable", "tn", "o", "a", "md"];
 
-/// Extracts each AnimList line's *extra* author-supplied options (the `-x,y,z` block minus
-/// the SexLab/SLSB-controlled tokens in [`CONTROLLED_OPTIONS`]), keyed by the line's `.hkx`
-/// file token exactly as written (same casing/path, since that's how the original Python
-/// re-matched it against freshly generated lines for the same physical animation file).
-///
-/// Port of the options-extraction half of `Parsers.parse_slal_fnislists` in
-/// `slsb-convert.py` (the half that fed `StoredData.unique_animlist_options`) — the
-/// AnimObject/event-file half of that method is already covered natively by
-/// [`parse_fnis_list`] / [`parse_fnis_event_files`], so this function only does the options
-/// bookkeeping that nothing else in this crate currently does. A file with no extra options
-/// (the common case) is simply absent from the returned map.
-///
-/// Known pragmatic deviation: the Python keys options to whatever token immediately follows
-/// a `.hkx` match that is itself preceded by a non-`-` token (an event name); a `.hkx` token
-/// with nothing before it is a malformed line that doesn't occur in real AnimLists, and is
-/// simply skipped here rather than reproducing Python's negative-index wraparound for it.
+/// Extra author-supplied AnimList options per `.hkx` token, excluding controlled options.
 pub fn parse_unique_anim_options(text: &str) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
     for line in text.lines() {
@@ -254,8 +234,7 @@ pub fn parse_unique_anim_options(text: &str) -> HashMap<String, Vec<String>> {
         let Some(first) = splits.first() else {
             continue;
         };
-        // Same BOM-tolerant check `parse_fnis_list` uses elsewhere in this file (covers both
-        // a clean "Version" line and one with a stray BOM/mojibake prefix still attached).
+        // Same BOM-tolerant check as `parse_fnis_list`, so a stray BOM or mojibake prefix still matches.
         let first_lower = first.to_ascii_lowercase();
         if first_lower == "version" || first_lower.ends_with("version") {
             continue;
@@ -278,10 +257,7 @@ pub fn parse_unique_anim_options(text: &str) -> HashMap<String, Vec<String>> {
                 }
             } else if split.to_ascii_lowercase().contains(".hkx") {
                 anim_file_name = Some(split);
-                // `split_whitespace()` never yields empty tokens, so `i > 0` alone is
-                // enough to mean "there's a preceding (event-name) token" — matching the
-                // Python's `splits[i-1]` truthiness check without its negative-index quirk
-                // for `i == 0` (see the doc comment above).
+                // A preceding event-name token exists.
                 has_event_name = i > 0;
             }
         }
@@ -295,13 +271,7 @@ pub fn parse_unique_anim_options(text: &str) -> HashMap<String, Vec<String>> {
     out
 }
 
-/// Builds the `-option,option,...,md` option list for one generated AnimList line, carrying
-/// forward a pack's extra author-supplied options (from [`parse_unique_anim_options`]) ahead
-/// of the always-appended `md`. Port of the per-line option assembly in
-/// `Editors.edit_output_fnis` (`options_to_add.append('md')`,
-/// `','.join(options_to_add)`) — `extra` should already exclude [`CONTROLLED_OPTIONS`]
-/// (true for anything [`parse_unique_anim_options`] produced), so no `md` duplicate can
-/// occur here.
+/// Builds the `-option,...,md` list for one AnimList line, with extra options first.
 pub fn extra_options_with_md(extra: &[String]) -> String {
     let mut all: Vec<&str> = extra.iter().map(String::as_str).collect();
     all.push("md");

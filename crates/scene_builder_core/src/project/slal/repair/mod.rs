@@ -1,6 +1,4 @@
-//! Tag-repair pass for a freshly-imported legacy SLAL [`Package`](super::super::package::Package)
-//! (Rust port of `slsb-convert.py`'s tag-repair workflow). Not yet called from
-//! [`import`](super::import) — see [`pipeline`]'s docs.
+//! Tag-repair pass for a freshly imported legacy SLAL package. Not yet called from import.
 
 pub mod actor_utils;
 pub mod asl;

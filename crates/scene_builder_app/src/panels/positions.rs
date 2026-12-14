@@ -14,10 +14,7 @@ impl SceneBuilderApp {
         let Some(scene_id) = self.selected_scene.clone() else {
             return;
         };
-        // The whole header row is one big click target, drawn exactly like the collapsed rail
-        // (chevron, accent title, count badge, hover highlight): a click on any empty part
-        // collapses the panel. Widgets added after it (Info, Add Position) sit on top and keep
-        // their own behaviour.
+        // The whole header row is one click target; widgets after it keep their own behaviour.
         let header_h = ui.spacing().interact_size.y;
         let header_rect = egui::Rect::from_min_size(
             ui.available_rect_before_wrap().min,

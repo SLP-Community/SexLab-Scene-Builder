@@ -21,9 +21,7 @@ use crate::definitions::tags::{canonical_tag, contains_tag};
 use crate::definitions::{NanoID, Node, Sex};
 
 impl Package {
-    /// Import a SLAL pack from either a specific SLAL `.json` file or a pack folder:
-    /// locate the mod root (if any), parse the JSON, then auto-enrich from FNIS lists.
-    /// Source files are only consulted to resolve the pack's real `AnimDirName`.
+    /// Imports a SLAL pack from a `.json` or folder, then enriches it from FNIS lists.
     pub fn import_slal_pack_enriched(
         path: PathBuf,
         progress: Option<&dyn Progress>,
@@ -69,11 +67,7 @@ impl Package {
         let mut prjct = Package::parse_slal_json(json_path.clone())?;
         log::info!("import timing: parse json {:?}", t0.elapsed());
 
-        // Resolve the real on-disk AnimDirName:
-        // 1. Author source file matching the JSON stem (`anim_dir("...")`)
-        // 2. FNIS AnimList folder matching this JSON's actual event names (handles multi-pack
-        //    mods like Anubs and creature-only packs even when source files aren't shipped)
-        // 3. Fallback to `meshes/actors/character/animations` stem or single-dir lookup
+        // Resolve AnimDirName: source file, then FNIS folder by event names, then animations folder.
         let resolved_anim_dir = discovery::resolve_anim_dir_from_sources(&json_path, &source_files)
             .or_else(|| prjct.resolve_anim_dir_from_fnis_lists(&fnis_texts))
             .or_else(|| {
@@ -90,11 +84,9 @@ impl Package {
                     prjct.pack_name
                 );
             }
-            // Lock the real on-disk AnimDirName so later edits to the "Package Name"
-            // field don't rename the exported meshes folder.
+            // Lock AnimDirName so later renames don't move the meshes folder.
             prjct.anim_dir_name = anim_dir_name;
-            // Re-check InvisFurn marker offsets & furniture types using the resolved
-            // AnimDirName in case the SLAL JSON's "name" didn't indicate an InvisFurn pack.
+            // Recheck InvisFurn markers with the resolved AnimDirName.
             for scene in prjct.scenes.values_mut() {
                 if scene.furniture.offset == crate::definitions::Offset::default() {
                     if let Some(marker_offset) =
@@ -139,9 +131,7 @@ impl Package {
         prjct.drop_trailing_stages_without_hkx(&fnis_texts, &on_disk_hkx);
         log::info!("import timing: resolve hkx {:?}", t0.elapsed());
 
-        // Run the SLAL -> SexLab P+ repair pass (tag cleanup, SLATE logs if present,
-        // actor flags/scaling, furniture allow_bed/invisfurn, and per-position InterType
-        // tag inference). Must run after FNIS enrich so `anim_obj` is already populated.
+        // Run the SLAL repair pass after FNIS enrich, so `anim_obj` is populated.
         if let Some(p) = progress {
             p.set_message("Repairing SLAL tags & positions…");
             p.set_fraction(0.8);
@@ -263,7 +253,7 @@ impl Package {
                         edit_position.silent = true;
                     }
                     if let Some(sos) = evt.get("sos").and_then(|v| v.as_i64()) {
-                        // Persist in project JSON (not .slr); mirrors convert tracking
+                        // Persist in project JSON (not .slr).
                         edit_position.schlong = sos.clamp(i8::MIN as i64, i8::MAX as i64) as i8;
                     }
                     // strap_on may be bool or string in the wild
@@ -341,14 +331,12 @@ impl Package {
                 .get("stages")
                 .or_else(|| animation.get("stage"))
                 .and_then(|v| v.as_array());
-            // SLAL numbers stages from 1. Read an animation as 0-based only when one of its
-            // entries says 0: accepting both per entry put every timer on two stages.
+            // SLAL stages count from 1; treat as 0-based only if an entry says 0.
             let zero_based = stage_extra
                 .is_some_and(|v| v.iter().any(|extra| extra["number"].as_i64() == Some(0)));
             for (i, stage) in scene.stages.iter_mut().enumerate() {
                 let number = if zero_based { i as i64 } else { i as i64 + 1 };
-                // NOTE: SLAL only has one flat tag list per anim (no per-stage concept),
-                // so it belongs on the Scene, not duplicated onto every Stage.
+                // SLAL tags are per animation, so they belong on the Scene.
                 if let Some(extra_vec) = stage_extra {
                     for extra in extra_vec {
                         if extra["number"].as_i64() != Some(number) {
@@ -379,8 +367,7 @@ impl Package {
             {
                 scene.furniture.furni_types = furn_types;
             }
-            // Name each stage after its HKX (minus the `_A<n>` token, keeping `_S<n>`)
-            // so the graph shows meaningful names right after import.
+            // Name each stage after its HKX, minus the `_A<n>` token.
             for stage in &mut scene.stages {
                 if stage.extra.nav_text.trim().is_empty() {
                     let name = stage.name_from_first_hkx();
@@ -416,8 +403,7 @@ impl Package {
             path.to_str().unwrap_or_default()
         );
         prjct.update_to_latest_version()?;
-        // Scene-level `positions` (what the editor shows and SLSB writes) only exist after the
-        // version update above, so edits to positions data must run after it.
+        // Position edits must run after the version update.
         apply_flexible_futa_package(&mut prjct, FLEXIBILITY_LVL_FUTA);
         Ok(prjct)
     }

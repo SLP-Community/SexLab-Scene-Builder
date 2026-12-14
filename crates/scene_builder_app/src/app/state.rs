@@ -69,8 +69,8 @@ pub struct SceneBuilderApp {
     pub(crate) selected_scene: Option<NanoID>,
     pub(crate) selected_stage: Option<NanoID>,
     pub(crate) prefs: Prefs,
-    /// Window-size auto-collapse state (not persisted): was the window small last frame, and did
-    /// auto-collapse (rather than the user) close the panel.
+    /// Window-size auto-collapse state (not persisted): whether the window was small last frame, and whether
+    /// auto-collapse (not the user) closed the panel.
     pub(crate) left_small: bool,
     pub(crate) right_small: bool,
     pub(crate) bottom_small: bool,
@@ -122,8 +122,7 @@ pub struct SceneBuilderApp {
     pub(crate) race_keys: Vec<String>,
     pub(crate) toasts: Toasts,
     pub(crate) status_bar_dismissed: bool,
-    /// Other SLAL packs found alongside the one currently loaded, from a folder import that
-    /// detected more than one (path, display name). Empty outside that case.
+    /// Other SLAL packs found in a folder import.
     pub(crate) slal_candidates: Vec<(PathBuf, String)>,
     /// Index into `slal_candidates` of the currently loaded pack.
     pub(crate) slal_candidate_idx: usize,
@@ -258,8 +257,7 @@ impl SceneBuilderApp {
         self.dirty || self.package.pack_path.as_os_str().is_empty()
     }
 
-    /// Forget the top-bar history and every scene's canvas undo/redo (the package was replaced
-    /// or changed in a way neither history can follow).
+    /// Clears the top-bar history and every scene's canvas undo/redo.
     pub(crate) fn reset_edit_history(&mut self) {
         self.history.clear(&self.package);
         for view in self.graph_views.values_mut() {
@@ -268,8 +266,7 @@ impl SceneBuilderApp {
         }
     }
 
-    /// Throw away every unsaved change: the project goes back to how it was when last saved,
-    /// opened or created.
+    /// Discards every unsaved change, restoring the project to its last saved, opened or created state.
     pub(crate) fn discard_changes(&mut self) {
         self.close_stage_editor();
         self.package = self.saved.clone();
@@ -322,11 +319,7 @@ impl SceneBuilderApp {
 }
 
 impl SceneBuilderApp {
-    /// Collapse the left / right / bottom panel when the window gets too small for it and restore
-    /// it when the window grows back. The side panels collapse when they can no longer keep their
-    /// minimum width without squeezing the canvas below `CANVAS_MIN_W` (the right one first).
-    /// Acts only on the size transition, so the user can still expand a panel by hand while the
-    /// window is small. Not saved to prefs.
+    /// Collapses side or bottom panels when the window is too small, and restores them when it grows back.
     pub(crate) fn auto_collapse_panels(&mut self, screen: egui::Vec2) {
         let left_small = screen.x < sizing::left_collapse_below();
         Self::track_auto_collapse(

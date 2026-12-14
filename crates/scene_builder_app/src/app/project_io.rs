@@ -114,11 +114,7 @@ impl SceneBuilderApp {
         });
     }
 
-    /// Import a SLAL pack from a picked folder (or a direct file path, if ever given one).
-    ///
-    /// A folder is scanned for SLAL JSONs; the first is imported and the rest (if any) are kept
-    /// as `slal_candidates` for the sidebar dropdown. A single JSON found this way, or a direct
-    /// file path, is wrapped into a single-item candidate list (no dropdown).
+    /// Imports a SLAL pack from a folder or file. Extra packs found in the folder go to the sidebar dropdown.
     pub(crate) fn start_slal_import(&mut self, path: PathBuf) {
         let is_dir = path.is_dir();
 

@@ -1,11 +1,4 @@
-//! Reusable egui widgets, independent of any one window.
-//!
-//! - [`common`] — layout helpers, inputs, info buttons.
-//! - [`chips`] — pill selectables and the sex/state flag groups built on them.
-//! - [`tag_card`] — the tag editor card.
-//! - [`hkx_field`] — `.hkx` filename field with autocomplete.
-//! - [`icons`], [`panel_collapse`] — vector-painted icons and panel collapse rails.
-//! - [`toasts`], [`progress_track`] — notifications and background-job progress.
+//! Reusable egui widgets.
 
 pub mod chips;
 pub mod common;

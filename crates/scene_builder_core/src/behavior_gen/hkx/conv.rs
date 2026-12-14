@@ -16,8 +16,7 @@ fn parse_xml(xml: &str) -> Result<ClassMap<'_>, HkxPackError> {
     serde_hkx::from_str(xml).map_err(|e| HkxPackError::Parse(e.to_string()))
 }
 
-/// Every non-null dependency pointer must resolve to an object in the map.
-/// The checked sort does not catch this case.
+/// Every non-null dependency pointer must resolve to an object.
 fn check_no_dangling_pointers(classes: &ClassMap<'_>) -> Result<(), HkxPackError> {
     for (key, class) in classes {
         for dep in class.deps_indexes() {
@@ -32,8 +31,7 @@ fn check_no_dangling_pointers(classes: &ClassMap<'_>) -> Result<(), HkxPackError
     Ok(())
 }
 
-/// Every object must be reachable from `hkRootLevelContainer`. Unreachable objects would still be written.
-/// With no root container this returns `Ok`; the checked sort reports that.
+/// Every object must be reachable from `hkRootLevelContainer`.
 fn check_no_orphans(classes: &ClassMap<'_>) -> Result<(), HkxPackError> {
     let Some(root) = classes
         .iter()
@@ -100,8 +98,7 @@ pub fn hkx_bytes_to_xml(bytes: &[u8]) -> Result<String, HkxPackError> {
     serde_hkx::to_string(&classes, top_ptr).map_err(|e| HkxPackError::Unpack(e.to_string()))
 }
 
-/// Write `bytes` to `out` via a sibling temp file + rename, so a failed write
-/// never truncates an existing file.
+/// Writes via a sibling temp file and rename, so a failed write never truncates an existing file.
 pub(crate) fn write_atomic(out: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = out.parent() {
         if !parent.as_os_str().is_empty() {

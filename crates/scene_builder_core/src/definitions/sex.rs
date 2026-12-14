@@ -10,7 +10,7 @@ pub struct Sex {
 }
 
 impl Sex {
-    /// Male-only sex (the `Default`).
+    /// Male only (the default).
     pub fn male() -> Self {
         Self {
             male: true,
@@ -19,7 +19,7 @@ impl Sex {
         }
     }
 
-    /// Female-only sex.
+    /// Female only.
     pub fn female() -> Self {
         Self {
             male: false,
@@ -28,7 +28,7 @@ impl Sex {
         }
     }
 
-    /// Used for SLAL's literal `"type"` placeholder actor gender.
+    /// Placeholder gender for SLAL's `"type"` actor.
     pub fn all() -> Self {
         Self {
             male: true,
@@ -37,7 +37,7 @@ impl Sex {
         }
     }
 
-    /// True when every gender is enabled (see [`Sex::all`]).
+    /// True when every gender is enabled.
     pub fn is_all(&self) -> bool {
         self.male && self.female && self.futa
     }

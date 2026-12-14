@@ -5,17 +5,7 @@ use super::states::{clip_generator, empty_clip_trigger_array, state_info, state_
 use super::transitions::{blend_transition, transition_array, wildcard_transition};
 use crate::behavior_gen::animlist::AnimLine;
 
-/// Build hk_2010.2.0-r1 XML for exclusively `b`-line AnimLists.
-///
-/// `fixed_events` must be the 11 race-specific FNIS reserved event names
-/// (indices 0–10); animation events follow at 11+.
-///
-/// Object IDs and emission order follow the FNIS output format:
-/// each anim reserves its state ID first; shared HeadTracking enter/exit are
-/// created lazily on the first non-AO line; AO payloads are allocated after
-/// the enter slot but emitted before the enter array; idles wildcard is
-/// allocated before the blend effect but emitted after it; graph data is
-/// allocated before variable/string data but emitted after them.
+/// Builds Havok XML for `b`-line-only AnimLists. IDs follow FNIS's allocation order.
 pub fn build_behavior_xml(pack_name: &str, lines: &[AnimLine], fixed_events: &[&str]) -> String {
     assert!(
         fixed_events.len() == 11,
@@ -145,7 +135,7 @@ pub fn build_behavior_xml(pack_name: &str, lines: &[AnimLine], fixed_events: &[&
         }
     }
 
-    // Wildcard transition array ID before blend; emit blend then wildcard.
+    // Wildcard array ID is allocated before the blend, but emitted after it.
     let wildcard_id = ids.alloc();
     let blend_id = ids.alloc();
     body.push_str(&blend_transition(&blend_id));
@@ -189,7 +179,7 @@ pub fn build_behavior_xml(pack_name: &str, lines: &[AnimLine], fixed_events: &[&
         &root_wildcard_id,
     ));
 
-    // Graph data ID before var/string; emit var, string, then graph data.
+    // Graph data ID is allocated before var/string data, but emitted after them.
     let graph_data_id = ids.alloc();
     let var_values_id = ids.alloc();
     let string_data_id = ids.alloc();

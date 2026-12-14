@@ -1,7 +1,4 @@
-//! Folders searched for animation `.hkx` files, added to `hkx_index` for the current session.
-//!
-//! Shared by the position fields (existence badge, autocomplete) and the HKX preview, so it
-//! lives with the app rather than with either window.
+//! Folders searched for animation `.hkx` files, shared by the position fields and the HKX preview.
 
 use std::path::PathBuf;
 
