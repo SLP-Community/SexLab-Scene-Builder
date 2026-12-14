@@ -1,6 +1,6 @@
 //! Optional decompiled XML sidecar for generated Behavior.hkx files.
 
-use super::super::hkx_conv::hkx_bytes_to_xml;
+use super::super::hkx::conv::hkx_bytes_to_xml;
 use log::warn;
 use std::fs;
 use std::path::Path;

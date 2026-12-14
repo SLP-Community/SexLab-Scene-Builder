@@ -3,7 +3,7 @@
 use super::dump::write_sidecar_xml;
 use crate::behavior_gen::{
     animlist::{group_sequences, parse_animlist},
-    hkx_conv::xml_to_hkx_bytes,
+    hkx::conv::xml_to_hkx_bytes,
     paths::{behavior_path_for_list, is_fnis_animlist_layout, pack_name_from_list},
     race_events::{fixed_events_for_race, race_path_from_list},
     xml_graph::{build_behavior_xml, build_sequence_behavior_xml},

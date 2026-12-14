@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use scene_builder_core::behavior_gen;
-use scene_builder_core::behavior_gen::hkx_conv;
-use scene_builder_core::behavior_gen::hkx_index::{find_unresolved_events, HkxIndex};
-use scene_builder_core::package::project::Package;
+use scene_builder_core::behavior_gen::hkx;
+use scene_builder_core::behavior_gen::hkx::index::{find_unresolved_events, HkxIndex};
+use scene_builder_core::project::package::Package;
 
 #[derive(Parser)]
 #[command(
@@ -194,7 +194,7 @@ fn hkx_to_xml(in_path: PathBuf, out_path: Option<PathBuf>) -> Result<(), String>
         return Err("input is not an existing .hkx file".to_string());
     }
     let out = out_path.unwrap_or_else(|| in_path.with_extension("xml"));
-    hkx_conv::hkx_file_to_xml(&in_path, &out).map_err(|e| e.to_string())?;
+    hkx::conv::hkx_file_to_xml(&in_path, &out).map_err(|e| e.to_string())?;
     println!("Wrote {}", out.display());
     Ok(())
 }
@@ -208,7 +208,7 @@ fn xml_to_hkx(in_path: PathBuf, out_path: Option<PathBuf>) -> Result<(), String>
         return Err("input is not an existing .xml file".to_string());
     }
     let out = out_path.unwrap_or_else(|| in_path.with_extension("hkx"));
-    hkx_conv::xml_file_to_hkx(&in_path, &out).map_err(|e| e.to_string())?;
+    hkx::conv::xml_file_to_hkx(&in_path, &out).map_err(|e| e.to_string())?;
     println!("Wrote {}", out.display());
     Ok(())
 }

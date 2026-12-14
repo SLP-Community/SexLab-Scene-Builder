@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use scene_builder_core::package::fnis::parse::*;
+use scene_builder_core::project::fnis::parse::*;
 
 #[test]
 fn parses_classic_o_line_anim_objects() {

@@ -1,17 +1,17 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
-mod app_define;
-mod app_main;
-mod app_prefs;
-mod ui_base;
-mod ui_element;
-mod window_graph;
-mod window_panels;
-mod window_stage;
+mod app;
+mod catalog;
+mod config;
+mod graph;
+mod panels;
+mod stage_editor;
+mod theme;
+mod widgets;
 
-use crate::app_main::app_base::SceneBuilderApp;
-use crate::app_prefs::constants;
-use crate::app_prefs::user_config::Prefs;
+use crate::app::state::SceneBuilderApp;
+use crate::config::constants;
+use crate::config::prefs::Prefs;
 use log::LevelFilter;
 use std::fs::OpenOptions;
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ fn main() -> eframe::Result<()> {
 
     #[cfg(windows)]
     if prefs.show_console {
-        let _ = app_main::console_win::show();
+        let _ = app::console_win::show();
     }
 
     init_logging(prefs.show_console);
@@ -52,7 +52,7 @@ fn main() -> eframe::Result<()> {
         constants::APP_TITLE,
         options,
         Box::new(move |cc| {
-            ui_base::fonts::configure_fonts(&cc.egui_ctx);
+            theme::fonts::configure_fonts(&cc.egui_ctx);
             prefs.theme.apply_theme(&cc.egui_ctx);
             Ok(Box::new(SceneBuilderApp::new(prefs)))
         }),
@@ -86,7 +86,7 @@ fn init_logging(also_console: bool) {
         let _ = also_console;
         dispatch =
             dispatch
-                .chain(Box::new(app_main::console_win::console_writer())
+                .chain(Box::new(app::console_win::console_writer())
                     as Box<dyn std::io::Write + Send>);
     }
 
@@ -104,7 +104,7 @@ fn log_file_path() -> Option<PathBuf> {
 }
 
 fn load_icon() -> Option<egui::IconData> {
-    const EMBEDDED: &[u8] = include_bytes!("../assets/app-icon-256.png");
+    const EMBEDDED: &[u8] = include_bytes!("../assets/icons/app-icon-256.png");
     if let Ok(img) = image::load_from_memory(EMBEDDED) {
         let rgba = img.into_rgba8();
         let (w, h) = rgba.dimensions();

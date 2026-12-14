@@ -4,7 +4,7 @@ use crate::behavior_gen::{
     error::HkxPackError,
     generate::visit_lists,
     generate_behavior_for_list,
-    hkx_conv::{hkx_bytes_to_xml, xml_to_hkx_bytes},
+    hkx::conv::{hkx_bytes_to_xml, xml_to_hkx_bytes},
     race_events::fixed_events_for_race,
     xml_graph::build_behavior_xml,
 };
