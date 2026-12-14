@@ -3,7 +3,7 @@
 use egui::{Context, ViewportId};
 
 /// For background work: wake the main window and the stage editor when it finishes.
-pub(crate) fn repaint_hook(ctx: &Context, viewport: ViewportId) -> impl FnOnce() + Send + 'static {
+pub(crate) fn repaint_hook(ctx: &Context, viewport: ViewportId) -> impl FnOnce() + Send + 'static + use<> {
     let ctx = ctx.clone();
     move || {
         ctx.request_repaint_of(viewport);

@@ -3,9 +3,9 @@ use crate::config::constants;
 use crate::widgets::progress_track::{ChannelProgress, JobEvent, JobUi};
 use egui::Context;
 use log::{error, info};
+use scene_builder_core::Progress;
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::project;
-use scene_builder_core::Progress;
 use std::path::PathBuf;
 use std::thread;
 
@@ -394,7 +394,8 @@ impl SceneBuilderApp {
                 } => {
                     // Route to the stage editor if it's still open.
                     if let Some(bridge) = &self.stage_editor_bridge {
-                        if let Ok(mut b) = bridge.lock() {
+                        let guard = bridge.lock();
+                        if let Ok(mut b) = guard {
                             if let Some(pos) = b.editor.draft.positions.get_mut(tab) {
                                 let stem = path
                                     .file_stem()

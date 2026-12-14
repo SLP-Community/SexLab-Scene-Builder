@@ -4,7 +4,7 @@ version = "3.1.0"
 description = "Domain library for SexLab Scene Builder packs"
 authors = ["Scrab", "I unpause", "Miss Corruption", "BabyImpala"]
 license = "Apache-2.0"
-edition = "2021"
+edition = "2024"
 rust-version = "1.95.0"
 
 [dependencies]

@@ -4,7 +4,7 @@ use bitflags::bitflags;
 use std::collections::HashMap;
 
 macro_rules! bitflags_with_strings {
-    ($name:ident: $type:ty { $($variant:ident = $value:expr),* $(,)? }) => {
+    ($name:ident: $type:ty { $($variant:ident = $value:expr_2021),* $(,)? }) => {
         bitflags! {
             #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash)]
             pub struct $name: $type {

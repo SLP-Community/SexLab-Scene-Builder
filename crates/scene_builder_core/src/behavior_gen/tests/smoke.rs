@@ -90,14 +90,14 @@ fn billy_slp_corpus_byte_identical() {
             fs::copy(list, &dest).unwrap();
             dest
         };
-        let gen = match generate_behavior_for_list(&work_list) {
+        let r#gen = match generate_behavior_for_list(&work_list) {
             Ok(p) => p,
             Err(e) => {
                 failed.push(format!("{}: generate error: {e}", rel.display()));
                 continue;
             }
         };
-        let gen_bytes = fs::read(&gen).unwrap();
+        let gen_bytes = fs::read(&r#gen).unwrap();
         let ref_bytes = fs::read(reference).unwrap();
         if gen_bytes == ref_bytes {
             ok += 1;
@@ -147,13 +147,13 @@ fn anpack_user_list_regenerates_byte_identical_behavior() {
     fs::copy(&list_src, &list_path).unwrap();
 
     let out = generate_behavior_for_list(&list_path).expect("generate AnPack behavior");
-    let gen = fs::read(&out).unwrap();
+    let r#gen = fs::read(&out).unwrap();
     let reference = fs::read(&ref_hkx).unwrap();
     assert_eq!(
-        gen,
+        r#gen,
         reference,
         "AnPack Behavior must be byte-identical to user/reference output (gen={}B ref={}B)",
-        gen.len(),
+        r#gen.len(),
         reference.len()
     );
     let _ = fs::remove_dir_all(&tmp);
@@ -256,12 +256,12 @@ fn lesbiandd_xml_diff_against_reference() {
         return;
     };
     let lines = parse_animlist(&list).unwrap();
-    let gen = build_behavior_xml(
+    let r#gen = build_behavior_xml(
         "Billyy_HumanLesbianDD",
         &lines,
         &fixed_events_for_race("character"),
     );
-    let d = serde_hkx_features::diff::diff(&ref_xml, &gen, false);
+    let d = serde_hkx_features::diff::diff(&ref_xml, &r#gen, false);
     let changed: Vec<&str> = d
         .lines()
         .filter(|l| l.starts_with('+') || l.starts_with('-'))
