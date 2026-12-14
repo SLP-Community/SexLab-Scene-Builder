@@ -85,7 +85,7 @@ pub fn palette() -> Palette {
                 wash: Color32::from_rgb(0x16, 0x24, 0x16),
             },
             inter_active: TagGroupChildColors {
-                accent: Color32::from_rgb(0xd9, 0x8c, 0x1f),
+                accent: Color32::from_rgb(0xb0, 0x7d, 0x2e),
                 wash: Color32::from_rgb(0x24, 0x1e, 0x14),
             },
             inter_passive: TagGroupChildColors {
@@ -93,8 +93,8 @@ pub fn palette() -> Palette {
                 wash: Color32::from_rgb(0x1e, 0x18, 0x26),
             },
             pos_tag_custom: TagGroupChildColors {
-                accent: Color32::from_rgb(0xc9, 0x96, 0x3c),
-                wash: Color32::from_rgb(0x24, 0x1e, 0x14),
+                accent,
+                wash: Color32::from_rgb(0x16, 0x1e, 0x28),
             },
             section_inner: TagGroupChildColors {
                 accent: Color32::from_gray(0x8a),
