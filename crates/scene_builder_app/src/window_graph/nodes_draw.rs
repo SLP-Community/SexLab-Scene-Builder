@@ -15,6 +15,7 @@ use scene_builder_core::package::project::scene::stage::Stage;
 /// * `node_rect` - Screen-space rectangle for the node
 /// * `connect_src` - Whether this node is the source of an active connect-drag
 /// * `unedited` - Copied/inserted stage the user hasn't edited yet (tinted, hover hint)
+/// * `few_links` - Fewer than two links attached (its clone button adds a stage, not a branch)
 ///
 /// # Returns
 /// A vector of (rect, button_type) pairs for clickable header buttons.
@@ -26,17 +27,18 @@ pub(crate) fn draw_graph_node(
     node_rect: Rect,
     is_root: bool,
     is_sink: bool,
-    is_branching: bool,
+    is_branch_target: bool,
     hovered: bool,
     selected: bool,
     _connect_src: bool,
     unedited: bool,
+    few_links: bool,
     zoom: f32,
 ) -> Vec<(Rect, NodeHeaderButton)> {
     let z = zoom;
     let has_climax = stage.positions.iter().any(|p| p.climax);
     let fixed_len = stage.extra.fixed_len;
-    let missing_nav = is_branching && stage.extra.nav_text.trim().is_empty();
+    let missing_nav = is_branch_target && stage.extra.nav_text.trim().is_empty();
 
     // Copied / inserted stages keep a distinct fill until the user edits them.
     let fill = if unedited {
@@ -173,7 +175,7 @@ pub(crate) fn draw_graph_node(
     // Header buttons (visible on hover)
     let mut buttons: Vec<(Rect, NodeHeaderButton)> = Vec::new();
     if hovered {
-        buttons = draw_node_header_buttons(ui, painter, stage, node_rect, icon_y, z);
+        buttons = draw_node_header_buttons(ui, painter, stage, node_rect, icon_y, z, few_links);
     }
 
     // Stage name label

@@ -26,6 +26,7 @@ pub(crate) fn draw_node_header_buttons(
     node_rect: Rect,
     icon_y: f32,
     z: f32,
+    few_links: bool,
 ) -> Vec<(Rect, NodeHeaderButton)> {
     let mut buttons: Vec<(Rect, NodeHeaderButton)> = Vec::new();
     let header_h = (sizing::NODE_HEADER_H * z).max(1.0);
@@ -57,7 +58,11 @@ pub(crate) fn draw_node_header_buttons(
 
     let entries: [(NodeHeaderButton, &str, Color32); 6] = [
         (NodeHeaderButton::Edit, "Edit", colors::GRAPH_NODE_TEXT),
-        (NodeHeaderButton::Clone, "Add branch", colors::GRAPH_NODE_TEXT),
+        (
+            NodeHeaderButton::Clone,
+            if few_links { "Add stage" } else { "Add branch" },
+            colors::GRAPH_NODE_TEXT,
+        ),
         (
             NodeHeaderButton::CloneTo,
             "Clone to…",

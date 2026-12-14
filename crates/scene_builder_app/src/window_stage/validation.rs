@@ -1,10 +1,10 @@
 use super::editor_states::{StageEditorAction, StageEditorState};
 
 pub(crate) fn try_validate(state: &mut StageEditorState) -> StageEditorAction {
-    if state.is_branching && state.draft.extra.nav_text.trim().is_empty() {
+    if state.is_branch_target && state.draft.extra.nav_text.trim().is_empty() {
         state.error = Some(
-            "This stage branches into more than one path, so it needs navigation \
-             text for the player to read when choosing between them."
+            "This stage is one of several paths branching from a previous stage, so it \
+             needs navigation text for the player to read when choosing it."
                 .to_string(),
         );
         return StageEditorAction::None;

@@ -31,11 +31,10 @@ impl SceneBuilderApp {
     fn build_stage_editor(&self, scene_id: &NanoID, stage_id: &NanoID) -> Option<StageEditorState> {
         let scene = self.package.get_scene(scene_id)?;
         let stage = scene.get_stage(stage_id)?;
-        let is_branching = scene
+        let is_branch_target = scene
             .graph
-            .get(stage_id)
-            .map(|n| n.dest.len() > 1)
-            .unwrap_or(false);
+            .values()
+            .any(|n| n.dest.len() > 1 && n.dest.contains(stage_id));
         let stage_list = scene
             .stages
             .iter()
@@ -46,7 +45,7 @@ impl SceneBuilderApp {
             stage.clone(),
             scene.positions.clone(),
             scene.tags.clone(),
-            is_branching,
+            is_branch_target,
             stage_list,
         ))
     }

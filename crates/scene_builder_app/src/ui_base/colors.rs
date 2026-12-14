@@ -42,7 +42,7 @@ pub const STATUS_YELLOW: Color32 = Color32::from_rgb(0xfa, 0xad, 0x14);
 // Scene node colours
 pub const GRAPH_NODE_BG: Color32 = Color32::from_rgb(221, 235, 217);
 pub const GRAPH_NODE_TEXT: Color32 = Color32::from_rgb(0, 0, 0);
-pub const GRAPH_NODE_BG_UNEDITED: Color32 = Color32::from_rgb(208, 210, 214); // Grey fill for copied stages the user hasn't edited yet.
+pub const GRAPH_NODE_BG_UNEDITED: Color32 = Color32::from_rgb(240, 202, 207); // Pink-red fill for copied stages the user hasn't edited yet.
 
 // Graph node state colours
 pub const EXTRA_DARK_GREEN: Color32 = Color32::from_rgb(17, 175, 17); // Vibrant, medium-dark shade of green

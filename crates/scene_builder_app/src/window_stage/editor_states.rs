@@ -38,7 +38,7 @@ pub struct StageEditorState {
     pub custom_tags_changed: bool,
     pub custom_pos_tags_changed: bool,
     pub position_tag_states: Vec<TagCardState>, // Per-position tag card UI state.
-    pub is_branching: bool,
+    pub is_branch_target: bool,
     pub stage_list: Vec<(NanoID, String)>, // Every stage of the scene (id, name), for the stage switcher.
     pub confirm_close: bool,
     baseline: Stage, // Draft as opened or last updated; pending changes means differing from this.
@@ -79,7 +79,7 @@ impl StageEditorState {
         stage: Stage,
         positions_info: Vec<PositionInfo>,
         scene_tags: Vec<String>,
-        is_branching: bool,
+        is_branch_target: bool,
         stage_list: Vec<(NanoID, String)>,
     ) -> Self {
         let n = stage.positions.len().max(positions_info.len()).max(1);
@@ -112,7 +112,7 @@ impl StageEditorState {
             custom_tags_changed: false,
             custom_pos_tags_changed: false,
             position_tag_states: vec![TagCardState::default(); n],
-            is_branching,
+            is_branch_target,
             stage_list,
             initial_name,
             undo_stack: Vec::new(),

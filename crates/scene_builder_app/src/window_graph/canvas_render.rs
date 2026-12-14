@@ -16,6 +16,7 @@ use crate::ui_base::sizing;
 use egui::{Pos2, Rect, Sense, Stroke, Vec2};
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::package::project::scene::Scene;
+use std::collections::{HashMap, HashSet};
 
 /// Run the graph canvas UI (grid, edges, nodes, input) and return the resulting action.
 pub(crate) fn render_graph_canvas_ui(
@@ -212,7 +213,10 @@ pub(crate) fn render_graph_canvas_ui(
     // "+" Insert Stage buttons sit in the middle of each link, so they take priority over
     // the link's own handling below.
     let add_buttons = compute_add_stage_buttons(view.zoom, rect, &edge_paths);
-    let hovered_add = hover_pos.and_then(|p| add_buttons.iter().position(|b| b.contains(p)));
+    // A "+" covered by a node is hidden behind it, so it can't be hit either.
+    let hovered_add = hover_pos
+        .filter(|p| topmost_node_at(*p).is_none())
+        .and_then(|p| add_buttons.iter().position(|b| b.contains(p)));
     let mut add_action: Option<GraphAction> = None;
     if let Some(i) = hovered_add {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -251,7 +255,12 @@ pub(crate) fn render_graph_canvas_ui(
         None
     } else {
         hover_pos.and_then(|p| {
+            // A node covered by another at this point has no grab band there.
+            let front = topmost_node_at(p);
             scene.stages.iter().rev().find_map(|s| {
+                if front.as_ref().is_some_and(|f| *f != s.id) {
+                    return None;
+                }
                 let pos = nodes_hashmap.get(&s.id)?;
                 on_node_border(rect, *pos, p, |r, w| view.world_to_screen(r, w), view.zoom)
                     .then(|| s.id.clone())
@@ -261,6 +270,20 @@ pub(crate) fn render_graph_canvas_ui(
     if hovered_port.is_some() && view.connect_drag.is_none() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
     }
+
+    // Drawn with the links, beneath the nodes.
+    draw_add_stage_buttons(ui, &painter, &palette, &add_buttons, hovered_add);
+    let mut incoming: HashMap<&NanoID, usize> = HashMap::new();
+    for dest in scene.graph.values().flat_map(|n| &n.dest) {
+        *incoming.entry(dest).or_default() += 1;
+    }
+    // Stages that are one of several paths out of another stage need navigation text.
+    let branch_targets: HashSet<&NanoID> = scene
+        .graph
+        .values()
+        .filter(|n| n.dest.len() > 1)
+        .flat_map(|n| &n.dest)
+        .collect();
 
     for stage in &scene.stages {
         let Some(pos) = nodes_hashmap.get(&stage.id).copied() else {
@@ -285,11 +308,7 @@ pub(crate) fn render_graph_canvas_ui(
             .get(&stage.id)
             .map(|n| n.dest.is_empty())
             .unwrap_or(true);
-        let is_branching = scene
-            .graph
-            .get(&stage.id)
-            .map(|n| n.dest.len() > 1)
-            .unwrap_or(false);
+        let is_branch_target = branch_targets.contains(&stage.id);
         let hovered = hover_pos.map(|p| node_rect.contains(p)).unwrap_or(false);
 
         let buttons = draw_graph_node(
@@ -300,11 +319,14 @@ pub(crate) fn render_graph_canvas_ui(
             node_rect,
             is_root,
             is_sink,
-            is_branching,
+            is_branch_target,
             hovered,
             view.selected.as_ref() == Some(&stage.id),
             view.connect_drag.as_ref() == Some(&stage.id),
             view.unedited.contains(&stage.id),
+            scene.graph.get(&stage.id).map_or(0, |n| n.dest.len())
+                + incoming.get(&stage.id).copied().unwrap_or(0)
+                < 2,
             view.zoom,
         );
 
@@ -344,7 +366,6 @@ pub(crate) fn render_graph_canvas_ui(
             );
         }
     }
-    draw_add_stage_buttons(ui, &painter, &palette, &add_buttons, hovered_add);
     for (i, (from, to, path)) in edge_paths.iter().enumerate() {
         let is_sel = view.selected_edge.as_ref() == Some(&(from.clone(), to.clone()));
         if !is_sel && hovered_arrow != Some(i) {
@@ -368,7 +389,9 @@ pub(crate) fn render_graph_canvas_ui(
         if let Some(p) = pointer_pos {
             // egui reports the drag a few px after the press, so test where it was pressed.
             let press = ui.input(|i| i.pointer.press_origin()).unwrap_or(p);
-            let arrow_hit = if add_buttons.iter().any(|b| b.contains(press)) {
+            let arrow_hit = if topmost_node_at(press).is_none()
+                && add_buttons.iter().any(|b| b.contains(press))
+            {
                 None
             } else {
                 edge_paths.iter().position(|(_, _, path)| {
@@ -379,7 +402,11 @@ pub(crate) fn render_graph_canvas_ui(
             let port_hit = if hover_button || arrow_hit.is_some() {
                 None
             } else {
+                let front = topmost_node_at(press);
                 scene.stages.iter().rev().find_map(|s| {
+                    if front.as_ref().is_some_and(|f| *f != s.id) {
+                        return None;
+                    }
                     let pos = nodes_hashmap.get(&s.id)?;
                     on_node_border(rect, *pos, press, |r, w| view.world_to_screen(r, w), view.zoom)
                         .then(|| s.id.clone())
@@ -622,7 +649,17 @@ pub(crate) fn render_graph_canvas_ui(
             .constrain(true)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.set_min_width(140.0);
+                    let font = egui::TextStyle::Button.resolve(ui.style());
+                    let text_w = ["Reverse link", "Break link"]
+                        .iter()
+                        .map(|t| {
+                            ui.painter()
+                                .layout_no_wrap((*t).to_string(), font.clone(), egui::Color32::BLACK)
+                                .size()
+                                .x
+                        })
+                        .fold(0.0, f32::max);
+                    ui.set_width(text_w + 2.0 * ui.spacing().button_padding.x + 2.0);
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.with_layout(
                         egui::Layout::top_down_justified(egui::Align::LEFT),
@@ -664,6 +701,11 @@ pub(crate) fn render_graph_canvas_ui(
             }
             if view.selected_edge.as_ref() == Some(&(from.clone(), to.clone())) {
                 view.selected_edge = Some((to.clone(), from.clone()));
+            }
+            // The start stage handed its only way in: whatever now leads nowhere but out
+            // of `to` becomes the start.
+            if scene.root == from && !scene.graph.values().any(|n| n.dest.contains(&to)) {
+                scene.root = to.clone();
             }
             dirty = true;
         }

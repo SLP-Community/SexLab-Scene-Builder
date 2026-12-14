@@ -170,9 +170,17 @@ impl SceneBuilderApp {
         via: &NanoID,
     ) -> Option<NanoID> {
         let scene = self.package.get_scene_mut(scene_id)?;
-        // "Insert Stage" clones the stage the button belongs to (fresh id, same content).
-        let mut stage = scene.get_stage(from)?.clone();
-        stage.id = NanoID::new_nanoid();
+        // "Insert Stage" clones the stage the button belongs to (fresh id, same content);
+        // a blank default stage just gets the next default stage instead.
+        let source = scene.get_stage(from)?;
+        let blank = is_blank_default(source);
+        let stage = if blank {
+            Stage::new(scene)
+        } else {
+            let mut copy = source.clone();
+            copy.id = NanoID::new_nanoid();
+            copy
+        };
         Self::graph_view(&mut self.graph_views, scene_id).push_undo(scene);
         let id = stage.id.clone();
         let from_idx = scene.stages.iter().position(|s| &s.id == from).unwrap_or(0);
@@ -205,7 +213,9 @@ impl SceneBuilderApp {
         scene.stages.push(stage);
         self.selected_stage = Some(id.clone());
         let view = Self::graph_view(&mut self.graph_views, scene_id);
-        view.unedited.insert(id.clone());
+        if !blank {
+            view.unedited.insert(id.clone());
+        }
         view.selected = Some(id.clone());
         self.mark_dirty();
         Some(id)
@@ -280,8 +290,14 @@ impl SceneBuilderApp {
         let Some(orig) = scene.get_stage(stage_id) else {
             return;
         };
-        let mut copy = orig.clone();
-        copy.id = NanoID::new_nanoid();
+        let blank = is_blank_default(orig);
+        let copy = if blank {
+            Stage::new(scene)
+        } else {
+            let mut copy = orig.clone();
+            copy.id = NanoID::new_nanoid();
+            copy
+        };
         let new_id = copy.id.clone();
         let (x, y) = scene
             .graph
@@ -297,6 +313,8 @@ impl SceneBuilderApp {
                 constants::DEFAULT_NODE_ORIGIN_Y,
             ));
         Self::graph_view(&mut self.graph_views, scene_id).push_undo(scene);
+        let source_idx = scene.stages.iter().position(|s| &s.id == stage_id).unwrap_or(0);
+        nodes_layout::ensure_graph_node(scene, stage_id, source_idx);
         scene.graph.insert(
             new_id.clone(),
             GraphNode {
@@ -313,7 +331,9 @@ impl SceneBuilderApp {
         scene.stages.push(copy);
         self.selected_stage = Some(new_id.clone());
         let view = Self::graph_view(&mut self.graph_views, scene_id);
-        view.unedited.insert(new_id.clone());
+        if !blank {
+            view.unedited.insert(new_id.clone());
+        }
         view.selected = Some(new_id);
         self.mark_dirty();
     }
@@ -463,6 +483,22 @@ impl SceneBuilderApp {
             &format!("Added to \"{target_name}\" in \"{pack_name}\", which is now open."),
         );
     }
+}
+
+/// A stage still exactly as "Stage N" was created: auto name, no animations, tags, climax,
+/// navigation text or fixed length.
+fn is_blank_default(stage: &Stage) -> bool {
+    stage
+        .name
+        .strip_prefix("Stage ")
+        .is_some_and(|n| n.trim().parse::<u32>().is_ok())
+        && stage.tags.is_empty()
+        && stage.extra.nav_text.trim().is_empty()
+        && stage.extra.fixed_len == 0.0
+        && stage
+            .positions
+            .iter()
+            .all(|p| p.event.is_empty() && p.tags.is_empty() && !p.climax)
 }
 
 fn node_pos(scene: &Scene, id: &NanoID) -> Pos2 {

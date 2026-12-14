@@ -175,11 +175,11 @@ fn nav_row(ui: &mut egui::Ui, state: &mut StageEditorState) {
             ui,
             "Navigation Text",
             "Short text for the player to read in game when given the option to \
-             branch into this stage. Only required when this stage actually \
-             branches into more than one path. This is also the stage's name; \
+             branch into this stage. Only required when this stage is one of \
+             several paths branching from a previous stage. This is also the stage's name; \
              when left empty the name comes from the imported HKX file, shown \
              greyed out here.",
-            state.is_branching,
+            state.is_branch_target,
         );
         let hint_str = state.fallback_name();
         let output = widgets::styled_input(ui, |ui| {
