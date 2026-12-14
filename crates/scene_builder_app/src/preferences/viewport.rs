@@ -137,8 +137,8 @@ impl SceneBuilderApp {
                 self.close_preferences();
                 self.reset_settings(ctx);
             }
-            PrefsAction::PickSkeleton => self.spawn_skeleton_dialog(),
-            PrefsAction::PickSlateDir => self.spawn_slate_dir_dialog(),
+            PrefsAction::PickSkeleton => self.spawn_skeleton_dialog(ctx),
+            PrefsAction::PickSlateDir => self.spawn_slate_dir_dialog(ctx),
             PrefsAction::OpenDataDir => {
                 if let Some(dir) = crate::config::prefs::Prefs::data_dir() {
                     let _ = std::fs::create_dir_all(&dir);
@@ -213,8 +213,9 @@ impl SceneBuilderApp {
     }
 
     /// Folder picker for a SLATE log folder; the result comes back as `DialogResult::PickSlateDir`.
-    pub(crate) fn spawn_slate_dir_dialog(&self) {
+    pub(crate) fn spawn_slate_dir_dialog(&self, ctx: &Context) {
         let tx = self.dialog_tx.clone();
+        let ctx = ctx.clone();
         std::thread::spawn(move || {
             let path = rfd::FileDialog::new()
                 .set_title("Choose SLATE log folder")
@@ -223,12 +224,14 @@ impl SceneBuilderApp {
                 Some(p) => tx.send(crate::app::state::DialogResult::PickSlateDir(p)),
                 None => tx.send(crate::app::state::DialogResult::Cancelled),
             };
+            ctx.request_repaint_of(ViewportId::ROOT);
         });
     }
 
     /// A file picker for the skeleton; the result comes back as `DialogResult::PickSkeleton`.
-    pub(crate) fn spawn_skeleton_dialog(&self) {
+    pub(crate) fn spawn_skeleton_dialog(&self, ctx: &Context) {
         let tx = self.dialog_tx.clone();
+        let ctx = ctx.clone();
         std::thread::spawn(move || {
             let path = rfd::FileDialog::new()
                 .set_title("Choose skeleton.hkx")
@@ -238,6 +241,7 @@ impl SceneBuilderApp {
                 Some(p) => tx.send(crate::app::state::DialogResult::PickSkeleton(p)),
                 None => tx.send(crate::app::state::DialogResult::Cancelled),
             };
+            ctx.request_repaint_of(ViewportId::ROOT);
         });
     }
 }

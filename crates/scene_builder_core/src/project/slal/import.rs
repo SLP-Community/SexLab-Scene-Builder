@@ -26,6 +26,8 @@ pub struct SlalImportOptions {
     pub extra_slate_dirs: Vec<PathBuf>,
     /// Whether to run the internal (non-SLATE) tag-fixing heuristics during the repair pass.
     pub fix_tags: bool,
+    /// Whether to read and apply SLATE action logs.
+    pub apply_slate: bool,
 }
 
 impl Default for SlalImportOptions {
@@ -33,6 +35,7 @@ impl Default for SlalImportOptions {
         Self {
             extra_slate_dirs: Vec::new(),
             fix_tags: true,
+            apply_slate: true,
         }
     }
 }
@@ -493,6 +496,9 @@ fn locate_json_and_pack_dir(path: PathBuf) -> Result<(PathBuf, Option<PathBuf>),
 /// SLATE/HentaiRim action logs from the pack folder plus any extra folders in `options`.
 fn collect_slate_entries(pack_dir: Option<&Path>, options: &SlalImportOptions) -> Vec<SlateEntry> {
     let mut entries = Vec::new();
+    if !options.apply_slate {
+        return entries;
+    }
     let extra_dirs = options
         .extra_slate_dirs
         .iter()

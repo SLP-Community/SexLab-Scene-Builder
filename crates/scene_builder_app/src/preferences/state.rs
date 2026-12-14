@@ -17,6 +17,7 @@ pub(crate) struct PrefsDraft {
     pub skeleton_hkx: Option<String>,
     pub slate_log_dirs: Vec<String>,
     pub fix_tags_on_import: bool,
+    pub apply_slate_tags: bool,
 }
 
 impl PrefsDraft {
@@ -32,6 +33,7 @@ impl PrefsDraft {
             skeleton_hkx: p.skeleton_hkx.clone(),
             slate_log_dirs: p.slate_log_dirs.clone(),
             fix_tags_on_import: p.fix_tags_on_import,
+            apply_slate_tags: p.apply_slate_tags,
         }
     }
 
@@ -47,6 +49,7 @@ impl PrefsDraft {
         p.skeleton_hkx = self.skeleton_hkx.clone();
         p.slate_log_dirs = self.slate_log_dirs.clone();
         p.fix_tags_on_import = self.fix_tags_on_import;
+        p.apply_slate_tags = self.apply_slate_tags;
     }
 }
 
