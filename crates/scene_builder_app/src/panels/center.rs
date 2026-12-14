@@ -1,7 +1,7 @@
 use egui::RichText;
 use scene_builder_core::definitions::NanoID;
 
-use crate::app::state::SceneBuilderApp;
+use crate::app::state::{PendingAction, SceneBuilderApp};
 use crate::config::constants;
 use crate::graph::nodes::layout::arrange_all_graph_nodes;
 use crate::graph::structs::GraphAction;
@@ -20,8 +20,23 @@ impl SceneBuilderApp {
                     ui.add_space(ui.available_height() * sizing::NO_SCENE_CENTER_FRACTION);
                     ui.label(RichText::new("No scene loaded :(").weak());
                     ui.add_space(sizing::NO_SCENE_BTN_SPACING);
-                    if ui.button("New Scene").clicked() {
+                    let dark = ui.visuals().dark_mode;
+                    let size = egui::vec2(sizing::NO_SCENE_BTN_W, sizing::NO_SCENE_BTN_H);
+                    let radius = egui::CornerRadius::same(sizing::NO_SCENE_BTN_RADIUS);
+                    let new_scene = egui::Button::new("New Scene")
+                        .stroke(egui::Stroke::new(sizing::PANEL_STROKE, colors::border(dark)))
+                        .corner_radius(radius)
+                        .min_size(size);
+                    if ui.add(new_scene).clicked() {
                         self.add_blank_scene();
+                    }
+                    ui.add_space(sizing::NO_SCENE_BTN_GAP);
+                    let import_slal = egui::Button::new("Import SLAL…")
+                        .stroke(egui::Stroke::new(sizing::PANEL_STROKE, colors::border(dark)))
+                        .corner_radius(radius)
+                        .min_size(size);
+                    if ui.add(import_slal).clicked() {
+                        self.request_if_clean(PendingAction::ImportSLAL);
                     }
                 });
             });

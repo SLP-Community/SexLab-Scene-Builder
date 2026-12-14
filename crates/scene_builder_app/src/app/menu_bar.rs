@@ -35,10 +35,6 @@ impl SceneBuilderApp {
                     self.request_if_clean(PendingAction::ImportSLAL);
                     ui.close();
                 }
-                if ui.button("Import Offset…").clicked() {
-                    self.spawn_offset_dialog();
-                    ui.close();
-                }
                 ui.separator();
                 if ui.button("Export SLSB…").clicked() {
                     self.request_export(ExportKind::SLSB);
@@ -68,9 +64,13 @@ impl SceneBuilderApp {
                     ui.close();
                 }
             });
-            ui.menu_button("Tools", |ui| {
-                if ui.button("Enrich FNIS…").clicked() {
+            ui.menu_button("Enrich", |ui| {
+                if ui.button("FNIS…").clicked() {
                     self.spawn_enrich_fnis();
+                    ui.close();
+                }
+                if ui.button("Offset…").clicked() {
+                    self.spawn_offset_dialog();
                     ui.close();
                 }
             });

@@ -10,9 +10,9 @@ use scene_builder_core::project::package::scene::stage::Stage;
 /// Viewport and interaction state for the graph canvas.
 #[derive(Debug, Clone)]
 pub struct GraphView {
-    pub pan: Vec2,                                       // Pan offset in world units.
-    pub zoom: f32,                                       // Current zoom factor (1.0 = 100%).
-    pub selected: Option<NanoID>,                        // Currently selected stage ID, if any.
+    pub pan: Vec2, // Pan offset in world units.
+    pub zoom: f32, // Current zoom factor (1.0 = 100%).
+    pub selected: Option<NanoID>, // Currently selected stage ID, if any.
     pub locked: bool, // When true, node dragging, link editing and arrange are disabled; panning still works.
     pub needs_fit: bool, // If true, fit the view on next frame (e.g., after scene switch).
     pub(crate) last_canvas_rect: Rect, // Last graph canvas rect — used by the header toolbar Fit action.
@@ -29,8 +29,7 @@ pub struct GraphView {
     pub(crate) drag_accum: Vec2, // Accumulated drag delta since press (for threshold detection).
     pub(crate) panning_bg: bool, // Whether user is currently panning the background (not a node).
     pub(crate) drag_snapshot: Option<GraphSnapshot>, // Snapshot taken at drag start (for undo if position changes).
-    /// Right-click menu on a link ((source, destination) + screen pos).
-    pub(crate) edge_menu: Option<((NanoID, NanoID), Pos2)>,
+    pub(crate) edge_menu: Option<((NanoID, NanoID), Pos2)>, // Right-click menu on a link ((source, destination) + screen pos).
 }
 
 impl Default for GraphView {

@@ -140,9 +140,8 @@ fn paths(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsActi
     folder_list(
         ui,
         "SLATE action-log folders",
-        "Extra places to look for SLATE / HentaiRim action logs when importing a SLAL pack, \
-         besides the pack's own folder. Logs are applied as tag additions and removals to the \
-         matching scenes.",
+        "Extra places to look for SLATE action logs when importing a SLAL pack. \
+         ActionLogs are applied as tag additions and removals to the matching scenes.",
         &mut state.draft.slate_log_dirs,
         action,
     );

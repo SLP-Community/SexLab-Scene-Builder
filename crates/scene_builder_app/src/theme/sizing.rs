@@ -206,7 +206,11 @@ pub const SCREEN_W_FALLBACK: f32 = 400.0; // Fallback screen width used when ctx
 pub const MIN_INNER_DIM: f32 = 200.0; // Minimum inner width/height when no scene is selected.
 
 pub const NO_SCENE_CENTER_FRACTION: f32 = 0.4; // Vertical centering fraction for the "no scene" placeholder.
-pub const NO_SCENE_BTN_SPACING: f32 = 8.0; // Spacing before the "New Scene" button.
+pub const NO_SCENE_BTN_SPACING: f32 = 12.0; // Spacing before the "New Scene" button.
+pub const NO_SCENE_BTN_W: f32 = 160.0; // Width shared by the "no scene" placeholder buttons.
+pub const NO_SCENE_BTN_H: f32 = 34.0; // Height shared by the "no scene" placeholder buttons.
+pub const NO_SCENE_BTN_GAP: f32 = 10.0; // Gap between the "no scene" placeholder buttons.
+pub const NO_SCENE_BTN_RADIUS: u8 = 8; // Corner radius of the "no scene" placeholder buttons.
 pub const TOOLBAR_ROW_H_MIN: f32 = 28.0; // Minimum toolbar row height.
 pub const DIRTY_ICON_SIZE: f32 = 20.0; // Dirty icon size.
 pub const DIRTY_ICON_SPACING: f32 = 4.0; // Spacing after the dirty icon.

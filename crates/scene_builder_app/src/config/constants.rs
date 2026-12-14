@@ -81,7 +81,7 @@ pub const INFO_FLAG_VAMPIRE: &str =
 pub const INFO_FLAG_UNCONSCIOUS: &str =
     "Unconscious position, for actors in asleep, drunk, or dead actor states.";
 pub const INFO_FLAG_SUBMISSIVE: &str = "Submissive position, such as male in femdom scenes.\n\
-                                                This flag does not indicate non-con, that is, Submissive ≠ Victim.";
+    This flag does not indicate non-con, that is, Submissive ≠ Victim.";
 
 pub const INFO_MARK_AS_ROOT: &str = "Mark as root: this stage becomes the scene's starting point.\n\
-                                             Every scene needs exactly one root stage.";
+    Every scene needs exactly one root stage.";
