@@ -20,11 +20,26 @@ use crate::definitions::racekeys::map_legacy_to_racekey;
 use crate::definitions::tags::{canonical_tag, contains_tag};
 use crate::definitions::{NanoID, Node, Sex};
 
+/// Extra inputs for a SLAL import beyond the pack itself.
+#[derive(Debug, Clone, Default)]
+pub struct SlalImportOptions {
+    pub extra_slate_dirs: Vec<PathBuf>,
+}
+
 impl Package {
     /// Imports a SLAL pack from a `.json` or folder, then enriches it from FNIS lists.
     pub fn import_slal_pack_enriched(
         path: PathBuf,
         progress: Option<&dyn Progress>,
+    ) -> Result<Package, String> {
+        Self::import_slal_pack_with(path, progress, &SlalImportOptions::default())
+    }
+
+    /// [`import_slal_pack_enriched`](Self::import_slal_pack_enriched) with extra [`SlalImportOptions`].
+    pub fn import_slal_pack_with(
+        path: PathBuf,
+        progress: Option<&dyn Progress>,
+        options: &SlalImportOptions,
     ) -> Result<Package, String> {
         let t0 = Instant::now();
         if let Some(p) = progress {
@@ -136,7 +151,7 @@ impl Package {
             p.set_message("Repairing SLAL tags & positions…");
             p.set_fraction(0.8);
         }
-        let slate_entries = pack_dir
+        let mut slate_entries = pack_dir
             .as_deref()
             .and_then(|dir| match load_slate_actionlogs_dir(dir) {
                 Ok(entries) => Some(entries),
@@ -146,6 +161,23 @@ impl Package {
                 }
             })
             .unwrap_or_default();
+        for dir in options
+            .extra_slate_dirs
+            .iter()
+            .filter(|d| Some(d.as_path()) != pack_dir.as_deref())
+        {
+            match load_slate_actionlogs_dir(dir) {
+                Ok(entries) => {
+                    log::info!(
+                        "Read {} SLATE log entr(ies) from {}",
+                        entries.len(),
+                        dir.display()
+                    );
+                    slate_entries.extend(entries);
+                }
+                Err(e) => log::warn!("Skipping SLATE action logs in {}: {e}", dir.display()),
+            }
+        }
         repair_package(&mut prjct, &slate_entries);
         log::info!("import timing: repair {:?}", t0.elapsed());
         // Re-canonicalize official tag casing for the GUI (custom tags stay unchanged).

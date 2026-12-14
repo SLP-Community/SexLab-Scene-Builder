@@ -38,10 +38,11 @@ Sequence stage types, and SLAL flags.
 | New / Open | `Ctrl+N` / `Ctrl+O` |
 | Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` |
 | Export Both (SLSB + SLAL) | `Ctrl+B` |
+| Preferences | `Ctrl+,` |
 
-The **File** menu also imports SLAL packs and offset files; **Tools** enriches a project from
-FNIS or SLAnim sources; **View** toggles panels, switches the theme (dark / light / system) and
-resets saved preferences; **Help** links the wiki, Discord and donation pages.
+The **File** menu also imports SLAL packs and offset files, and opens **Preferences…**;
+**Tools** enriches a project from FNIS or SLAnim sources; **Help** links the wiki,
+Discord and donation pages.
 
 ## Logging
 

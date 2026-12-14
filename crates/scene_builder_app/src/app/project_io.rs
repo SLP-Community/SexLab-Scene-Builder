@@ -8,6 +8,7 @@ use scene_builder_core::{Progress, project};
 
 use super::state::{DialogResult, ExportConfirm, SceneBuilderApp};
 use crate::config::constants;
+use crate::config::prefs::ExportScope;
 use crate::widgets::progress_track::{ChannelProgress, JobEvent, JobUi};
 
 impl SceneBuilderApp {
@@ -79,6 +80,18 @@ impl SceneBuilderApp {
 
     pub(crate) fn start_export(&mut self, parent: PathBuf, kind: project::ExportKind) {
         let pack = self.package.clone();
+        // With "All projects", the other entries of the project dropdown are exported too.
+        let others: Vec<(PathBuf, String)> = if self.prefs.export_scope == ExportScope::All {
+            self.slal_candidates
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != self.slal_candidate_idx)
+                .map(|(_, c)| c.clone())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let options = self.slal_import_options();
         let tx = self.job_tx.clone();
         self.job = JobUi {
             active: true,
@@ -89,28 +102,63 @@ impl SceneBuilderApp {
         thread::spawn(move || {
             let progress = ChannelProgress::new(tx.clone());
             progress.set_title("Export");
-            progress.set_message("Resolving paths…");
             progress.set_fraction(constants::PROGRESS_EXPORT_INITIAL);
-            let (pack_root, _) = pack.resolve_export_paths(&parent, kind);
-            progress.set_message(format!("Writing to {}…", pack_root.display()).as_str());
+            let total = others.len() + 1;
+            let mut exported = 0usize;
+            let mut last_root = PathBuf::new();
+            let mut failures: Vec<String> = Vec::new();
+
+            progress.set_message("Writing the selected project…");
             progress.set_fraction(constants::PROGRESS_EXPORT_WRITING);
-            let result = pack.export_into(&pack_root, kind);
-            match result {
-                Ok(()) => {
-                    progress.set_fraction(1.0);
-                    progress.set_message("Done");
-                    let _ = tx.send(JobEvent::Finished {
-                        ok: true,
-                        message: format!("Exported to {}", pack_root.display()),
-                    });
+            match export_pack(&pack, &parent, kind) {
+                Ok(root) => {
+                    exported += 1;
+                    last_root = root;
                 }
-                Err(e) => {
-                    let _ = tx.send(JobEvent::Finished {
-                        ok: false,
-                        message: e,
-                    });
+                Err(e) => failures.push(format!("{}: {e}", pack.pack_name)),
+            }
+
+            for (i, (path, name)) in others.iter().enumerate() {
+                progress.set_message(format!("Exporting {name}…").as_str());
+                let done = (i + 1) as f32 / total as f32;
+                progress.set_fraction(
+                    constants::PROGRESS_EXPORT_WRITING
+                        + (1.0 - constants::PROGRESS_EXPORT_WRITING) * done,
+                );
+                let result =
+                    project::package::Package::import_slal_pack_with(path.clone(), None, &options)
+                        .and_then(|other| export_pack(&other, &parent, kind));
+                match result {
+                    Ok(root) => {
+                        exported += 1;
+                        last_root = root;
+                    }
+                    Err(e) => failures.push(format!("{name}: {e}")),
                 }
             }
+
+            progress.set_fraction(1.0);
+            progress.set_message("Done");
+            let event = if !failures.is_empty() {
+                JobEvent::Finished {
+                    ok: false,
+                    message: format!(
+                        "Exported {exported} of {total} project(s). Failed: {}",
+                        failures.join("; ")
+                    ),
+                }
+            } else if total == 1 {
+                JobEvent::Finished {
+                    ok: true,
+                    message: format!("Exported to {}", last_root.display()),
+                }
+            } else {
+                JobEvent::Finished {
+                    ok: true,
+                    message: format!("Exported {total} projects to {}", parent.display()),
+                }
+            };
+            let _ = tx.send(event);
         });
     }
 
@@ -128,6 +176,7 @@ impl SceneBuilderApp {
             self.add_hkx_root(root);
         }
 
+        let options = self.slal_import_options();
         let tx = self.job_tx.clone();
         self.job = JobUi {
             active: true,
@@ -178,9 +227,10 @@ impl SceneBuilderApp {
             };
 
             progress.set_message("Reading SLAL JSON…");
-            match project::package::Package::import_slal_pack_enriched(
+            match project::package::Package::import_slal_pack_with(
                 candidates[0].0.clone(),
                 Some(&progress),
+                &options,
             ) {
                 Ok(pack) => {
                     let n = pack.scenes.len();
@@ -208,6 +258,7 @@ impl SceneBuilderApp {
             return;
         };
         let candidates = self.slal_candidates.clone();
+        let options = self.slal_import_options();
         let tx = self.job_tx.clone();
         self.job = JobUi {
             active: true,
@@ -219,7 +270,8 @@ impl SceneBuilderApp {
             let progress = ChannelProgress::new(tx.clone());
             progress.set_title("Import SLAL");
             progress.set_message("Reading SLAL JSON…");
-            match project::package::Package::import_slal_pack_enriched(path, Some(&progress)) {
+            match project::package::Package::import_slal_pack_with(path, Some(&progress), &options)
+            {
                 Ok(pack) => {
                     let n = pack.scenes.len();
                     let _ = tx.send(JobEvent::PackageUpdated {
@@ -420,9 +472,41 @@ impl SceneBuilderApp {
                         );
                     }
                 }
+                DialogResult::PickSkeleton(path) => {
+                    // Route to the Preferences window if it's still open.
+                    if let Some(bridge) = &self.prefs_bridge {
+                        if let Ok(mut b) = bridge.lock() {
+                            b.editor.draft.skeleton_hkx = Some(path.to_string_lossy().into_owned());
+                        }
+                    }
+                    if let Some(vp) = self.prefs_viewport_id {
+                        ctx.request_repaint_of(vp);
+                    }
+                }
+                DialogResult::PickSlateDir(path) => {
+                    if let Some(bridge) = &self.prefs_bridge {
+                        if let Ok(mut b) = bridge.lock() {
+                            b.editor.draft.add_slate_dir(path.to_string_lossy().into_owned());
+                        }
+                    }
+                    if let Some(vp) = self.prefs_viewport_id {
+                        ctx.request_repaint_of(vp);
+                    }
+                }
                 DialogResult::Cancelled => {}
             }
             ctx.request_repaint();
         }
     }
+}
+
+/// Writes one project under `parent/{PackName}`; returns the folder it wrote to.
+fn export_pack(
+    pack: &project::package::Package,
+    parent: &std::path::Path,
+    kind: project::ExportKind,
+) -> Result<PathBuf, String> {
+    let (root, _) = pack.resolve_export_paths(parent, kind);
+    pack.export_into(&root, kind)?;
+    Ok(root)
 }

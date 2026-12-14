@@ -5,6 +5,7 @@ mod catalog;
 mod config;
 mod graph;
 mod panels;
+mod preferences;
 mod stage_editor;
 mod theme;
 mod widgets;

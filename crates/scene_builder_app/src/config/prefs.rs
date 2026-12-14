@@ -7,6 +7,14 @@ use crate::config::constants;
 use crate::theme::mode::ThemePref;
 use crate::theme::sizing;
 
+/// Which projects an export writes when a folder import found several (the left-panel dropdown).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ExportScope {
+    #[default]
+    Selected,
+    All,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
@@ -27,7 +35,10 @@ pub struct Prefs {
     pub custom_position_tags: Vec<String>,
     pub hide_export_clip_tip: bool,
     pub hide_export_merge_warn: bool,
+    pub export_scope: ExportScope,
     pub show_console: bool,
+    pub keep_behavior_xml: bool,
+    pub slate_log_dirs: Vec<String>,
     /// Human `skeleton.hkx` used by the HKX animation preview (None = auto-detect / ask).
     pub skeleton_hkx: Option<String>,
     /// Whether the HKX preview panel of the stage editor is expanded (collapsed by default).
@@ -53,7 +64,10 @@ impl Default for Prefs {
             custom_position_tags: Vec::new(),
             hide_export_clip_tip: false,
             hide_export_merge_warn: false,
+            export_scope: ExportScope::Selected,
             show_console: false,
+            keep_behavior_xml: false,
+            slate_log_dirs: Vec::new(),
             skeleton_hkx: None,
             hkx_preview_open: false,
         }
@@ -61,8 +75,13 @@ impl Default for Prefs {
 }
 
 impl Prefs {
+    /// Folder holding the prefs file and the log.
+    pub fn data_dir() -> Option<PathBuf> {
+        dirs::data_local_dir().map(|d| d.join(constants::LOCAL_DIR_NAME))
+    }
+
     fn path() -> Option<PathBuf> {
-        dirs::data_local_dir().map(|d| d.join(constants::LOCAL_DIR_NAME).join("prefs.json"))
+        Self::data_dir().map(|d| d.join("prefs.json"))
     }
 
     pub fn load() -> Self {

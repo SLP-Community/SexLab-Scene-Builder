@@ -75,6 +75,9 @@ mod stage_editor_window {
     pub const PREVIEW_W: f32 = 420.0;
 }
 
+pub const PREFERENCES_WINDOW_W: f32 = 560.0; // Fixed size of the Preferences window.
+pub const PREFERENCES_WINDOW_H: f32 = 640.0;
+
 pub const MAIN_WINDOW_W: f32 = 1280.0; // Default inner size for the main application window.
 pub const MAIN_WINDOW_H: f32 = 800.0;
 
@@ -391,6 +394,11 @@ pub fn stage_editor_window_size(preview_open: bool) -> Vec2 {
         stage_editor_rail_w()
     };
     Vec2::new(DEFAULT_W + side, DEFAULT_H)
+}
+
+/// Fixed Preferences window size.
+pub fn preferences_window_size() -> Vec2 {
+    Vec2::new(PREFERENCES_WINDOW_W, PREFERENCES_WINDOW_H)
 }
 
 /// Pin `ui` to exactly its currently-available region so content inside it can never expand

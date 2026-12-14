@@ -13,7 +13,7 @@ impl App for SceneBuilderApp {
         self.poll_channels(ctx);
 
         if ctx.input(|i| i.viewport().close_requested()) {
-            if self.stage_editor_bridge.is_some() {
+            if self.stage_editor_bridge.is_some() || self.prefs_bridge.is_some() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             } else if self.dirty {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -36,13 +36,15 @@ impl App for SceneBuilderApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
         }
 
-        if self.stage_editor_bridge.is_none() {
+        if self.stage_editor_bridge.is_none() && self.prefs_bridge.is_none() {
             const SAVE_AS: KeyboardShortcut =
                 KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::S);
             const SAVE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
             const NEW: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
             const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
             const EXPORT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::B);
+            const PREFERENCES: KeyboardShortcut =
+                KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
             if ctx.input_mut(|i| i.consume_shortcut(&SAVE_AS)) {
                 self.save_project(ctx, true);
             } else if ctx.input_mut(|i| i.consume_shortcut(&SAVE)) && self.can_save() {
@@ -56,6 +58,9 @@ impl App for SceneBuilderApp {
             }
             if ctx.input_mut(|i| i.consume_shortcut(&EXPORT)) {
                 self.request_export(ExportKind::Both);
+            }
+            if ctx.input_mut(|i| i.consume_shortcut(&PREFERENCES)) {
+                self.open_preferences();
             }
         }
 
@@ -334,12 +339,15 @@ impl App for SceneBuilderApp {
             });
 
         self.maybe_render_stage_editor_viewport(ctx);
-        self.block_input_behind_stage_editor(ctx);
+        self.maybe_render_preferences_viewport(ctx);
+        self.block_input_behind_child_windows(ctx);
         self.poll_stage_editor_actions(ctx);
+        self.poll_preferences_actions(ctx);
         self.poll_hkx_preview();
         self.modals(ctx);
         self.toasts.ui(ctx);
         self.wake_closing_stage_editor(ctx);
+        self.wake_closing_preferences(ctx);
 
         // Persist the OS window geometry (size, position, maximized state).
         if self.prefs.capture_viewport(ctx) {

@@ -39,29 +39,6 @@ fn export_overwrite_warning(ui: &mut egui::Ui, fnis_mod: &str) {
 
 impl SceneBuilderApp {
     pub(crate) fn modals(&mut self, ctx: &Context) {
-        if self.show_reset_confirm {
-            egui::Window::new("Reset settings")
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-                .show(ctx, |ui| {
-                    ui.label(
-                        "Delete saved preferences and restore defaults? This resets theme, \
-                         panel and window sizes, hidden tips and custom tags. Your project \
-                         files are not touched.",
-                    );
-                    ui.horizontal(|ui| {
-                        if ui.button("Reset").clicked() {
-                            self.show_reset_confirm = false;
-                            self.reset_settings(ctx);
-                        }
-                        if ui.button("Cancel").clicked() {
-                            self.show_reset_confirm = false;
-                        }
-                    });
-                });
-        }
-
         if self.show_close_confirm {
             egui::Window::new("Unsaved changes")
                 .collapsible(false)

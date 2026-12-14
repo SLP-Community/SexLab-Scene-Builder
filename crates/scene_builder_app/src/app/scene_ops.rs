@@ -391,12 +391,13 @@ impl SceneBuilderApp {
         };
         self.clone_to_pack = Some(idx);
         self.clone_to_loaded = None;
+        let options = self.slal_import_options();
         let (tx, rx) = std::sync::mpsc::channel();
         self.clone_to_loading = Some((idx, rx));
         std::thread::spawn(move || {
             let _ = tx.send(
-                scene_builder_core::project::package::Package::import_slal_pack_enriched(
-                    path, None,
+                scene_builder_core::project::package::Package::import_slal_pack_with(
+                    path, None, &options,
                 ),
             );
         });

@@ -13,6 +13,7 @@ use super::history::PackHistory;
 use crate::config::constants;
 use crate::config::prefs::Prefs;
 use crate::graph::structs::GraphView;
+use crate::preferences::viewport::PrefsBridge;
 use crate::stage_editor::preview::snapshot::StageSnapshot;
 use crate::stage_editor::preview::state::HkxPreview;
 use crate::stage_editor::state::StageEditorState;
@@ -32,6 +33,8 @@ pub(crate) enum DialogResult {
         kind: ExportKind,
     },
     EnrichFNIS(Vec<PathBuf>),
+    PickSkeleton(PathBuf),
+    PickSlateDir(PathBuf),
     PickPositionHkx {
         tab: usize,
         event_idx: usize,
@@ -87,6 +90,9 @@ pub struct SceneBuilderApp {
     pub(crate) stage_editor_viewport_id: Option<egui::ViewportId>,
     pub(crate) stage_editor_bridge: Option<Arc<Mutex<StageEditorBridge>>>,
     pub(crate) stage_editor_close_signal: Option<Arc<AtomicBool>>,
+    pub(crate) prefs_viewport_id: Option<egui::ViewportId>,
+    pub(crate) prefs_bridge: Option<Arc<Mutex<PrefsBridge>>>,
+    pub(crate) prefs_close_signal: Option<Arc<AtomicBool>>,
     pub(crate) hkx_preview: Option<HkxPreview>,
     /// Where animation .hkx files can be found by name (feeds the preview).
     pub(crate) hkx_index: HkxIndex,
@@ -98,7 +104,6 @@ pub struct SceneBuilderApp {
     pub(crate) dialog_rx: Receiver<DialogResult>,
     pub(crate) dialog_tx: Sender<DialogResult>,
     pub(crate) show_close_confirm: bool,
-    pub(crate) show_reset_confirm: bool,
     pub(crate) show_about: bool,
     pub(crate) pending_after_confirm: Option<PendingAction>,
     pub(crate) status: String,
@@ -142,6 +147,7 @@ impl SceneBuilderApp {
         let (job_tx, job_rx) = mpsc::channel();
         let (dialog_tx, dialog_rx) = mpsc::channel();
         let package = Package::new();
+        scene_builder_core::behavior_gen::set_keep_behavior_xml(prefs.keep_behavior_xml);
         Self {
             saved: package.clone(),
             history: PackHistory::new(&package),
@@ -164,6 +170,9 @@ impl SceneBuilderApp {
             stage_editor_viewport_id: None,
             stage_editor_bridge: None,
             stage_editor_close_signal: None,
+            prefs_viewport_id: None,
+            prefs_bridge: None,
+            prefs_close_signal: None,
             hkx_preview: None,
             hkx_index: HkxIndex::new(),
             stage_snapshot: Arc::new(Mutex::new(StageSnapshot::default())),
@@ -173,7 +182,6 @@ impl SceneBuilderApp {
             dialog_rx,
             dialog_tx,
             show_close_confirm: false,
-            show_reset_confirm: false,
             show_about: false,
             pending_after_confirm: None,
             status: String::new(),
@@ -193,6 +201,15 @@ impl SceneBuilderApp {
             status_bar_dismissed: false,
             slal_candidates: Vec::new(),
             slal_candidate_idx: 0,
+        }
+    }
+
+    /// Extra inputs for a SLAL import, from the saved preferences.
+    pub(crate) fn slal_import_options(
+        &self,
+    ) -> scene_builder_core::project::slal::import::SlalImportOptions {
+        scene_builder_core::project::slal::import::SlalImportOptions {
+            extra_slate_dirs: self.prefs.slate_log_dirs.iter().map(PathBuf::from).collect(),
         }
     }
 
@@ -385,6 +402,7 @@ impl SceneBuilderApp {
         }
         self.prefs = Prefs::purge();
         self.prefs.theme.apply_theme(ctx);
+        scene_builder_core::behavior_gen::set_keep_behavior_xml(self.prefs.keep_behavior_xml);
         // Forget egui's remembered panel widths so the default widths apply again.
         ctx.memory_mut(|m| m.data.clear());
         ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(false));

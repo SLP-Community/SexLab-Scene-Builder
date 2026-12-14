@@ -241,9 +241,10 @@ impl SceneBuilderApp {
         );
     }
 
-    /// While open, the editor is modal: an invisible layer blocks the main window. Dialogs stay usable.
-    pub(crate) fn block_input_behind_stage_editor(&mut self, ctx: &Context) {
-        if self.stage_editor_bridge.is_none() {
+    /// While the editor or Preferences is open it is modal: an invisible layer blocks the main window.
+    /// Dialogs stay usable.
+    pub(crate) fn block_input_behind_child_windows(&mut self, ctx: &Context) {
+        if self.stage_editor_bridge.is_none() && self.prefs_bridge.is_none() {
             return;
         }
         // A text field focused before the editor opened must not keep taking keystrokes.

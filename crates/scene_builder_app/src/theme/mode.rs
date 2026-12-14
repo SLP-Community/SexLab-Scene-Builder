@@ -9,6 +9,16 @@ pub enum ThemePref {
 }
 
 impl ThemePref {
+    pub const ALL: [ThemePref; 3] = [ThemePref::System, ThemePref::Light, ThemePref::Dark];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            ThemePref::System => "System",
+            ThemePref::Light => "Light",
+            ThemePref::Dark => "Dark",
+        }
+    }
+
     /// Hand the choice to egui. `System` lets egui follow the OS theme itself.
     pub fn apply_theme(self, ctx: &egui::Context) {
         super::style::apply_styling(ctx, self);

@@ -94,8 +94,8 @@ else
   cp "$app_bin" "$appdir/usr/bin/scene_builder_app"
   cp "$assets/linux/scene_builder_app.desktop" "$appdir/"
   # Icon name must match Icon= in the .desktop file.
-  cp "$assets/app-icon-256.png" "$appdir/scene_builder_app.png"
-  cp "$assets/app-icon-256.png" "$appdir/.DirIcon"
+  cp "$assets/icons/app-icon-256.png" "$appdir/scene_builder_app.png"
+  cp "$assets/icons//app-icon-256.png" "$appdir/.DirIcon"
   cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh
 exec "${APPDIR:-$(dirname "$(readlink -f "$0")")}/usr/bin/scene_builder_app" "$@"

@@ -8,6 +8,7 @@ use scene_builder_core::behavior_gen;
 use scene_builder_core::behavior_gen::hkx;
 use scene_builder_core::behavior_gen::hkx::index::{HkxIndex, find_unresolved_events};
 use scene_builder_core::project::package::Package;
+use scene_builder_core::project::slal::import::SlalImportOptions;
 
 #[derive(Parser)]
 #[command(
@@ -28,6 +29,8 @@ enum Commands {
         in_path: PathBuf,
         #[arg(short = 'o', long = "out")]
         out_dir: PathBuf,
+        #[arg(long = "slate-dir")]
+        slate_dirs: Vec<PathBuf>,
     },
     /// Build/compile an SLSB project
     Build {
@@ -95,7 +98,7 @@ fn validate_io(in_path: &Path, out_dir: &Path, what: &str) -> Result<(), String>
     Ok(())
 }
 
-fn convert(in_path: PathBuf, out_dir: PathBuf) -> Result<(), String> {
+fn convert(in_path: PathBuf, out_dir: PathBuf, slate_dirs: Vec<PathBuf>) -> Result<(), String> {
     validate_io(&in_path, &out_dir, "input slal file")?;
 
     let mut out_path = out_dir;
@@ -103,7 +106,10 @@ fn convert(in_path: PathBuf, out_dir: PathBuf) -> Result<(), String> {
     out_path.set_extension("slsb.json");
     println!("Converting {} to {}", in_path.display(), out_path.display());
 
-    let mut project = Package::import_slal_pack_enriched(in_path, None)?;
+    let options = SlalImportOptions {
+        extra_slate_dirs: slate_dirs,
+    };
+    let mut project = Package::import_slal_pack_with(in_path, None, &options)?;
     project.write(out_path)
 }
 
@@ -230,7 +236,11 @@ fn main() -> ExitCode {
     init_logging();
     let cli = Cli::parse();
     let result = match cli.command {
-        Commands::Convert { in_path, out_dir } => convert(in_path, out_dir),
+        Commands::Convert {
+            in_path,
+            out_dir,
+            slate_dirs,
+        } => convert(in_path, out_dir, slate_dirs),
         Commands::Build {
             in_path,
             out_dir,
