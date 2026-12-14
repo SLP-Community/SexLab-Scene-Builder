@@ -4,7 +4,7 @@ use std::{
 };
 
 use super::super::project::Package;
-use crate::package::project::scene::Scene;
+use crate::package::project::scene::{position::Position, Scene};
 use serde::{Deserialize, Serialize};
 
 use super::super::fnis::parse::{
@@ -134,6 +134,84 @@ impl Package {
             }
         }
         rewritten
+    }
+
+    /// Drops trailing stages whose animation is neither on disk nor in an AnimList.
+    /// Scenes with no present stage are left alone; gaps in the middle are kept.
+    pub(crate) fn drop_trailing_stages_without_hkx(
+        &mut self,
+        fnis_lists: &[FnisText],
+        on_disk: &[String],
+    ) -> Vec<(String, Vec<String>)> {
+        let mut listed: HashSet<String> = HashSet::new();
+        for (_, text) in fnis_lists {
+            for (event, _) in parse_fnis_event_files(text) {
+                listed.insert(event);
+            }
+        }
+        let disk: HashSet<String> = on_disk.iter().map(|s| s.to_ascii_lowercase()).collect();
+        if listed.is_empty() && disk.is_empty() {
+            return Vec::new();
+        }
+        let tail_listed = |key: &str| key.get(4..).is_some_and(|t| listed.contains(t));
+        let present = |pos: &Position| -> bool {
+            let name = pos.event_name.trim().to_ascii_lowercase();
+            let first = pos
+                .event
+                .first()
+                .map(|e| e.trim().to_ascii_lowercase())
+                .unwrap_or_default();
+            if name.is_empty() && first.is_empty() {
+                return true;
+            }
+            disk.contains(&first)
+                || listed.contains(&name)
+                || listed.contains(&first)
+                || tail_listed(&name)
+                || tail_listed(&first)
+        };
+
+        let mut dropped_all = Vec::new();
+        for scene in self.scenes.values_mut() {
+            let Some(last_ok) = scene
+                .stages
+                .iter()
+                .rposition(|st| st.positions.iter().all(|p| present(p)))
+            else {
+                continue;
+            };
+            if last_ok + 1 == scene.stages.len() {
+                continue;
+            }
+            let removed = scene.stages.split_off(last_ok + 1);
+            for st in &removed {
+                scene.graph.remove(&st.id);
+            }
+            if let Some(last) = scene.stages.last() {
+                if let Some(node) = scene.graph.get_mut(&last.id) {
+                    node.dest.clear();
+                }
+            }
+            if let Some(last) = scene.stages.last_mut() {
+                for pos in &mut last.positions {
+                    pos.climax = true;
+                    pos.extra.climax = true;
+                }
+            }
+            let ids: Vec<String> = removed
+                .iter()
+                .filter_map(|st| st.positions.first())
+                .map(|p| p.event_name.clone())
+                .collect();
+            log::warn!(
+                "Scene '{}': dropped {} trailing stage(s) with no animation in the pack: {}",
+                scene.name,
+                removed.len(),
+                ids.join(", ")
+            );
+            dropped_all.push((scene.name.clone(), ids));
+        }
+        dropped_all
     }
 
     /// Infer the pack's on-disk `AnimDirName` (`.../animations/<AnimDirName>/FNIS_*_List.txt`)

@@ -135,6 +135,8 @@ impl Package {
         // after the FNIS enrich, which matches by event name
         let resolved = prjct.resolve_events_with(&fnis_texts, &on_disk_hkx);
         log::info!("Resolved {} event(s) to their .hkx file names", resolved);
+        // Drop trailing stages the pack doesn't ship.
+        prjct.drop_trailing_stages_without_hkx(&fnis_texts, &on_disk_hkx);
         log::info!("import timing: resolve hkx {:?}", t0.elapsed());
 
         // Run the SLAL -> SexLab P+ repair pass (tag cleanup, SLATE logs if present,

@@ -1153,3 +1153,49 @@ fn slr_binary_merges_scene_tags_into_stages_and_writes_filtered_scene_count() {
     cur += 4 + 1 + 16 + 1;
     assert_eq!(cur, buf.len(), "should consume entire .slr buffer cleanly");
 }
+
+#[test]
+fn slal_import_drops_trailing_stages_without_hkx() {
+    let tmp = std::env::temp_dir().join(format!("slsb_slal_missing_stage_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+    fs::write(
+        tmp.join("pack.json"),
+        r#"{
+  "name": "TestPack",
+  "animations": [
+    {
+      "id": "Dummy", "name": "Dummy", "creature_race": "", "tags": "Vaginal",
+      "actors": [
+        { "type": "female", "stages": [
+          { "id": "Dummy_A1_S1" }, { "id": "Dummy_A1_S2" },
+          { "id": "Dummy_A1_S3" }, { "id": "Dummy_A1_S4" }
+        ] }
+      ]
+    }
+  ]
+}"#,
+    )
+    .unwrap();
+    let anim_dir = tmp
+        .join("meshes")
+        .join("actors")
+        .join("character")
+        .join("animations")
+        .join("TestPack");
+    fs::create_dir_all(&anim_dir).unwrap();
+    fs::write(
+        anim_dir.join("FNIS_TestPack_List.txt"),
+        "s Dummy_A1_S1 Dummy_A1_S1.hkx\n+ Dummy_A1_S2 Dummy_A1_S2.hkx\n",
+    )
+    .unwrap();
+
+    let pack = Package::import_slal_pack_enriched(tmp.clone(), None).unwrap();
+    let scene = pack.scenes.values().next().unwrap();
+    assert_eq!(scene.stages.len(), 2, "missing stages not dropped");
+    assert_eq!(scene.graph.len(), 2);
+    let last = scene.stages.last().unwrap();
+    assert!(scene.graph[&last.id].dest.is_empty());
+    assert!(last.positions[0].climax);
+    let _ = fs::remove_dir_all(&tmp);
+}
