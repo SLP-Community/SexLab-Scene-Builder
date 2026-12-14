@@ -121,7 +121,7 @@ impl SceneBuilderApp {
             return;
         };
 
-        // A close signalled last frame has already been sent; clean up now.
+        // Not showing the viewport again is what makes eframe destroy its window.
         if self
             .stage_editor_close_signal
             .as_ref()
@@ -161,7 +161,7 @@ impl SceneBuilderApp {
                 // Deferred and embedded viewports both need content drawn.
                 let ctx = ui.ctx().clone();
                 if close_signal.load(Ordering::Relaxed) {
-                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                    ctx.request_repaint_of(ViewportId::ROOT);
                     return;
                 }
                 let mut b = bridge.lock().unwrap();
@@ -332,8 +332,8 @@ impl SceneBuilderApp {
         }
     }
 
-    /// After a close is signalled, wakes the editor window (to close itself) and this window (to clean up).
-    /// Otherwise both sleep until the mouse moves over them.
+    /// After a close is signalled, wakes the main window to drop the editor window.
+    /// Otherwise it sleeps until the mouse moves over it.
     pub(crate) fn wake_closing_stage_editor(&self, ctx: &Context) {
         let closing = self
             .stage_editor_close_signal
@@ -341,9 +341,6 @@ impl SceneBuilderApp {
             .is_some_and(|s| s.load(Ordering::Relaxed));
         if !closing {
             return;
-        }
-        if let Some(vp) = self.stage_editor_viewport_id {
-            ctx.request_repaint_of(vp);
         }
         ctx.request_repaint();
     }
