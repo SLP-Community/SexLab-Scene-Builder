@@ -15,7 +15,6 @@ use scene_builder_core::package::project::scene::stage::Stage;
 /// * `node_rect` - Screen-space rectangle for the node
 /// * `connect_src` - Whether this node is the source of an active connect-drag
 /// * `unedited` - Copied/inserted stage the user hasn't edited yet (tinted, hover hint)
-/// * `few_links` - Fewer than two links attached (its clone button adds a stage, not a branch)
 ///
 /// # Returns
 /// A vector of (rect, button_type) pairs for clickable header buttons.
@@ -32,7 +31,6 @@ pub(crate) fn draw_graph_node(
     selected: bool,
     _connect_src: bool,
     unedited: bool,
-    few_links: bool,
     zoom: f32,
 ) -> Vec<(Rect, NodeHeaderButton)> {
     let z = zoom;
@@ -175,7 +173,7 @@ pub(crate) fn draw_graph_node(
     // Header buttons (visible on hover)
     let mut buttons: Vec<(Rect, NodeHeaderButton)> = Vec::new();
     if hovered {
-        buttons = draw_node_header_buttons(ui, painter, stage, node_rect, icon_y, z, few_links);
+        buttons = draw_node_header_buttons(ui, painter, stage, node_rect, icon_y, z, is_sink);
     }
 
     // Stage name label

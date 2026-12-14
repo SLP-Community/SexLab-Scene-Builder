@@ -1,12 +1,13 @@
 //! Tidy-tree graph layout for stage nodes.
 
+use super::edge_links::edge_world_bounds;
 use crate::app_prefs::constants;
 use crate::ui_base::sizing;
 use egui::{Pos2, Rect};
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::definitions::Node;
 use scene_builder_core::package::project::scene::Scene;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
 /// Layout from `scene.root`, writing `Node.x` / `Node.y`.
 pub fn arrange_all_graph_nodes(scene: &mut Scene, canvas_width: Option<f32>) {
@@ -96,6 +97,41 @@ pub(crate) fn get_nodes_bound_rect(nodes_hashmap: &HashMap<NanoID, Pos2>) -> Opt
     Some(Rect::from_min_max(min, max))
 }
 
+/// Bounding rect of everything drawn on the canvas: the nodes plus every routed link, so a link
+/// arcing below or above the row counts towards fitting and centring the view.
+pub(crate) fn get_content_bound_rect(
+    scene: &Scene,
+    nodes_hashmap: &HashMap<NanoID, Pos2>,
+) -> Option<Rect> {
+    let mut bounds = get_nodes_bound_rect(nodes_hashmap)?;
+    let rects: Vec<(&NanoID, Rect)> = nodes_hashmap
+        .iter()
+        .map(|(id, p)| {
+            (
+                id,
+                Rect::from_min_size(*p, egui::vec2(sizing::NODE_CARD_W, sizing::NODE_CARD_H)),
+            )
+        })
+        .collect();
+    for (id, node) in &scene.graph {
+        let Some(from) = nodes_hashmap.get(id) else {
+            continue;
+        };
+        for dest in &node.dest {
+            let Some(to) = nodes_hashmap.get(dest) else {
+                continue;
+            };
+            let obstacles: Vec<Rect> = rects
+                .iter()
+                .filter(|(nid, _)| *nid != id && *nid != dest)
+                .map(|(_, r)| *r)
+                .collect();
+            bounds = bounds.union(edge_world_bounds(*from, *to, &obstacles));
+        }
+    }
+    Some(bounds)
+}
+
 // ─── Private Helpers ──────────────────────────────────────────────
 
 /// Helper to calculate and assign default graph coordinates based on a node's index.
@@ -178,22 +214,52 @@ fn compute_nodes_layout_hashmap(
         outgoing.insert(id, dest);
     }
 
+    // Layering: longest path from the root, ignoring back edges (links returning to a stage
+    // that is still being visited). Plain BFS depth would put a stage that is linked both
+    // straight from the root and at the end of a chain right next to the root, so the
+    // chain's last link would run backwards through the whole graph.
     let mut level: HashMap<&NanoID, usize> = HashMap::new();
-    let mut queue: VecDeque<&NanoID> = VecDeque::new();
-    // Spanning tree of the graph: each stage hangs under the stage that first reached it.
+    // Spanning tree of the graph: each stage hangs under its deepest incoming stage.
     let mut children: HashMap<&NanoID, Vec<&NanoID>> = HashMap::new();
     if id_set.contains(root_id) {
-        level.insert(root_id, 0);
-        queue.push_back(root_id);
-    }
+        let mut state: HashMap<&NanoID, bool> = HashMap::new();
+        let mut post: Vec<&NanoID> = Vec::new();
+        let mut back: HashSet<(&NanoID, &NanoID)> = HashSet::new();
+        visit_postorder(root_id, &outgoing, &mut state, &mut post, &mut back);
+        post.reverse(); // Topological order of everything reachable from the root.
 
-    while let Some(id) = queue.pop_front() {
-        let lv = *level.get(id).unwrap_or(&0);
-        for dest in outgoing.get(id).into_iter().flatten() {
-            if !level.contains_key(dest) {
-                level.insert(dest, lv + 1);
-                children.entry(id).or_default().push(*dest);
-                queue.push_back(dest);
+        level.insert(root_id, 0);
+        for &v in &post {
+            let lv = level.get(v).copied().unwrap_or(0);
+            for &d in outgoing.get(v).into_iter().flatten() {
+                if d == v || back.contains(&(v, d)) {
+                    continue;
+                }
+                let e = level.entry(d).or_insert(0);
+                *e = (*e).max(lv + 1);
+            }
+        }
+
+        let mut parent: HashMap<&NanoID, &NanoID> = HashMap::new();
+        for &v in &post {
+            for &d in outgoing.get(v).into_iter().flatten() {
+                if d == v || back.contains(&(v, d)) {
+                    continue;
+                }
+                let lv = level.get(v).copied().unwrap_or(0);
+                let better = parent
+                    .get(d)
+                    .map_or(true, |p| level.get(*p).copied().unwrap_or(0) < lv);
+                if better {
+                    parent.insert(d, v);
+                }
+            }
+        }
+        for &v in &post {
+            for &d in outgoing.get(v).into_iter().flatten() {
+                if parent.get(d) == Some(&v) && !children.get(v).is_some_and(|c| c.contains(&d)) {
+                    children.entry(v).or_default().push(d);
+                }
             }
         }
     }
@@ -274,4 +340,27 @@ fn compute_nodes_layout_hashmap(
         }
     }
     nodes_hashmap
+}
+
+/// Depth-first walk from `id`: fills `post` in post-order and records the back edges
+/// (links to a stage that is still on the walk's stack, i.e. cycles).
+fn visit_postorder<'a>(
+    id: &'a NanoID,
+    outgoing: &HashMap<&'a NanoID, Vec<&'a NanoID>>,
+    state: &mut HashMap<&'a NanoID, bool>,
+    post: &mut Vec<&'a NanoID>,
+    back: &mut HashSet<(&'a NanoID, &'a NanoID)>,
+) {
+    state.insert(id, false); // On the stack.
+    for &d in outgoing.get(id).into_iter().flatten() {
+        match state.get(d) {
+            None => visit_postorder(d, outgoing, state, post, back),
+            Some(false) => {
+                back.insert((id, d));
+            }
+            Some(true) => {}
+        }
+    }
+    state.insert(id, true); // Finished.
+    post.push(id);
 }

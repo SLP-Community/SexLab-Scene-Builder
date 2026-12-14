@@ -2,7 +2,7 @@
 
 use super::canvas_render;
 use super::graph_structs::{backup_graph_snapshot, restore_graph_snapshot, GraphAction, GraphView};
-use super::nodes_layout::{get_nodes_bound_rect, get_nodes_layout_hashmap};
+use super::nodes_layout::{get_content_bound_rect, get_nodes_layout_hashmap};
 use crate::app_prefs::constants;
 use egui::{Pos2, Rect, Vec2};
 use scene_builder_core::package::project::scene::Scene;
@@ -61,7 +61,7 @@ impl GraphView {
             self.pan = Vec2::ZERO;
             return;
         }
-        let Some(bounds) = get_nodes_bound_rect(&nodes_pos) else {
+        let Some(bounds) = get_content_bound_rect(scene, &nodes_pos) else {
             return;
         };
         self.pan = -bounds.center().to_vec2();
@@ -75,7 +75,7 @@ impl GraphView {
             self.zoom = 1.0;
             return;
         }
-        let Some(bounds) = get_nodes_bound_rect(&nodes_pos) else {
+        let Some(bounds) = get_content_bound_rect(scene, &nodes_pos) else {
             return;
         };
         let content_w = bounds.width().max(1.0);

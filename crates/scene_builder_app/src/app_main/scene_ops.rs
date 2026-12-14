@@ -266,11 +266,11 @@ impl SceneBuilderApp {
             if visited.len() < scene.stages.len() {
                 self.toasts.push(
                     ctx,
-                    ToastKind::Warning,
+                    ToastKind::Error,
                     "Unreachable Stages",
-                    "Scene contains stages which cannot be reached from the start animation.",
+                    "Some stages cannot be reached from the start animation. Connect or delete them before saving.",
                 );
-                has_warnings = true;
+                do_save = false;
             }
         }
         if !do_save {

@@ -10,13 +10,14 @@ use super::graph_toolbar::render_graph_toolbar_ui;
 use super::node_header_buttons::NodeHeaderButton;
 use super::nodes_draw::{draw_graph_node, on_node_border};
 use super::nodes_layout::{ensure_graph_node, get_nodes_layout_hashmap};
+use crate::ui_element::pencil_cursor::draw_pencil_cursor;
 use crate::app_prefs::constants;
 use crate::ui_base::colors;
 use crate::ui_base::sizing;
 use egui::{Pos2, Rect, Sense, Stroke, Vec2};
 use scene_builder_core::definitions::NanoID;
 use scene_builder_core::package::project::scene::Scene;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 /// Run the graph canvas UI (grid, edges, nodes, input) and return the resulting action.
 pub(crate) fn render_graph_canvas_ui(
@@ -112,6 +113,16 @@ pub(crate) fn render_graph_canvas_ui(
         bidir_color,
     );
     let mut edge_paths: Vec<(NanoID, NanoID, Vec<Pos2>)> = Vec::new();
+    // World-space card rects: links are routed around every node other than their own two.
+    let world_rects: Vec<(NanoID, Rect)> = nodes_hashmap
+        .iter()
+        .map(|(nid, p)| {
+            (
+                nid.clone(),
+                Rect::from_min_size(*p, Vec2::new(sizing::NODE_CARD_W, sizing::NODE_CARD_H)),
+            )
+        })
+        .collect();
 
     for (id, node) in &scene.graph {
         let Some(from) = nodes_hashmap.get(id).copied() else {
@@ -145,35 +156,35 @@ pub(crate) fn render_graph_canvas_ui(
             } else {
                 0.0
             };
+            let obstacles: Vec<Rect> = world_rects
+                .iter()
+                .filter(|(nid, _)| nid != id && nid != dest)
+                .map(|(_, r)| *r)
+                .collect();
             let path = compute_edge_path(
                 |r, p| view.world_to_screen(r, p),
                 rect,
                 from,
                 to,
                 fan_offset,
+                &obstacles,
             );
             draw_edge_path(&painter, &path, stroke, view.zoom);
             edge_paths.push((id.clone(), dest.clone(), path));
         }
     }
 
-    // Draw connect-drag rubber band
+    // Link being drawn: only the node it ends on matters, so just light that node up.
     if let (Some(from_id), Some(pointer)) = (&view.connect_drag, hover_pos) {
-        if let Some(from) = nodes_hashmap.get(from_id).copied() {
-            let pointer_world = view.screen_to_world(rect, pointer);
-            let (start_world, _) = super::edge_links::best_port(from, pointer_world);
-            let start = view.world_to_screen(rect, start_world);
-            draw_edge_path(&painter, &[start, pointer], edge_stroke, view.zoom);
-            if let Some(target) = topmost_node_at(pointer) {
-                if &target != from_id {
-                    if let Some((_, r)) = node_rects.iter().find(|(id, _)| *id == target) {
-                        painter.rect_stroke(
-                            r.expand(3.0),
-                            6.0 * view.zoom.clamp(0.5, 1.5),
-                            Stroke::new(2.0, palette.accent),
-                            egui::StrokeKind::Outside,
-                        );
-                    }
+        if let Some(target) = topmost_node_at(pointer) {
+            if &target != from_id {
+                if let Some((_, r)) = node_rects.iter().find(|(id, _)| *id == target) {
+                    painter.rect_stroke(
+                        r.expand(3.0),
+                        6.0 * view.zoom.clamp(0.5, 1.5),
+                        Stroke::new(2.0, palette.accent),
+                        egui::StrokeKind::Outside,
+                    );
                 }
             }
         }
@@ -206,7 +217,7 @@ pub(crate) fn render_graph_canvas_ui(
     if response.secondary_clicked() {
         view.edge_menu = None;
         if let Some(pos) = pointer_pos {
-            if topmost_node_at(pos).is_none() {
+            if !view.locked && topmost_node_at(pos).is_none() {
                 let hit = edge_paths
                     .iter()
                     .find(|(_, _, path)| dist_to_polyline(pos, path) <= constants::EDGE_HIT_DIST)
@@ -225,7 +236,11 @@ pub(crate) fn render_graph_canvas_ui(
     let mut button_hit: Option<(NanoID, NodeHeaderButton)> = None;
     // "+" Insert Stage buttons sit in the middle of each link, so they take priority over
     // the link's own handling below.
-    let add_buttons = compute_add_stage_buttons(view.zoom, rect, &edge_paths);
+    let add_buttons = if view.locked {
+        Vec::new()
+    } else {
+        compute_add_stage_buttons(view.zoom, rect, &edge_paths)
+    };
     // A "+" covered by a node is hidden behind it, so it can't be hit either.
     let hovered_add = hover_pos
         .filter(|p| topmost_node_at(*p).is_none())
@@ -238,7 +253,7 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
     // Arrowheads are grab handles: click selects the link, drag re-routes its destination.
-    let hovered_arrow = if hovered_add.is_some() {
+    let hovered_arrow = if hovered_add.is_some() || view.locked {
         None
     } else {
         hover_pos.and_then(|p| {
@@ -260,6 +275,7 @@ pub(crate) fn render_graph_canvas_ui(
     let mut hover_button = hovered_add.is_some() || hovered_arrow.is_some();
     // Pointer over a node's link-grab band: show it, so the drag-to-link zone is discoverable.
     let hovered_port: Option<NanoID> = if hover_button
+        || view.locked
         || view.reconnect_drag.is_some()
         || view.dragging_node.is_some()
         || view.pending_node.is_some()
@@ -280,16 +296,19 @@ pub(crate) fn render_graph_canvas_ui(
             })
         })
     };
-    if hovered_port.is_some() && view.connect_drag.is_none() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
+    let pencil_at = if view.connect_drag.is_some() {
+        hover_pos.or(pointer_pos)
+    } else if hovered_port.is_some() {
+        hover_pos
+    } else {
+        None
+    };
+    if pencil_at.is_some() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::None);
     }
 
     // Drawn with the links, beneath the nodes.
     draw_add_stage_buttons(ui, &painter, &palette, &add_buttons, hovered_add);
-    let mut incoming: HashMap<&NanoID, usize> = HashMap::new();
-    for dest in scene.graph.values().flat_map(|n| &n.dest) {
-        *incoming.entry(dest).or_default() += 1;
-    }
     // Stages that are one of several paths out of another stage need navigation text.
     let branch_targets: HashSet<&NanoID> = scene
         .graph
@@ -337,9 +356,6 @@ pub(crate) fn render_graph_canvas_ui(
             view.selected.as_ref() == Some(&stage.id),
             view.connect_drag.as_ref() == Some(&stage.id),
             view.unedited.contains(&stage.id),
-            scene.graph.get(&stage.id).map_or(0, |n| n.dest.len())
-                + incoming.get(&stage.id).copied().unwrap_or(0)
-                < 2,
             view.zoom,
         );
 
@@ -389,6 +405,17 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
+    // Freehand pencil stroke while linking: drawn on top, replaced by the routed link on drop.
+    if view.connect_trail.len() >= 2 {
+        painter.add(egui::Shape::line(
+            view.connect_trail.clone(),
+            Stroke::new(edge_stroke.width * 1.5, palette.accent),
+        ));
+    }
+    if let Some(tip) = pencil_at {
+        draw_pencil_cursor(&painter, tip);
+    }
+
     // Empty scene: nothing to hang a "+" on, so offer a single centred button.
     if scene.stages.is_empty() {
         let btn_rect = Rect::from_center_size(rect.center(), Vec2::new(140.0, 34.0));
@@ -402,8 +429,9 @@ pub(crate) fn render_graph_canvas_ui(
         if let Some(p) = pointer_pos {
             // egui reports the drag a few px after the press, so test where it was pressed.
             let press = ui.input(|i| i.pointer.press_origin()).unwrap_or(p);
-            let arrow_hit = if topmost_node_at(press).is_none()
-                && add_buttons.iter().any(|b| b.contains(press))
+            let arrow_hit = if view.locked
+                || (topmost_node_at(press).is_none()
+                    && add_buttons.iter().any(|b| b.contains(press)))
             {
                 None
             } else {
@@ -412,7 +440,7 @@ pub(crate) fn render_graph_canvas_ui(
                         .is_some_and(|(c, r)| c.distance(press) <= r)
                 })
             };
-            let port_hit = if hover_button || arrow_hit.is_some() {
+            let port_hit = if view.locked || hover_button || arrow_hit.is_some() {
                 None
             } else {
                 let front = topmost_node_at(press);
@@ -434,6 +462,8 @@ pub(crate) fn render_graph_canvas_ui(
                 view.panning_bg = false;
             } else if let Some(id) = port_hit {
                 view.connect_drag = Some(id);
+                view.connect_trail.clear();
+                view.connect_trail.push(press);
                 view.pending_node = None;
                 view.panning_bg = false;
             } else if hover_button {
@@ -448,7 +478,7 @@ pub(crate) fn render_graph_canvas_ui(
                 view.selected = Some(id);
                 view.selected_edge = None;
                 view.panning_bg = false;
-            } else if !view.locked {
+            } else {
                 view.panning_bg = true;
                 view.pending_node = None;
                 view.dragging_node = None;
@@ -459,14 +489,12 @@ pub(crate) fn render_graph_canvas_ui(
     // Middle-button drag always pans; right-button drag pans only on the
     // background, so it never fights the right-click node context menu.
     if response.drag_started_by(egui::PointerButton::Middle) {
-        if !view.locked {
-            view.panning_bg = true;
-            view.pending_node = None;
-        }
+        view.panning_bg = true;
+        view.pending_node = None;
     }
     if response.drag_started_by(egui::PointerButton::Secondary) {
         let over_node = pointer_pos.and_then(|p| topmost_node_at(p)).is_some();
-        if !view.locked && !over_node {
+        if !over_node {
             view.panning_bg = true;
             view.pending_node = None;
         }
@@ -483,7 +511,14 @@ pub(crate) fn render_graph_canvas_ui(
 
         if view.connect_drag.is_some() || view.reconnect_drag.is_some() {
             // Connect / arrowhead drag — just track, drawing happens at top of next frame
-        } else if (view.panning_bg || mid_right_drag) && !view.locked {
+            if view.connect_drag.is_some() {
+                if let Some(p) = pointer_pos {
+                    if view.connect_trail.last().map_or(true, |l| l.distance(p) >= 2.0) {
+                        view.connect_trail.push(p);
+                    }
+                }
+            }
+        } else if view.panning_bg || mid_right_drag {
             view.pan += delta / view.zoom;
         } else if let Some(id) = view.pending_node.clone() {
             view.drag_accum += delta;
@@ -571,6 +606,7 @@ pub(crate) fn render_graph_canvas_ui(
             }
         }
         // Reset all drag state
+        view.connect_trail.clear();
         view.dragging_node = None;
         view.pending_node = None;
         view.panning_bg = false;

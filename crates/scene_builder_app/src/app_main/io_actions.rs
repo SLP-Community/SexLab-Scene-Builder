@@ -3,17 +3,32 @@ use crate::app_prefs::constants;
 use crate::ui_element::progress_track::{ChannelProgress, JobEvent, JobUi};
 use egui::Context;
 use log::{error, info};
+use scene_builder_core::definitions::NanoID;
 use scene_builder_core::package;
 use scene_builder_core::Progress;
 use std::path::PathBuf;
 use std::thread;
 
 impl SceneBuilderApp {
-    /// The one project-wide save: validates the selected scene, then writes the project
+    /// The one project-wide save: validates every scene in the project, then writes the project
     /// (a never-saved project, or Save As, asks for a file first).
     pub(crate) fn save_project(&mut self, ctx: &Context, save_as: bool) {
-        if let Some(scene_id) = self.selected_scene.clone() {
+        // The open scene is checked first; the first scene that fails blocks the save and is
+        // opened, so the problem its toast reports is the one on screen.
+        let mut scene_ids: Vec<NanoID> = self.package.scenes.keys().cloned().collect();
+        if let Some(i) = self
+            .selected_scene
+            .as_ref()
+            .and_then(|sel| scene_ids.iter().position(|id| id == sel))
+        {
+            let open = scene_ids.remove(i);
+            scene_ids.insert(0, open);
+        }
+        for scene_id in scene_ids {
             if !self.store_scene(ctx, &scene_id) {
+                if self.selected_scene.as_ref() != Some(&scene_id) {
+                    self.select_scene(scene_id);
+                }
                 return;
             }
         }

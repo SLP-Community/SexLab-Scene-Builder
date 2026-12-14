@@ -37,6 +37,8 @@ impl Side {
 /// * `from` - Source node top-left position in world coordinates
 /// * `to` - Target node top-left position in world coordinates
 /// * `fan_offset` - Perpendicular offset for fanning out sibling edges (world units)
+/// * `obstacles` - World rects of every *other* node. A link never runs behind them: when
+///   the plain route would, it is re-routed through a free channel around them.
 ///
 /// # Returns
 /// A vector of screen-space points forming the edge-to-edge path with rounded corners.
@@ -46,52 +48,22 @@ pub(crate) fn compute_edge_path<F>(
     from: Pos2,
     to: Pos2,
     fan_offset: f32,
+    obstacles: &[egui::Rect],
 ) -> Vec<Pos2>
 where
     F: Fn(egui::Rect, Pos2) -> Pos2,
 {
-    let from_center = from + Vec2::new(sizing::NODE_CARD_W * 0.5, sizing::NODE_CARD_H * 0.5);
-    let to_center = to + Vec2::new(sizing::NODE_CARD_W * 0.5, sizing::NODE_CARD_H * 0.5);
-    let (start, from_side) = best_port(from, to_center);
-    let (end, to_side) = best_port(to, from_center);
-    let pad = sizing::EDGE_STUB_LEN;
-    let perp = Vec2::new(-from_side.normal().y, from_side.normal().x);
-    let s_stub = start + from_side.normal() * pad + perp * fan_offset;
-    let e_stub = end + to_side.normal() * pad;
-
-    let same_axis = from_side.is_horizontal() == to_side.is_horizontal();
-    let world: Vec<Pos2> = if same_axis {
-        // Square elbow between the stubs; siblings share their first stretch like a tree bus.
-        let s_stub = start + from_side.normal() * pad;
-        if from_side.is_horizontal() {
-            let mid_x = (s_stub.x + e_stub.x) * 0.5;
-            vec![
-                start,
-                s_stub,
-                Pos2::new(mid_x, s_stub.y),
-                Pos2::new(mid_x, e_stub.y),
-                e_stub,
-                end,
-            ]
-        } else {
-            let mid_y = (s_stub.y + e_stub.y) * 0.5;
-            vec![
-                start,
-                s_stub,
-                Pos2::new(s_stub.x, mid_y),
-                Pos2::new(e_stub.x, mid_y),
-                e_stub,
-                end,
-            ]
-        }
-    } else {
-        vec![start, s_stub, Pos2::new(e_stub.x, s_stub.y), e_stub, end]
-    };
-
+    let world = route_world_path(from, to, fan_offset, obstacles);
     rounded_polyline(&world, sizing::LINK_CORNER_RADIUS)
         .into_iter()
         .map(|p| world_to_screen(rect, p))
         .collect()
+}
+
+/// World-space bounding box of a link's routed path (including any detour around nodes in
+/// `obstacles`), so fit / centre can include links that run outside the nodes' own bounds.
+pub(crate) fn edge_world_bounds(from: Pos2, to: Pos2, obstacles: &[egui::Rect]) -> egui::Rect {
+    egui::Rect::from_points(&route_world_path(from, to, 0.0, obstacles))
 }
 
 /// Zoom factor applied to the arrowhead size, clamped for a consistent appearance.
@@ -154,23 +126,14 @@ pub(crate) fn best_port(pos: Pos2, target_center: Pos2) -> (Pos2, Side) {
     let dx = d.x.abs() / (sizing::NODE_CARD_W * 0.5).max(0.001);
     let dy = d.y.abs() / (sizing::NODE_CARD_H * 0.5).max(0.001);
     // Cards a full width apart side by side always link left/right, however far up or down.
-    if dx >= dy || d.x.abs() >= sizing::NODE_CARD_W {
-        if d.x >= 0.0 {
-            (
-                pos + Vec2::new(sizing::NODE_CARD_W, sizing::NODE_CARD_H * 0.5),
-                Side::Right,
-            )
-        } else {
-            (pos + Vec2::new(0.0, sizing::NODE_CARD_H * 0.5), Side::Left)
-        }
+    let side = if dx >= dy || d.x.abs() >= sizing::NODE_CARD_W {
+        if d.x >= 0.0 { Side::Right } else { Side::Left }
     } else if d.y >= 0.0 {
-        (
-            pos + Vec2::new(sizing::NODE_CARD_W * 0.5, sizing::NODE_CARD_H),
-            Side::Bottom,
-        )
+        Side::Bottom
     } else {
-        (pos + Vec2::new(sizing::NODE_CARD_W * 0.5, 0.0), Side::Top)
-    }
+        Side::Top
+    };
+    (port_point(pos, side), side)
 }
 
 /// Compute the minimum distance from point `p` to any segment of the polyline `path`.
@@ -211,6 +174,157 @@ pub(crate) fn polyline_point_at(path: &[Pos2], t: f32) -> Option<Pos2> {
 }
 
 // ─── Private Helpers ──────────────────────────────────────────────
+
+const ALL_SIDES: [Side; 4] = [Side::Right, Side::Left, Side::Bottom, Side::Top];
+
+/// The middle of `side` of the node card whose top-left is `pos`.
+fn port_point(pos: Pos2, side: Side) -> Pos2 {
+    let (w, h) = (sizing::NODE_CARD_W, sizing::NODE_CARD_H);
+    match side {
+        Side::Right => pos + Vec2::new(w, h * 0.5),
+        Side::Left => pos + Vec2::new(0.0, h * 0.5),
+        Side::Bottom => pos + Vec2::new(w * 0.5, h),
+        Side::Top => pos + Vec2::new(w * 0.5, 0.0),
+    }
+}
+
+fn card_rect(pos: Pos2) -> egui::Rect {
+    egui::Rect::from_min_size(pos, Vec2::new(sizing::NODE_CARD_W, sizing::NODE_CARD_H))
+}
+
+/// Orthogonal world-space route for one link, avoiding every node in `obstacles`.
+///
+/// The usual smart-port route is used whenever it is clear. Otherwise every combination of
+/// ports is tried (this is what takes a link from the first to the last card of a row
+/// underneath/above the cards in between instead of straight through them, where it would be
+/// hidden behind the nodes and on top of the neighbouring links) and the cheapest clear one wins.
+fn route_world_path(from: Pos2, to: Pos2, fan_offset: f32, obstacles: &[egui::Rect]) -> Vec<Pos2> {
+    let from_r = card_rect(from);
+    let to_r = card_rect(to);
+    let (_, from_side) = best_port(from, to_r.center());
+    let (_, to_side) = best_port(to, from_r.center());
+    let default = build_route(from, to, from_side, to_side, fan_offset, obstacles);
+    if route_hits(&default, from_r, to_r, obstacles) == 0 {
+        return default;
+    }
+    let mut best_cost = route_cost(&default, from_r, to_r, obstacles);
+    let mut best = default;
+    for fs in ALL_SIDES {
+        for ts in ALL_SIDES {
+            if fs == from_side && ts == to_side {
+                continue;
+            }
+            let cand = build_route(from, to, fs, ts, 0.0, obstacles);
+            let mut cost = route_cost(&cand, from_r, to_r, obstacles);
+            // Prefer clean same-axis routes over ones that turn into the target's flank.
+            if fs.is_horizontal() != ts.is_horizontal() {
+                cost += 120.0;
+            }
+            if cost < best_cost {
+                best_cost = cost;
+                best = cand;
+            }
+        }
+    }
+    best
+}
+
+/// Build the orthogonal route leaving `from` by `fs` and entering `to` by `ts`.
+fn build_route(
+    from: Pos2,
+    to: Pos2,
+    fs: Side,
+    ts: Side,
+    fan_offset: f32,
+    obstacles: &[egui::Rect],
+) -> Vec<Pos2> {
+    let pad = sizing::EDGE_STUB_LEN;
+    let start = port_point(from, fs);
+    let end = port_point(to, ts);
+    let s_stub = start + fs.normal() * pad;
+    let e_stub = end + ts.normal() * pad;
+
+    let pts = if fs.is_horizontal() != ts.is_horizontal() {
+        // One bend: fan sibling links apart on their way out.
+        let perp = Vec2::new(-fs.normal().y, fs.normal().x);
+        let s_stub = s_stub + perp * fan_offset;
+        vec![start, s_stub, Pos2::new(e_stub.x, s_stub.y), e_stub, end]
+    } else if fs.is_horizontal() {
+        let x = if fs != ts {
+            (s_stub.x + e_stub.x) * 0.5
+        } else {
+            // Both ports face the same way: run a vertical channel beyond both stubs and
+            // beyond any node standing in that band.
+            let (lo, hi) = (s_stub.y.min(e_stub.y), s_stub.y.max(e_stub.y));
+            let band = obstacles.iter().filter(|o| o.min.y <= hi && o.max.y >= lo);
+            if fs == Side::Right {
+                band.fold(s_stub.x.max(e_stub.x), |m, o| m.max(o.max.x + pad))
+            } else {
+                band.fold(s_stub.x.min(e_stub.x), |m, o| m.min(o.min.x - pad))
+            }
+        };
+        vec![start, s_stub, Pos2::new(x, s_stub.y), Pos2::new(x, e_stub.y), e_stub, end]
+    } else {
+        let y = if fs != ts {
+            (s_stub.y + e_stub.y) * 0.5
+        } else {
+            // Same-facing vertical ports: a horizontal channel below (or above) everything
+            // standing between the two cards.
+            let (lo, hi) = (s_stub.x.min(e_stub.x), s_stub.x.max(e_stub.x));
+            let band = obstacles.iter().filter(|o| o.min.x <= hi && o.max.x >= lo);
+            if fs == Side::Bottom {
+                band.fold(s_stub.y.max(e_stub.y), |m, o| m.max(o.max.y + pad))
+            } else {
+                band.fold(s_stub.y.min(e_stub.y), |m, o| m.min(o.min.y - pad))
+            }
+        };
+        vec![start, s_stub, Pos2::new(s_stub.x, y), Pos2::new(e_stub.x, y), e_stub, end]
+    };
+    dedup_points(pts)
+}
+
+/// Drop consecutive duplicate points (zero-length segments).
+fn dedup_points(pts: Vec<Pos2>) -> Vec<Pos2> {
+    let mut out: Vec<Pos2> = Vec::with_capacity(pts.len());
+    for p in pts {
+        if out.last().map_or(true, |l| l.distance(p) > 0.01) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// How many (segment, node) pairs of `path` overlap: other nodes (with a little clearance)
+/// and the link's own two cards (their interior; touching the border to attach is fine).
+fn route_hits(path: &[Pos2], from_r: egui::Rect, to_r: egui::Rect, obstacles: &[egui::Rect]) -> usize {
+    let mut hits = 0;
+    for w in path.windows(2) {
+        let seg = egui::Rect::from_two_pos(w[0], w[1]);
+        hits += obstacles
+            .iter()
+            .filter(|o| o.expand(6.0).intersects(seg))
+            .count();
+        hits += [from_r, to_r]
+            .iter()
+            .filter(|o| o.shrink(3.0).intersects(seg))
+            .count();
+    }
+    hits
+}
+
+/// Lower is better: any overlap dominates, then length, then number of bends.
+fn route_cost(path: &[Pos2], from_r: egui::Rect, to_r: egui::Rect, obstacles: &[egui::Rect]) -> f32 {
+    let len: f32 = path.windows(2).map(|w| (w[1] - w[0]).length()).sum();
+    let bends = path
+        .windows(3)
+        .filter(|w| {
+            let (a, b) = (w[1] - w[0], w[2] - w[1]);
+            (a.x * b.y - a.y * b.x).abs() > 0.01
+        })
+        .count() as f32;
+    route_hits(path, from_r, to_r, obstacles) as f32 * 100_000.0 + len + bends * 30.0
+}
+
 
 /// Make round the corners of a connecting line to avoid overlap.
 fn rounded_polyline(points: &[Pos2], radius: f32) -> Vec<Pos2> {

@@ -15,11 +15,12 @@ pub struct GraphView {
     pub pan: Vec2,                                   // Pan offset in world units.
     pub zoom: f32,                                   // Current zoom factor (1.0 = 100%).
     pub selected: Option<NanoID>,                    // Currently selected stage ID, if any.
-    pub locked: bool,    // When true, panning, node dragging and arrange are disabled.
+    pub locked: bool,    // When true, node dragging, link editing and arrange are disabled; panning still works.
     pub needs_fit: bool, // If true, fit the view on next frame (e.g., after scene switch).
     pub(crate) last_canvas_rect: Rect, // Last graph canvas rect — used by the header toolbar Fit action.
     pub(crate) undo_stack: Vec<GraphSnapshot>, // Undo stack of graph snapshots.
     pub(crate) redo_stack: Vec<GraphSnapshot>, // Redo stack of graph snapshots.
+    pub(crate) connect_trail: Vec<Pos2>, // Freehand pencil stroke of the link being drawn (screen space).
     pub(crate) connect_drag: Option<NanoID>, // Port-drag connect in progress (source node ID).
     pub(crate) selected_edge: Option<(NanoID, NanoID)>, // Selected link (source, destination), if any.
     pub(crate) reconnect_drag: Option<(NanoID, NanoID)>, // Arrowhead drag in progress (source, destination being moved).
@@ -45,6 +46,7 @@ impl Default for GraphView {
             last_canvas_rect: Rect::NOTHING,
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
+            connect_trail: Vec::new(),
             connect_drag: None,
             selected_edge: None,
             reconnect_drag: None,

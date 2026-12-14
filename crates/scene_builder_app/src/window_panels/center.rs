@@ -197,6 +197,7 @@ impl SceneBuilderApp {
                 if let Some(scene) = self.package.get_scene_mut(&scene_id) {
                     arrange_all_graph_nodes(scene, canvas_w);
                 }
+                Self::graph_view(&mut self.graph_views, &scene_id).request_fit();
             }
             GraphAction::AddStage => {
                 open_editor = self.add_stage_to_scene(&scene_id);
