@@ -89,11 +89,12 @@ impl App for SceneBuilderApp {
 
         let dark = ctx.theme() == egui::Theme::Dark;
         let panel_stroke = egui::Stroke::new(sizing::PANEL_STROKE, colors::border(dark));
+        let panel_fill = colors::palette(dark).panel_alt;
         self.auto_collapse_panels(ctx.content_rect().size());
         let screen_w = ctx.content_rect().width().max(sizing::SCREEN_W_FALLBACK);
         let left_range = sizing::left_sidebar_range(screen_w);
         let left_frame = egui::Frame::side_top_panel(&ctx.global_style())
-            .fill(colors::panel_bg(dark))
+            .fill(panel_fill)
             .stroke(panel_stroke)
             .inner_margin(egui::Margin::same(sizing::PANEL_MARGIN));
         let left_open = ctx.animate_bool_with_time(
@@ -108,7 +109,7 @@ impl App for SceneBuilderApp {
                 .exact_size(sizing::RAIL_THICKNESS)
                 .frame(
                     egui::Frame::side_top_panel(&ctx.global_style())
-                        .fill(colors::panel_bg(dark))
+                        .fill(panel_fill)
                         .stroke(panel_stroke)
                         .inner_margin(egui::Margin::same(3)),
                 )
@@ -173,15 +174,15 @@ impl App for SceneBuilderApp {
                     let inner_w = ui.available_width().max(sizing::MIN_INNER_DIM);
 
                     let panel_frame = egui::Frame::side_top_panel(&ctx.global_style())
-                        .fill(colors::panel_bg(dark))
+                        .fill(panel_fill)
                         .stroke(panel_stroke)
                         .inner_margin(egui::Margin::same(sizing::PANEL_MARGIN));
                     let rail_frame_bottom = egui::Frame::side_top_panel(&ctx.global_style())
-                        .fill(colors::panel_bg(dark))
+                        .fill(panel_fill)
                         .stroke(panel_stroke)
                         .inner_margin(egui::Margin::symmetric(6, 3));
                     let rail_frame_right = egui::Frame::side_top_panel(&ctx.global_style())
-                        .fill(colors::panel_bg(dark))
+                        .fill(panel_fill)
                         .stroke(panel_stroke)
                         .inner_margin(egui::Margin::same(3));
 

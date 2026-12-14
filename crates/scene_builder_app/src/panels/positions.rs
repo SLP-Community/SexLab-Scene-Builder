@@ -140,6 +140,7 @@ impl SceneBuilderApp {
                                     ui.set_width(card_w);
                                     let stroke_w = ui.visuals().widgets.noninteractive.bg_stroke.width;
                                     let card = egui::Frame::group(ui.style())
+                                        .fill(pal.tag_group.section_inner.wash)
                                         .inner_margin(egui::Margin::same(pad as i8))
                                         .show(ui, |ui| {
                                             let inner_w = (card_w - pad * 2.0 - stroke_w * 2.0).max(1.0);
