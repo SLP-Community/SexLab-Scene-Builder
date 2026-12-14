@@ -222,7 +222,8 @@ impl SceneBuilderApp {
                     // A suggestion hovered in a field's dropdown is previewed in its place.
                     let hover = hkx_field::take_hover(ui.ctx()).map(|h| (h.tab, h.slot, h.stem));
                     let changed = snapshot.lock().map_or(false, |mut s| {
-                        let stage_changed = s.update(&editor.draft, editor.active_tab);
+                        let stage_changed =
+                            s.update(&editor.draft, &editor.positions_info, editor.active_tab);
                         let hover_changed = s.set_hover(hover);
                         stage_changed || hover_changed
                     });

@@ -27,9 +27,9 @@ pub(crate) struct Part {
 }
 
 /// One actor of the stage. A position can chain several events, played back to back.
-#[derive(Default)]
 pub(crate) struct Actor {
     pub parts: Vec<Part>,
+    pub scale: f32,
 }
 
 impl Actor {

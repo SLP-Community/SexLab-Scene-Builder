@@ -126,7 +126,8 @@ pub(super) fn sync(sh: &Shared, st: &mut PreviewState, ctx: &Context) {
                 None => new_part(sh, ctx, event, path),
             });
         }
-        next.push(Actor { parts });
+        let scale = snap.scales.get(i).copied().unwrap_or(1.0);
+        next.push(Actor { parts, scale });
     }
     st.actors = next;
     // Keep finished clips that just went off screen; unfinished loads are dropped (their

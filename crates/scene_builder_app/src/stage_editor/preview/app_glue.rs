@@ -21,7 +21,11 @@ impl SceneBuilderApp {
             let mut snap = self.stage_snapshot.lock().unwrap();
             if let Some(bridge) = &self.stage_editor_bridge {
                 if let Ok(mut b) = bridge.lock() {
-                    snap.update(&b.editor.draft, b.editor.active_tab);
+                    snap.update(
+                        &b.editor.draft,
+                        &b.editor.positions_info,
+                        b.editor.active_tab,
+                    );
                     b.preview_open = true;
                 }
             }

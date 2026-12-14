@@ -107,6 +107,14 @@ fn status_text(actors: &[Actor], active: usize) -> String {
     }
 }
 
+/// Joints scaled about the model origin, which sits at the feet.
+fn scaled(mut joints: Vec<V3>, scale: f32) -> Vec<V3> {
+    for j in &mut joints {
+        *j = [j[0] * scale, j[1] * scale, j[2] * scale];
+    }
+    joints
+}
+
 /// Joint positions of an actor's whole sequence at `time`: its clips play back to back
 /// (parts that are not ready or don't fit the skeleton are skipped).
 fn sample_actor(skel: &Skeleton, a: &Actor, time: f32, looping: bool) -> Option<Vec<V3>> {
@@ -116,7 +124,7 @@ fn sample_actor(skel: &Skeleton, a: &Actor, time: f32, looping: bool) -> Option<
     let last = clips.len().checked_sub(1)?;
     for (i, (_, clip)) in clips.iter().enumerate() {
         if t < clip.duration || i == last {
-            return Some(sample::pose(skel, clip, t));
+            return Some(scaled(sample::pose(skel, clip, t), a.scale));
         }
         t -= clip.duration;
     }
@@ -156,8 +164,11 @@ fn draw_scene(
         let bones = skel.names.len();
         let rest: Vec<Vec<V3>> = drawn
             .iter()
-            .flat_map(|(i, _)| actors[*i].playable(bones))
-            .map(|(_, c)| sample::pose(&skel, c, 0.0))
+            .flat_map(|(i, _)| {
+                let scale = actors[*i].scale;
+                actors[*i].playable(bones).into_iter().map(move |(_, c)| (c, scale))
+            })
+            .map(|(c, scale)| scaled(sample::pose(&skel, c, 0.0), scale))
             .collect();
         *fit_slot = Some((drawn.len(), Fit::from_poses(&skel, &rest)));
     }
