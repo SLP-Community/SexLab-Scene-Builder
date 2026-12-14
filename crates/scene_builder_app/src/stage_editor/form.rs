@@ -72,7 +72,7 @@ pub(crate) fn editor_form(
                     common::draw_section_card(ui, "Stage", accent, card_fill, dark, true, |ui| {
                         // Both boxes share one height: the Stage Tags box sets it.
                         let ctx = ui.ctx().clone();
-                        let h_id = egui::Id::new("stage_boxes_h");
+                        let h_id = egui::Id::unique("stage_boxes_h");
                         let (target_h, left_content_h) = ctx
                             .data(|d| d.get_temp::<egui::Vec2>(h_id))
                             .map(|v| (v.x, v.y))

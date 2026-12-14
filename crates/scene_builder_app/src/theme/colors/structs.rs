@@ -35,6 +35,7 @@ pub struct TagGroupColors {
     pub inter_active: TagGroupChildColors,
     pub inter_passive: TagGroupChildColors,
     pub pos_tag_custom: TagGroupChildColors,
+    pub section_inner: TagGroupChildColors,
 }
 
 #[derive(Clone, Copy, Debug)]

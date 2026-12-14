@@ -11,7 +11,7 @@ pub(crate) fn render_stage_tags(
     custom_tags: &mut Vec<String>,
 ) {
     let has_tags = !state.draft.tags.is_empty();
-    let fill = colors::palette(ui.visuals().dark_mode).shell_bg; // sunken inside the raised card
+    let fill = colors::palette(ui.visuals().dark_mode).tag_group.section_inner.wash;
     let clear = section_box_filled(
         ui,
         fill,

@@ -156,7 +156,7 @@ pub(crate) fn stage_fields(
     target_outer_h: f32,
     prev_content_h: f32,
 ) -> f32 {
-    let fill = colors::palette(ui.visuals().dark_mode).shell_bg; // sunken inside the raised card
+    let fill = colors::palette(ui.visuals().dark_mode).tag_group.section_inner.wash;
     let mut content_h = prev_content_h;
     plain_box(ui, fill, |ui| {
         // Frame outer height = inner + both margins + both stroke edges (1px each).

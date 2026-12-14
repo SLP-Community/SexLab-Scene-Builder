@@ -96,6 +96,10 @@ pub fn palette() -> Palette {
                 accent: Color32::from_rgb(0xc9, 0x96, 0x3c),
                 wash: Color32::from_rgb(0x24, 0x1e, 0x14),
             },
+            section_inner: TagGroupChildColors {
+                accent: Color32::from_gray(0x8a),
+                wash: Color32::from_gray(0x16),
+            },
         },
 
         graph: GraphColors {

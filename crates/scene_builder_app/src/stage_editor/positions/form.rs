@@ -378,7 +378,7 @@ pub(crate) fn section_box(
     clear: Option<(bool, &str)>,
     add: impl FnOnce(&mut egui::Ui),
 ) -> bool {
-    let fill = colors::palette(ui.visuals().dark_mode).panel_alt;
+    let fill = colors::palette(ui.visuals().dark_mode).tag_group.section_inner.wash;
     section_box_filled(ui, fill, title, info, divider, clear, add)
 }
 
