@@ -216,10 +216,12 @@ fn indicator_chip(ui: &mut egui::Ui, selected: bool, label: &str, enabled: bool)
         );
         // Indicator dot sits at a fixed offset from the left edge.
         let ind_c = Pos2::new(rect.left() + pad_x + ind_r, rect.center().y);
-        painter.circle_stroke(ind_c, ind_r, Stroke::new(sizing::CHIP_STROKE_ACTIVE, ring));
-        if selected {
-            painter.circle_filled(ind_c, ind_r * sizing::CHIP_CIRCLE_DOT_FRACTION, mark);
-        }
+        let dot = if selected {
+            mark
+        } else {
+            ring.gamma_multiply(sizing::CHIP_BORDER_SOFTEN)
+        };
+        painter.circle_filled(ind_c, ind_r * sizing::CHIP_CIRCLE_DOT_FRACTION, dot);
         painter.text(
             Pos2::new(ind_c.x + ind_r + gap, rect.center().y),
             egui::Align2::LEFT_CENTER,

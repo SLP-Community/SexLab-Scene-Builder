@@ -29,21 +29,21 @@ pub fn palette() -> Palette {
 
         sex_flag_chip: SexFlagChipColors {
             disabled: SexFlagChipChildColors {
-                fill: Color32::from_gray(235),
-                text: Color32::from_gray(140),
-                ring: Color32::from_gray(180),
-                mark: Color32::from_gray(180),
+                fill: Color32::TRANSPARENT,
+                text: Color32::from_gray(150),
+                ring: Color32::from_gray(190),
+                mark: Color32::from_gray(190),
             },
             selected: SexFlagChipChildColors {
-                fill: accent,
-                text: Color32::WHITE,
+                fill: Color32::from_rgba_unmultiplied(0x16, 0x77, 0xff, 30),
+                text: Color32::from_gray(20),
                 ring: accent,
-                mark: Color32::WHITE,
+                mark: accent,
             },
             unselected: SexFlagChipChildColors {
-                fill: Color32::WHITE,
-                text: Color32::from_gray(25),
-                ring: Color32::from_gray(90),
+                fill: Color32::TRANSPARENT,
+                text: Color32::from_gray(45),
+                ring: Color32::from_gray(110),
                 mark: Color32::TRANSPARENT,
             },
         },

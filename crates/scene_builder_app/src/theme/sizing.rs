@@ -120,16 +120,16 @@ pub const TEXT_SIZE_MONO: f32 = 12.5; // Monospace text size.
 pub const SHADOW_DARK_OFFSET_Y: i8 = 4; // Dark-mode window shadow: offset y.
 pub const SHADOW_LIGHT_OFFSET_Y: i8 = 2; // Light-mode window shadow: offset y.
 
-pub const CHIP_FONT_SIZE: f32 = 12.0; // Font size for chip labels.
-pub const CHIP_H: f32 = 24.0; // Chip height.
-pub const CHIP_PAD_X: f32 = 10.0; // Horizontal padding inside a chip (a bit more so the indicator clears the rounded end).
-pub const CHIP_CIRCLE_RADIUS: f32 = 5.5; // Chip's circle radius.
-pub const CHIP_INDICATOR_GAP: f32 = 6.0; // Gap between circle/checkbox indicator and label.
+pub const CHIP_FONT_SIZE: f32 = 11.5; // Font size for chip labels.
+pub const CHIP_H: f32 = 20.0; // Chip height.
+pub const CHIP_PAD_X: f32 = 8.0; // Horizontal padding inside a chip.
+pub const CHIP_CIRCLE_RADIUS: f32 = 4.5; // Chip's circle radius.
+pub const CHIP_INDICATOR_GAP: f32 = 5.0; // Gap between circle/checkbox indicator and label.
 pub const CHIP_RADIUS: f32 = CHIP_H / 2.0; // Chip corner radius (full pill).
 pub const CHIP_BORDER_SOFTEN: f32 = 0.55; // Alpha multiplier for the border of idle (unselected, unhovered) chips.
-pub const CHIP_STROKE_ACTIVE: f32 = 1.5; // Chip stroke width when selected or hovered.
+pub const CHIP_STROKE_ACTIVE: f32 = 1.25; // Chip stroke width when selected or hovered.
 pub const CHIP_STROKE_NORMAL: f32 = 1.0; // Chip stroke width in normal state.
-pub const CHIP_CIRCLE_DOT_FRACTION: f32 = 0.55; // Fraction of circle radius for the filled dot.
+pub const CHIP_CIRCLE_DOT_FRACTION: f32 = 0.85; // Fraction of circle radius for the filled dot.
 
 pub const INFO_TIP_MIN_W: f32 = 36.0; // Info-tip button minimum width.
 pub const INFO_TIP_MIN_H: f32 = 18.0; // Info-tip button minimum height.
