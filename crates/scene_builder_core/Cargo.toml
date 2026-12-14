@@ -15,10 +15,10 @@ regex = "1.0"
 nanoid = "0.4.0"
 bitflags = "2.13"
 log = { workspace = true }
-serde_hkx = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
-serde_hkx_features = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
-havok_serde = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+serde_hkx = { workspace = true }
+serde_hkx_features = { workspace = true }
+havok_serde = { workspace = true }
 indexmap = { version = "2", features = ["serde"] }
 
 [dev-dependencies]
-havok_classes = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+havok_classes = { workspace = true }

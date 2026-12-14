@@ -24,9 +24,9 @@ serde_json = { workspace = true }
 log = { workspace = true }
 fern = "0.7"
 image = { version = "0.25", default-features = false, features = ["png"] }
-serde_hkx_features = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
-serde_hkx = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
-havok_classes = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+serde_hkx_features = { workspace = true }
+serde_hkx = { workspace = true }
+havok_classes = { workspace = true }
 
 [build-dependencies]
 winresource = "0.1"
