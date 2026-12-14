@@ -108,6 +108,7 @@ fn convert(in_path: PathBuf, out_dir: PathBuf, slate_dirs: Vec<PathBuf>) -> Resu
 
     let options = SlalImportOptions {
         extra_slate_dirs: slate_dirs,
+        fix_tags: true,
     };
     let mut project = Package::import_slal_pack_with(in_path, None, &options)?;
     project.write(out_path)

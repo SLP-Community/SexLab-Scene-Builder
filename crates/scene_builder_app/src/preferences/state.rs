@@ -16,6 +16,7 @@ pub(crate) struct PrefsDraft {
     pub hkx_preview_open: bool,
     pub skeleton_hkx: Option<String>,
     pub slate_log_dirs: Vec<String>,
+    pub fix_tags_on_import: bool,
 }
 
 impl PrefsDraft {
@@ -30,6 +31,7 @@ impl PrefsDraft {
             hkx_preview_open: p.hkx_preview_open,
             skeleton_hkx: p.skeleton_hkx.clone(),
             slate_log_dirs: p.slate_log_dirs.clone(),
+            fix_tags_on_import: p.fix_tags_on_import,
         }
     }
 
@@ -44,6 +46,7 @@ impl PrefsDraft {
         p.hkx_preview_open = self.hkx_preview_open;
         p.skeleton_hkx = self.skeleton_hkx.clone();
         p.slate_log_dirs = self.slate_log_dirs.clone();
+        p.fix_tags_on_import = self.fix_tags_on_import;
     }
 }
 

@@ -142,6 +142,14 @@ fn paths(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsActi
         &mut state.draft.slate_log_dirs,
         action,
     );
+    ui.add_space(6.0);
+    option(
+        ui,
+        &mut state.draft.fix_tags_on_import,
+        "Fix tags on import",
+        "Runs the built-in tag-repair heuristics (submissive, vampire, futa, toys, etc.) on \
+         SLAL import. SLATE action-log tag fixes above always run, even when this is off.",
+    );
 }
 
 /// A path; shown in the warning colour when the folder no longer exists.

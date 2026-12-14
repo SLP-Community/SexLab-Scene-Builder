@@ -11,14 +11,19 @@ use super::guess_pos_tags::{self, PosCounts};
 use super::slate::{self, SlateEntry};
 use super::tag_utils::bulk_add;
 use super::{actor_utils, stage_utils, tags_repairer};
+use crate::project::constants::FLEXIBILITY_LVL_FUTA;
 use crate::project::package::Package;
 use crate::project::package::scene::Scene;
 
 /// Runs the repair pass over every scene in `pkg`.
 pub fn repair_package(pkg: &mut Package, slate_entries: &[SlateEntry]) {
+    repair_package_with(pkg, slate_entries, true);
+}
+
+pub fn repair_package_with(pkg: &mut Package, slate_entries: &[SlateEntry], fix_tags: bool) {
     let anim_dir_name = pkg.fnis_mod_name();
     for scene in pkg.scenes.values_mut() {
-        repair_scene(scene, &anim_dir_name, slate_entries);
+        repair_scene_with(scene, &anim_dir_name, slate_entries, fix_tags);
     }
 }
 
@@ -55,12 +60,23 @@ pub fn repair_slal_pack(pkg: &mut Package, pack_dir: &Path) -> Result<(), String
 
 /// Runs the repair steps for one scene, in the converter's order.
 pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[SlateEntry]) {
+    repair_scene_with(scene, anim_dir_name, slate_entries, true);
+}
+
+pub fn repair_scene_with(
+    scene: &mut Scene,
+    anim_dir_name: &str,
+    slate_entries: &[SlateEntry],
+    fix_tags: bool,
+) {
     // Tags are compared lowercase; original casing is restored where unchanged.
     let original_casing: HashMap<String, String> =
         scene.tags.iter().map(|t| (t.to_lowercase(), t.clone())).collect();
     for tag in &mut scene.tags {
         *tag = tag.to_lowercase();
     }
+
+    apply_flexible_futa(scene, FLEXIBILITY_LVL_FUTA);
 
     // An empty first event becomes an empty string instead of crashing.
     let first_event_name = scene
@@ -72,13 +88,15 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
         .unwrap_or_default();
 
     slate::apply_slate_tags(&scene.name, &mut scene.tags, slate_entries);
-    tags_repairer::update_scene_tags(
-        &scene.name,
-        &mut scene.tags,
-        anim_dir_name,
-        &first_event_name,
-    );
-    tags_repairer::fix_leadin_tag(&mut scene.tags);
+    if fix_tags {
+        tags_repairer::update_scene_tags(
+            &scene.name,
+            &mut scene.tags,
+            anim_dir_name,
+            &first_event_name,
+        );
+        tags_repairer::fix_leadin_tag(&mut scene.tags);
+    }
 
     for (i, stage) in scene.stages.iter_mut().enumerate() {
         let stage_num = i + 1;
@@ -99,7 +117,11 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
     });
 
     let has_cre_vamplord = scene.positions.iter().any(|p| p.race == "Vampire Lord");
-    let sub_tags = tags_repairer::fix_submissive_tags(&scene.name, &mut scene.tags, anim_dir_name);
+    let sub_tags = if fix_tags {
+        tags_repairer::fix_submissive_tags(&scene.name, &mut scene.tags, anim_dir_name)
+    } else {
+        Vec::new()
+    };
     let is_sub_scene = !sub_tags.is_empty();
     let counts = PosCounts::from_positions(&scene.positions);
     let pos_length = scene.positions.len();
@@ -107,12 +129,14 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
     for pos_num in 0..pos_length {
         actor_utils::relax_creature_gender(&mut scene.positions[pos_num]);
         // Harmless to run per position; `bulk_add` is a no-op once set.
-        tags_repairer::fix_vampire_tags(
-            &scene.name,
-            &mut scene.tags,
-            &first_event_name,
-            has_cre_vamplord,
-        );
+        if fix_tags {
+            tags_repairer::fix_vampire_tags(
+                &scene.name,
+                &mut scene.tags,
+                &first_event_name,
+                has_cre_vamplord,
+            );
+        }
         actor_utils::process_pos_flag_futa_1(
             &scene.tags,
             &mut scene.positions[pos_num],
@@ -150,7 +174,9 @@ pub fn repair_scene(scene: &mut Scene, anim_dir_name: &str, slate_entries: &[Sla
         actor_utils::process_pos_scaling(&scene.name, &scene.tags, &mut scene.positions[pos_num]);
     }
 
-    tags_repairer::fix_toys_tag(&mut scene.tags, anim_obj_found);
+    if fix_tags {
+        tags_repairer::fix_toys_tag(&mut scene.tags, anim_obj_found);
+    }
     stage_utils::process_scene_furniture(
         &scene.name,
         &mut scene.tags,

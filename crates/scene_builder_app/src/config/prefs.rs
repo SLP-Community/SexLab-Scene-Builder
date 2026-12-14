@@ -36,6 +36,7 @@ pub struct Prefs {
     pub show_console: bool,
     pub keep_behavior_xml: bool,
     pub slate_log_dirs: Vec<String>,
+    pub fix_tags_on_import: bool,
     /// Human `skeleton.hkx` used by the HKX animation preview (None = auto-detect / ask).
     pub skeleton_hkx: Option<String>,
     /// Whether the HKX preview panel of the stage editor is expanded (collapsed by default).
@@ -63,6 +64,7 @@ impl Default for Prefs {
             show_console: false,
             keep_behavior_xml: false,
             slate_log_dirs: Vec::new(),
+            fix_tags_on_import: true,
             skeleton_hkx: None,
             hkx_preview_open: false,
         }
