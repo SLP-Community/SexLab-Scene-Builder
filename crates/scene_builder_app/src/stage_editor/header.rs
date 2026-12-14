@@ -1,5 +1,6 @@
 use egui::{Color32, RichText, TextEdit};
 
+use super::positions::form::plain_box;
 use super::state::{StageEditorAction, StageEditorState};
 use super::validation::try_validate;
 use crate::config::constants;
@@ -148,12 +149,35 @@ fn row_label(ui: &mut egui::Ui, text: &str, tip: &str, required: bool) {
     );
 }
 
-/// Top row: Navigation Text (the stage name) and Fixed Length.
-pub(crate) fn stage_fields(ui: &mut egui::Ui, state: &mut StageEditorState) {
-    common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
-        nav_row(&mut cols[0], state);
-        length_row(&mut cols[1], state);
+/// First column of the Stage section.
+pub(crate) fn stage_fields(
+    ui: &mut egui::Ui,
+    state: &mut StageEditorState,
+    target_outer_h: f32,
+    prev_content_h: f32,
+) -> f32 {
+    let fill = colors::palette(ui.visuals().dark_mode).shell_bg; // sunken inside the raised card
+    let mut content_h = prev_content_h;
+    plain_box(ui, fill, |ui| {
+        // Frame outer height = inner + both margins + both stroke edges (1px each).
+        let inner_target =
+            (target_outer_h - 2.0 * f32::from(sizing::SECTION_CARD_MARGIN) - 2.0).max(0.0);
+        ui.set_min_height(inner_target);
+        ui.spacing_mut().item_spacing.y = 4.0;
+        let pad = ((inner_target - prev_content_h) / 2.0 - ui.spacing().item_spacing.y).max(0.0);
+        if pad > 0.0 {
+            ui.add_space(pad);
+        }
+        content_h = ui
+            .scope(|ui| {
+                nav_row(ui, state);
+                length_row(ui, state);
+            })
+            .response
+            .rect
+            .height();
     });
+    content_h
 }
 
 fn nav_row(ui: &mut egui::Ui, state: &mut StageEditorState) {
@@ -163,9 +187,7 @@ fn nav_row(ui: &mut egui::Ui, state: &mut StageEditorState) {
             "Navigation Text",
             "Short text for the player to read in game when given the option to \
              branch into this stage. Only required when this stage is one of \
-             several paths branching from a previous stage. This is also the stage's name; \
-             when left empty the name comes from the imported HKX file, shown \
-             greyed out here.",
+             several paths branching from a previous stage.",
             state.is_branch_target,
         );
         let hint_str = state.fallback_name();

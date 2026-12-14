@@ -1,4 +1,4 @@
-//! Stage editor form: header, tags, and positions sections.
+//! Stage editor form: header, stage, and positions sections.
 
 use egui::Key;
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
@@ -6,7 +6,7 @@ use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 use super::positions::{section, slal};
 use super::state::{StageEditorAction, StageEditorState};
 use super::{header, tags_section, validation};
-use crate::theme::sizing;
+use crate::theme::{colors, sizing};
 use crate::widgets::{common, hkx_field};
 
 /// Renders the stage editor form. Call inside a `CentralPanel` of the editor's own viewport.
@@ -65,24 +65,42 @@ pub(crate) fn editor_form(
                     ui.set_max_width(content_w);
                     let dark = ui.visuals().dark_mode;
 
-                    // Nav Text and Fixed Length share a row; Stage Tags is full width below.
-                    header::stage_fields(ui, state);
+                    // // "Stage" section, open by default.
+                    let pal = colors::palette(dark);
+                    let accent = pal.accent;
+                    let card_fill = pal.panel_alt;
+                    common::draw_section_card(ui, "Stage", accent, card_fill, dark, true, |ui| {
+                        // Both boxes share one height: the Stage Tags box sets it.
+                        let ctx = ui.ctx().clone();
+                        let h_id = egui::Id::new("stage_boxes_h");
+                        let (target_h, left_content_h) = ctx
+                            .data(|d| d.get_temp::<egui::Vec2>(h_id))
+                            .map(|v| (v.x, v.y))
+                            .unwrap_or((0.0, 0.0));
+                        let mut right_h = target_h;
+                        let mut left_h = left_content_h;
+                        common::columns_with_gap(ui, sizing::SE_STAGE_COL_GAP, |cols| {
+                            left_h =
+                                header::stage_fields(&mut cols[0], state, target_h, left_content_h);
+                            right_h = cols[1]
+                                .scope(|ui| tags_section::render_stage_tags(ui, state, custom_tags))
+                                .response
+                                .rect
+                                .height();
+                        });
+                        if (right_h - target_h).abs() > 0.5 || (left_h - left_content_h).abs() > 0.5
+                        {
+                            ctx.data_mut(|d| d.insert_temp(h_id, egui::vec2(right_h, left_h)));
+                            ctx.request_repaint();
+                        }
+                    });
                     ui.add_space(sizing::SE_SECTION_GAP);
-                    let accent = ui.visuals().text_color();
-                    tags_section::render_stage_tags_card(
-                        ui,
-                        state,
-                        custom_tags,
-                        accent,
-                        egui::Color32::TRANSPARENT,
-                    );
-                    ui.add_space(sizing::SE_SECTION_GAP);
-                    let pos_accent = ui.visuals().text_color();
+                    let pos_accent = accent;
                     common::draw_section_card(
                         ui,
                         "Positions",
                         pos_accent,
-                        egui::Color32::TRANSPARENT,
+                        card_fill,
                         dark,
                         true,
                         |ui| {
@@ -102,7 +120,7 @@ pub(crate) fn editor_form(
                             ui,
                             "SLAL Specific",
                             pos_accent,
-                            egui::Color32::TRANSPARENT,
+                            card_fill,
                             dark,
                             false,
                             |ui| {

@@ -1,54 +1,25 @@
-use egui::{Color32, RichText, Stroke};
-
+use super::positions::form::section_box_filled;
 use super::state::StageEditorState;
-use crate::config::constants;
-use crate::theme::sizing;
+use crate::theme::{colors, sizing};
 use crate::widgets::tag_card;
 
-/// Stage Tags card: title row with a "Clear all" button at the top right (same as the Scene
-/// Tags panel), then the tag picker. Not collapsible, so there is no indent rule on the left.
-pub(crate) fn render_stage_tags_card(
+/// Stage Tags box: outlined like the Position Tags box (heading, "Clear all" at the top right,
+/// then the tag picker). Lives in the second column of the Stage section.
+pub(crate) fn render_stage_tags(
     ui: &mut egui::Ui,
     state: &mut StageEditorState,
     custom_tags: &mut Vec<String>,
-    accent: Color32,
-    fill: Color32,
 ) {
-    let dark = ui.visuals().dark_mode;
-    let w = ui.available_width().max(1.0);
-    let stroke = Stroke::new(
-        1.0_f32,
-        accent.gamma_multiply(if dark {
-            constants::SECTION_CARD_GAMMA_DARK
-        } else {
-            constants::SECTION_CARD_GAMMA_LIGHT
-        }),
-    );
-    egui::Frame::new()
-        .fill(fill)
-        .stroke(stroke)
-        .corner_radius(sizing::SECTION_CARD_RADIUS)
-        .inner_margin(egui::Margin::same(sizing::SECTION_CARD_MARGIN))
-        .show(ui, |ui| {
-            let inner_w = (w - sizing::SECTION_CARD_CONTENT_DEDUCT).max(1.0);
-            ui.set_min_width(inner_w);
-            ui.set_max_width(inner_w);
-
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("Stage Tags").strong().color(accent));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let has_tags = !state.draft.tags.is_empty();
-                    let btn = ui.add_enabled(
-                        has_tags,
-                        egui::Button::new(RichText::new("Clear all").small()).small(),
-                    );
-                    if btn.on_hover_text("Remove every tag applied to this stage").clicked() {
-                        state.draft.tags.clear();
-                    }
-                });
-            });
-            ui.add_space(4.0);
-
+    let has_tags = !state.draft.tags.is_empty();
+    let fill = colors::palette(ui.visuals().dark_mode).shell_bg; // sunken inside the raised card
+    let clear = section_box_filled(
+        ui,
+        fill,
+        "Stage Tags",
+        None,
+        false,
+        Some((has_tags, "Remove every tag applied to this stage")),
+        |ui| {
             let result = egui::ScrollArea::vertical()
                 .id_salt("stage_tags_scroll")
                 .max_height(sizing::SE_TAGS_MAX_H)
@@ -72,5 +43,9 @@ pub(crate) fn render_stage_tags_card(
                     "\"{tag}\" is already used as a scene tag, so it can't also be a stage tag."
                 ));
             }
-        });
+        },
+    );
+    if clear {
+        state.draft.tags.clear();
+    }
 }

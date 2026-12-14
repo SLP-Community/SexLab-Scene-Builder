@@ -85,9 +85,21 @@ pub(crate) fn draw_section_card(
             constants::SECTION_CARD_GAMMA_LIGHT
         }),
     );
+    // Filled cards lift off the background with a soft drop shadow; transparent ones stay flat.
+    let shadow = if fill.a() > 0 {
+        egui::Shadow {
+            offset: [0, 2],
+            blur: 6,
+            spread: 0,
+            color: Color32::from_black_alpha(if is_dark { 110 } else { 28 }),
+        }
+    } else {
+        egui::Shadow::NONE
+    };
     egui::Frame::new()
         .fill(fill)
         .stroke(stroke)
+        .shadow(shadow)
         .corner_radius(sizing::SECTION_CARD_RADIUS)
         .inner_margin(egui::Margin::same(sizing::SECTION_CARD_MARGIN))
         .show(ui, |ui| {

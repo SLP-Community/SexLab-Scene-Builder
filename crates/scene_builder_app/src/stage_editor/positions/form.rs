@@ -1,4 +1,4 @@
-use egui::RichText;
+use egui::{Color32, RichText};
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 use scene_builder_core::project::package::scene::position::Position;
 use scene_builder_core::project::package::scene::position_info::PositionInfo;
@@ -233,7 +233,10 @@ pub(crate) fn render_position_form(
                           are managed through the tag picker below.",
                     ),
                     false,
-                    Some(!pos.tags.is_empty()),
+                    Some((
+                        !pos.tags.is_empty(),
+                        "Remove every tag applied to this position",
+                    )),
                     |ui| {
                         let result = tag_card::render_position_tags_card(
                             ui,
@@ -349,18 +352,50 @@ pub(super) fn card_gap(ui: &mut egui::Ui) {
     ui.add_space((sizing::FORM_CARD_GAP - ui.spacing().item_spacing.y).max(0.0));
 }
 
-/// Bordered section with a bold heading. `clear` adds a "Clear all" button.
-pub(super) fn section_box(
+/// Bordered box with no heading, same outline as [`section_box`].
+pub(crate) fn plain_box(ui: &mut egui::Ui, fill: Color32, add: impl FnOnce(&mut egui::Ui)) {
+    let w = ui.available_width().max(1.0);
+    egui::Frame::new()
+        .fill(fill)
+        .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+        .corner_radius(sizing::SECTION_CARD_RADIUS)
+        .inner_margin(egui::Margin::same(sizing::SECTION_CARD_MARGIN))
+        .show(ui, |ui| {
+            let inner_w = (w - sizing::SECTION_CARD_CONTENT_DEDUCT - 2.0).max(1.0);
+            ui.set_min_width(inner_w);
+            ui.set_max_width(inner_w);
+            add(ui);
+        });
+}
+
+/// Bordered section with a bold heading. `clear` adds a "Clear all" button. Raised fill, for boxes
+/// that sit on the plain panel background (the Positions tab).
+pub(crate) fn section_box(
     ui: &mut egui::Ui,
     title: &str,
     info: Option<&str>,
     divider: bool,
-    clear: Option<bool>,
+    clear: Option<(bool, &str)>,
+    add: impl FnOnce(&mut egui::Ui),
+) -> bool {
+    let fill = colors::palette(ui.visuals().dark_mode).panel_alt;
+    section_box_filled(ui, fill, title, info, divider, clear, add)
+}
+
+/// [`section_box`] with an explicit background fill.
+pub(crate) fn section_box_filled(
+    ui: &mut egui::Ui,
+    fill: Color32,
+    title: &str,
+    info: Option<&str>,
+    divider: bool,
+    clear: Option<(bool, &str)>,
     add: impl FnOnce(&mut egui::Ui),
 ) -> bool {
     let w = ui.available_width().max(1.0);
     let mut clear_clicked = false;
     egui::Frame::new()
+        .fill(fill)
         .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
         .corner_radius(sizing::SECTION_CARD_RADIUS)
         .inner_margin(egui::Margin::same(sizing::SECTION_CARD_MARGIN))
@@ -373,16 +408,13 @@ pub(super) fn section_box(
                 if let Some(tip) = info {
                     common::draw_info_button(ui, tip);
                 }
-                if let Some(enabled) = clear {
+                if let Some((enabled, clear_tip)) = clear {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let btn = ui.add_enabled(
                             enabled,
                             egui::Button::new(RichText::new("Clear all").small()).small(),
                         );
-                        if btn
-                            .on_hover_text("Remove every tag applied to this position")
-                            .clicked()
-                        {
+                        if btn.on_hover_text(clear_tip).clicked() {
                             clear_clicked = true;
                         }
                     });
