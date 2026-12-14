@@ -69,8 +69,17 @@ pub fn parse_fnis_list(text: &str) -> HashMap<String, FnisAnimObjects> {
     out
 }
 
-/// `(lowercase event, file stem)` for every AnimList line, with or without AnimObjects.
-pub fn parse_fnis_event_files(text: &str) -> Vec<(String, String)> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FnisAnimFile {
+    pub event: String,
+    pub stem: String,
+    /// Folder of the file relative to the list, `\`-separated, empty if beside it.
+    pub dir: String,
+    /// Options other than `o` and `AVbHumanoidFootIKDisable`, which are modeled separately.
+    pub options: Vec<String>,
+}
+
+pub fn parse_fnis_anim_files(text: &str) -> Vec<FnisAnimFile> {
     let mut out = Vec::new();
     for line in text.lines() {
         let line = line.trim().trim_start_matches('\u{feff}');
@@ -91,15 +100,39 @@ pub fn parse_fnis_event_files(text: &str) -> Vec<(String, String)> {
         if event.starts_with('-') || event.len() <= 1 {
             continue;
         }
-        let file = splits[i].replace('\\', "/");
-        let file = file.rsplit('/').next().unwrap_or(&file);
-        let stem = &file[..file.len() - ".hkx".len()];
+        let file = splits[i].replace('/', "\\");
+        let (dir, name) = file.rsplit_once('\\').unwrap_or(("", &file));
+        let stem = &name[..name.len() - ".hkx".len()];
         if stem.is_empty() {
             continue;
         }
-        out.push((event.to_ascii_lowercase(), stem.to_string()));
+        let options = splits[..i - 1]
+            .iter()
+            .filter_map(|t| t.strip_prefix('-'))
+            .flat_map(|t| t.split(','))
+            .filter(|o| {
+                !o.is_empty()
+                    && !o.eq_ignore_ascii_case("o")
+                    && !o.eq_ignore_ascii_case("AVbHumanoidFootIKDisable")
+            })
+            .map(str::to_string)
+            .collect();
+        out.push(FnisAnimFile {
+            event: event.to_ascii_lowercase(),
+            stem: stem.to_string(),
+            dir: dir.to_string(),
+            options,
+        });
     }
     out
+}
+
+/// `(lowercase event, file stem)` for every AnimList line, with or without AnimObjects.
+pub fn parse_fnis_event_files(text: &str) -> Vec<(String, String)> {
+    parse_fnis_anim_files(text)
+        .into_iter()
+        .map(|f| (f.event, f.stem))
+        .collect()
 }
 
 /// Lowercase event names *and* file stems of every AnimList line whose option block carries

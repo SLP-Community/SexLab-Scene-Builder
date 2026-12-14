@@ -32,6 +32,9 @@ pub struct Package {
     #[serde(default)]
     pub anim_dir_name: String,
     pub prefix_hash: NanoID,
+    /// Lowercase `.hkx` stem -> folder relative to the pack's animation folder.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub hkx_dirs: IndexMap<String, String>,
     pub scenes: IndexMap<NanoID, Scene>,
 }
 
@@ -45,6 +48,7 @@ impl Package {
             pack_version: Default::default(),
             anim_dir_name: Default::default(),
             prefix_hash: NanoID::new_prefix(),
+            hkx_dirs: IndexMap::new(),
             scenes: IndexMap::new(),
         }
     }
@@ -149,6 +153,14 @@ impl Package {
             self.fnis_mod_name()
         } else {
             trimmed.to_string()
+        }
+    }
+
+    /// AnimList file reference for `stem`, without the extension.
+    pub fn hkx_path(&self, stem: &str) -> String {
+        match self.hkx_dirs.get(&stem.to_ascii_lowercase()) {
+            Some(dir) => format!("{dir}\\{stem}"),
+            None => stem.to_string(),
         }
     }
 

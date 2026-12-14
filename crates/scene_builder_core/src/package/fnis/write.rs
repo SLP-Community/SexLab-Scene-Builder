@@ -138,8 +138,14 @@ impl Package {
                         continue;
                     }
                     control.insert(event);
+                    let files: Vec<String> = stage_position
+                        .event
+                        .iter()
+                        .map(|e| self.hkx_path(e))
+                        .collect();
                     let lines = make_fnis_lines(
                         &stage_position.event,
+                        &files,
                         &self.prefix_hash.0,
                         stage.extra.fixed_len > 0.0,
                         &split_anim_objs(&stage_position.anim_obj),
@@ -207,9 +213,10 @@ impl Package {
                         .unwrap_or_else(|| file.clone());
                     stage_rows.push((
                         event,
-                        file,
+                        self.hkx_path(&file),
                         split_anim_objs(&pos.anim_obj),
                         pos.foot_ik_disable,
+                        pos.fnis_options.clone(),
                     ));
                 }
                 if stage_rows.is_empty() {
@@ -262,6 +269,7 @@ pub fn sanitize_anim_id(name: &str, fallback: &str) -> String {
 
 fn make_fnis_lines(
     events: &[String],
+    files: &[String],
     hash: &str,
     fixed_len: bool,
     anim_obj: &[String],
@@ -274,7 +282,7 @@ fn make_fnis_lines(
     if events.len() == 1 {
         let opts = slsb_fnis_options(fixed_len, !anim_obj.is_empty());
         return vec![make_fnis_line(
-            "b", &events[0], &events[0], hash, &opts, anim_obj,
+            "b", &events[0], &files[0], hash, &opts, anim_obj,
         )];
     }
     let last = events.len() - 1;
@@ -284,7 +292,7 @@ fn make_fnis_lines(
         .map(|(i, event)| {
             let anim_type = if i == 0 { "s" } else { "+" };
             let opts = slsb_fnis_options(fixed_len && i == last, !anim_obj.is_empty());
-            make_fnis_line(anim_type, event, event, hash, &opts, anim_obj)
+            make_fnis_line(anim_type, event, &files[i], hash, &opts, anim_obj)
         })
         .collect()
 }
@@ -306,11 +314,11 @@ fn slsb_fnis_options(fixed_len: bool, has_anim_obj: bool) -> String {
 // `AVbHumanoidFootIKDisable` is written only where the position carries it (parsed from the
 // SLAL FNIS animlist); the SLSB/P+ writer never emits it.
 
-// Stage rows are `(event, file_stem, anim_objs, foot_ik_disable)`.
-type SlalStageRow = (String, String, Vec<String>, bool);
+// Stage rows are `(event, file_path, anim_objs, foot_ik_disable, extra_options)`.
+type SlalStageRow = (String, String, Vec<String>, bool, Vec<String>);
 
-fn slal_fnis_options(has_anim_obj: bool, foot_ik_disable: bool) -> String {
-    let mut opts: Vec<&str> = Vec::new();
+fn slal_fnis_options(has_anim_obj: bool, foot_ik_disable: bool, extra: &[String]) -> String {
+    let mut opts: Vec<&str> = extra.iter().map(String::as_str).collect();
     if has_anim_obj {
         opts.push("o");
     }
@@ -327,8 +335,8 @@ fn make_fnis_lines_slal_actor(stages: &[SlalStageRow]) -> Vec<String> {
     stages
         .iter()
         .enumerate()
-        .map(|(i, (event, file, anim_obj, foot_ik))| {
-            let options = slal_fnis_options(!anim_obj.is_empty(), *foot_ik);
+        .map(|(i, (event, file, anim_obj, foot_ik, extra))| {
+            let options = slal_fnis_options(!anim_obj.is_empty(), *foot_ik, extra);
             let anim_type = if i == 0 { "s" } else { "+" };
             make_fnis_line(anim_type, event, file, "", &options, anim_obj)
         })

@@ -424,6 +424,13 @@ impl SceneBuilderApp {
             );
             return;
         };
+        let hkx_dirs: Vec<(String, String)> = stage
+            .positions
+            .iter()
+            .flat_map(|p| &p.event)
+            .filter_map(|e| self.package.hkx_dirs.get_key_value(&e.to_ascii_lowercase()))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
         let target_name;
         {
             let Some(target) = pack.get_scene_mut(to_scene) else {
@@ -442,6 +449,7 @@ impl SceneBuilderApp {
             .get(idx)
             .map(|(_, n)| n.clone())
             .unwrap_or_else(|| pack.pack_name.clone());
+        pack.hkx_dirs.extend(hkx_dirs);
         self.package = pack;
         self.reset_edit_history();
         self.slal_candidate_idx = idx;

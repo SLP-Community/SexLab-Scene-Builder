@@ -68,6 +68,8 @@ pub struct Position {
     pub strap_on: bool,
     #[serde(default)]
     pub foot_ik_disable: bool,
+    #[serde(default)]
+    pub fnis_options: Vec<String>,
     #[serde(skip_serializing, default)]
     pub extra: Extra,
     #[serde(skip_serializing, default)]
@@ -97,6 +99,7 @@ impl Position {
             silent: reference.map_or(false, |pos| pos.silent),
             strap_on: reference.map_or(false, |pos| pos.strap_on),
             foot_ik_disable: reference.map_or(false, |pos| pos.foot_ik_disable),
+            fnis_options: Default::default(),
             extra: Default::default(),
             scale: 1.0,
         }

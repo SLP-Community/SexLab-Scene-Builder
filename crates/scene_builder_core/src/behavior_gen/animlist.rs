@@ -17,10 +17,10 @@ impl AnimLine {
     }
 
     pub fn file_stem(&self) -> &str {
-        self.file
-            .strip_suffix(".hkx")
-            .or_else(|| self.file.strip_suffix(".HKX"))
-            .unwrap_or(&self.file)
+        let name = self.file.rsplit(['\\', '/']).next().unwrap_or(&self.file);
+        name.strip_suffix(".hkx")
+            .or_else(|| name.strip_suffix(".HKX"))
+            .unwrap_or(name)
     }
 
     pub fn is_acyclic(&self) -> bool {

@@ -8,8 +8,9 @@ use crate::package::project::scene::Scene;
 use serde::{Deserialize, Serialize};
 
 use super::super::fnis::parse::{
-    anim_objs_to_csv, fnis_tail_index, lookup_fnis_objects_in, parse_fnis_event_files,
-    parse_fnis_footik_keys, parse_fnis_list, FnisAnimObjects,
+    anim_objs_to_csv, fnis_tail_index, lookup_fnis_objects_in, parse_fnis_anim_files,
+    parse_fnis_event_files, parse_fnis_footik_keys, parse_fnis_list, FnisAnimFile,
+    FnisAnimObjects,
 };
 
 /// An FNIS AnimList's path and decoded text, read once and shared by every import step.
@@ -260,7 +261,44 @@ impl Package {
                 }
             }
         }
+        self.apply_fnis_anim_files(lists);
         Ok(summary)
+    }
+
+    fn apply_fnis_anim_files(&mut self, lists: &[FnisText]) {
+        let mut by_event: HashMap<String, FnisAnimFile> = HashMap::new();
+        for (_, text) in lists {
+            for file in parse_fnis_anim_files(text) {
+                by_event.entry(file.event.clone()).or_insert(file);
+            }
+        }
+        for scene in self.scenes.values_mut() {
+            for stage in &mut scene.stages {
+                for pos in &mut stage.positions {
+                    let name = pos.event_name.trim().to_ascii_lowercase();
+                    for (i, event) in pos.event.iter().enumerate() {
+                        let key = event.trim().to_ascii_lowercase();
+                        let file = (i == 0)
+                            .then(|| by_event.get(&name))
+                            .flatten()
+                            .or_else(|| by_event.get(&key))
+                            .or_else(|| key.get(4..).and_then(|k| by_event.get(k)));
+                        let Some(file) = file else {
+                            continue;
+                        };
+                        let stem = file.stem.to_ascii_lowercase();
+                        if file.dir.is_empty() {
+                            self.hkx_dirs.shift_remove(&stem);
+                        } else {
+                            self.hkx_dirs.insert(stem, file.dir.clone());
+                        }
+                        if i == 0 {
+                            pos.fnis_options = file.options.clone();
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
