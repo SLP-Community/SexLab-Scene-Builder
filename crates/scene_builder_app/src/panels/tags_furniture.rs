@@ -261,7 +261,7 @@ impl SceneBuilderApp {
                 ui.columns(2, |cols| {
                     offset_field(&mut cols[0], "Z", &mut offset.z, -r..=r, false);
                     let before = rot;
-                    offset_field(&mut cols[1], "\u{00b0}", &mut rot, -180.0..=180.0_f32, true);
+                    offset_field(&mut cols[1], "R", &mut rot, -180.0..=180.0_f32, true);
                     rot_changed = rot != before;
                 });
                 if rot_changed {

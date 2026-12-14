@@ -149,50 +149,60 @@ pub(crate) fn render_position_form(
                 card_gap(ui);
 
                 // Offset: its own bordered section, same slider style as the furniture offsets
-                section_box(ui, "Offset", None, false, None, |ui| {
-                    ui.spacing_mut().item_spacing =
-                        egui::vec2(sizing::FURN_OFFSET_GRID_SPACING.0, sizing::FORM_ROW_GAP);
-                    let offset = &mut pos.offset;
-                    let r = constants::FURNITURE_OFFSET_RANGE;
-                    let offset_field = |ui: &mut egui::Ui,
-                                        label: &str,
-                                        value: &mut f32,
-                                        range: std::ops::RangeInclusive<f32>,
-                                        clamp: bool| {
-                        ui.horizontal(|ui| {
-                            ui.label(label);
-                            let reserve =
-                                sizing::FURN_OFFSET_VALUE_BOX_W + ui.spacing().item_spacing.x;
-                            ui.spacing_mut().slider_width = (ui.available_width() - reserve)
-                                .max(sizing::FURN_OFFSET_SLIDER_MIN_W);
-                            let mut slider = egui::Slider::new(value, range).fixed_decimals(1);
-                            if !clamp {
-                                slider = slider.clamping(egui::SliderClamping::Never);
-                            }
-                            common::line_slider(ui, slider);
+                section_box(
+                    ui,
+                    "Offset",
+                    Some(constants::INFO_SLAL_OFFSET),
+                    false,
+                    None,
+                    |ui| {
+                        ui.spacing_mut().item_spacing =
+                            egui::vec2(sizing::FURN_OFFSET_GRID_SPACING.0, sizing::FORM_ROW_GAP);
+                        let offset = &mut pos.offset;
+                        let r = constants::FURNITURE_OFFSET_RANGE;
+                        let offset_field =
+                            |ui: &mut egui::Ui,
+                             label: &str,
+                             value: &mut f32,
+                             range: std::ops::RangeInclusive<f32>,
+                             clamp: bool| {
+                                ui.horizontal(|ui| {
+                                    ui.label(label);
+                                    let reserve = sizing::FURN_OFFSET_VALUE_BOX_W
+                                        + ui.spacing().item_spacing.x;
+                                    ui.spacing_mut().slider_width = (ui.available_width()
+                                        - reserve)
+                                        .max(sizing::FURN_OFFSET_SLIDER_MIN_W);
+                                    let mut slider =
+                                        egui::Slider::new(value, range).fixed_decimals(1);
+                                    if !clamp {
+                                        slider = slider.clamping(egui::SliderClamping::Never);
+                                    }
+                                    common::line_slider(ui, slider);
+                                });
+                            };
+                        // Rotation is stored as 0..360 but edited as -180..=180.
+                        let mut rot = if offset.r > 180.0 {
+                            offset.r - 360.0
+                        } else {
+                            offset.r
+                        };
+                        let mut rot_changed = false;
+                        ui.columns(2, |cols| {
+                            offset_field(&mut cols[0], "X", &mut offset.x, -r..=r, false);
+                            offset_field(&mut cols[1], "Y", &mut offset.y, -r..=r, false);
                         });
-                    };
-                    // Rotation is stored as 0..360 but edited as -180..=180.
-                    let mut rot = if offset.r > 180.0 {
-                        offset.r - 360.0
-                    } else {
-                        offset.r
-                    };
-                    let mut rot_changed = false;
-                    ui.columns(2, |cols| {
-                        offset_field(&mut cols[0], "X", &mut offset.x, -r..=r, false);
-                        offset_field(&mut cols[1], "Y", &mut offset.y, -r..=r, false);
-                    });
-                    ui.columns(2, |cols| {
-                        offset_field(&mut cols[0], "Z", &mut offset.z, -r..=r, false);
-                        let before = rot;
-                        offset_field(&mut cols[1], "\u{00b0}", &mut rot, -180.0..=180.0_f32, true);
-                        rot_changed = rot != before;
-                    });
-                    if rot_changed {
-                        offset.r = rot.rem_euclid(360.0);
-                    }
-                });
+                        ui.columns(2, |cols| {
+                            offset_field(&mut cols[0], "Z", &mut offset.z, -r..=r, false);
+                            let before = rot;
+                            offset_field(&mut cols[1], "R", &mut rot, -180.0..=180.0_f32, true);
+                            rot_changed = rot != before;
+                        });
+                        if rot_changed {
+                            offset.r = rot.rem_euclid(360.0);
+                        }
+                    },
+                );
             },
         );
 

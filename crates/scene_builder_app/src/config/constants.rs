@@ -83,5 +83,8 @@ pub const INFO_FLAG_UNCONSCIOUS: &str =
 pub const INFO_FLAG_SUBMISSIVE: &str = "Submissive position, such as male in femdom scenes.\n\
     This flag does not indicate non-con, that is, Submissive ≠ Victim.";
 
+pub const INFO_SLAL_OFFSET: &str =
+    "In SLAL terminology: X = side, Y = forward, Z = up, R = rotation.";
+
 pub const INFO_MARK_AS_ROOT: &str = "Mark as root: this stage becomes the scene's starting point.\n\
     Every scene needs exactly one root stage.";

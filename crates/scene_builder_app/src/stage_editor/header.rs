@@ -10,8 +10,8 @@ use crate::widgets::panel_collapse::{Chevron, chevron_button};
 /// SLAL sound categories offered in the Sound dropdown (empty = inherit/none).
 const SLAL_SOUNDS: &[&str] = &["", "Squishing", "Sucking", "SexMix", "none", "NoSound"];
 
-/// Top bar: Undo / Redo on the left, Clean Stage / Update / Close on the right. Returns `Update`/`Cancel`
-/// if either button was clicked this frame, `None` otherwise.
+/// Top bar: Undo / Redo on the left, Clean Stage / Update on the right. Returns the action requested
+/// this frame, `None` otherwise.
 pub(crate) fn header_row(ui: &mut egui::Ui, state: &mut StageEditorState) -> StageEditorAction {
     let mut action = StageEditorAction::None;
     let mut switch_to = None;
@@ -45,11 +45,8 @@ pub(crate) fn header_row(ui: &mut egui::Ui, state: &mut StageEditorState) -> Sta
                 |ui| stage_switcher(ui, state, dirty),
             )
             .inner;
-        // right_to_left: first added = rightmost, so this reads "Update  Close".
+        // right_to_left: first added = rightmost, so this reads "Clean Stage  Update".
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Close").clicked() {
-                action = StageEditorAction::Cancel;
-            }
             let accent = colors::accent(ui.visuals().dark_mode);
             if ui
                 .add_enabled(
