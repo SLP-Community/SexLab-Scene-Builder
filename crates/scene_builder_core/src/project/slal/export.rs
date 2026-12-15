@@ -5,6 +5,7 @@ use std::path::Path;
 
 use super::super::constants::{MS_PER_SECOND, SLAL_JSON_DIR};
 use super::super::fnis::write::{sanitize_anim_id, strip_actor_stage_suffix};
+use super::super::io::export::{ExportOptions, ExportReport, bundle_hkx};
 use super::super::package::Package;
 use super::super::package::scene::Scene;
 use super::super::package::scene::position::Position;
@@ -15,16 +16,23 @@ use crate::definitions::racekeys::map_racekey_to_legacy;
 
 impl Package {
     /// Export the full SLAL pack (JSON, FNIS lists, behaviors), staging then merging.
-    pub fn write_slal_pack(&self, root_dir: &Path) -> Result<(), String> {
+    pub fn write_slal_pack(
+        &self,
+        root_dir: &Path,
+        opts: &ExportOptions,
+    ) -> Result<ExportReport, String> {
+        let mut report = ExportReport::default();
         self.write_pack_merged(root_dir, |staging| {
             self.write_slal_json(staging)
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
             self.write_fnis_files_slal(staging)
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
             self.generate_behaviors(staging)?;
+            bundle_hkx(staging, opts, &mut report)?;
             Ok(())
         })
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+        Ok(report)
     }
 
     /// Write the SLAL animations JSON.

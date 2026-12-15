@@ -254,10 +254,22 @@ fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
         },
     );
     ui.checkbox(
+        &mut state.draft.include_hkx,
+        "Include animation .hkx files (standalone pack)",
+    )
+    .on_hover_text(
+        "Copies the animation .hkx file for every event the exported AnimLists use into the pack, \
+         next to its list, so the pack works without the original clips. Files are found through \
+         the HKX folders you imported or browsed to; events with no file are skipped and reported.",
+    );
+    ui.checkbox(
         &mut state.draft.show_export_clip_tip,
         "Show the animation-clips tip before exporting",
     )
-    .on_hover_text("Reminds you that export writes AnimLists and behaviors, not your .hkx clips.");
+    .on_hover_text(
+        "Reminds you that export writes AnimLists and behaviors, not your .hkx clips. \
+         Not shown when animation .hkx files are included in the export.",
+    );
     ui.checkbox(
         &mut state.draft.warn_export_merge,
         "Warn before merging into a non-empty folder",

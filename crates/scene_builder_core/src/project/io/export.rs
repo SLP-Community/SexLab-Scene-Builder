@@ -2,6 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::super::package::Package;
+use crate::behavior_gen::hkx::include::copy_animation_hkx_under;
+use crate::behavior_gen::hkx::index::HkxIndex;
 
 /// Which format(s) to write when exporting a `Package`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,6 +11,51 @@ pub enum ExportKind {
     SLSB,
     SLAL,
     Both,
+}
+
+#[derive(Clone, Default)]
+pub struct ExportOptions {
+    pub include_hkx: Option<HkxIndex>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ExportReport {
+    pub hkx_copied: usize,
+    pub hkx_missing: Vec<String>,
+}
+
+impl ExportReport {
+    pub fn merge(&mut self, other: ExportReport) {
+        self.hkx_copied += other.hkx_copied;
+        for m in other.hkx_missing {
+            if !self.hkx_missing.iter().any(|x| x.eq_ignore_ascii_case(&m)) {
+                self.hkx_missing.push(m);
+            }
+        }
+    }
+}
+
+pub(crate) fn bundle_hkx(
+    staging: &Path,
+    opts: &ExportOptions,
+    report: &mut ExportReport,
+) -> Result<(), std::io::Error> {
+    let Some(index) = &opts.include_hkx else {
+        return Ok(());
+    };
+    let copied = copy_animation_hkx_under(staging, index)?;
+    for stem in &copied.missing {
+        log::warn!("no .hkx found for animation `{stem}`; not included in the pack");
+    }
+    log::info!(
+        "Copied {} animation .hkx file(s) into the pack",
+        copied.copied
+    );
+    report.merge(ExportReport {
+        hkx_copied: copied.copied,
+        hkx_missing: copied.missing,
+    });
+    Ok(())
 }
 
 /// Allow semver dots in `.slr` version segments.
@@ -51,30 +98,45 @@ impl Package {
         (pack_root, write_roots)
     }
 
-    pub fn export_into(&self, pack_root: &Path, kind: ExportKind) -> Result<(), String> {
+    pub fn export_into(
+        &self,
+        pack_root: &Path,
+        kind: ExportKind,
+        opts: &ExportOptions,
+    ) -> Result<ExportReport, String> {
         match kind {
-            ExportKind::SLSB => self.build(pack_root.to_path_buf()).map_err(|e| e.to_string()),
-            ExportKind::SLAL => self.write_slal_pack(&pack_root.to_path_buf()),
+            ExportKind::SLSB => {
+                self.build(pack_root.to_path_buf(), opts).map_err(|e| e.to_string())
+            }
+            ExportKind::SLAL => self.write_slal_pack(pack_root, opts),
             ExportKind::Both => {
-                self.build(pack_root.join("SLSB")).map_err(|e| e.to_string())?;
-                self.write_slal_pack(&pack_root.join("SLAL"))
+                let mut report =
+                    self.build(pack_root.join("SLSB"), opts).map_err(|e| e.to_string())?;
+                report.merge(self.write_slal_pack(&pack_root.join("SLAL"), opts)?);
+                Ok(report)
             }
         }
     }
 
-    pub fn build(&self, root_dir: PathBuf) -> Result<(), std::io::Error> {
+    pub fn build(
+        &self,
+        root_dir: PathBuf,
+        opts: &ExportOptions,
+    ) -> Result<ExportReport, std::io::Error> {
         log::info!("Compiling project {}", self.pack_name);
+        let mut report = ExportReport::default();
         self.write_pack_merged(&root_dir, |staging| {
             self.write_binary_file(staging)?;
             self.write_fnis_files_slsb(staging)?;
             self.generate_behaviors(staging)?;
+            bundle_hkx(staging, opts, &mut report)?;
             Ok(())
         })?;
         log::info!(
             "Successfully compiled {}",
             root_dir.to_str().unwrap_or_default()
         );
-        Ok(())
+        Ok(report)
     }
 
     pub(crate) fn generate_behaviors(&self, root_dir: &Path) -> Result<(), std::io::Error> {

@@ -6,4 +6,4 @@ pub mod enrich;
 pub mod export;
 
 pub use enrich::EnrichSummary;
-pub use export::{ExportKind, dir_nonempty};
+pub use export::{ExportKind, ExportOptions, ExportReport, dir_nonempty};

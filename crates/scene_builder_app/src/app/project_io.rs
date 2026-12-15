@@ -54,7 +54,7 @@ impl SceneBuilderApp {
     }
 
     pub(crate) fn request_export(&mut self, kind: project::ExportKind) {
-        if self.prefs.hide_export_clip_tip {
+        if self.prefs.hide_export_clip_tip || self.prefs.include_hkx {
             self.spawn_export_dialog(kind);
         } else {
             self.export_confirm = Some(ExportConfirm::Tip {
@@ -92,6 +92,9 @@ impl SceneBuilderApp {
             Vec::new()
         };
         let options = self.slal_import_options();
+        let export_opts = project::ExportOptions {
+            include_hkx: self.prefs.include_hkx.then(|| self.hkx_index.clone()),
+        };
         let tx = self.job_tx.clone();
         self.job = JobUi {
             active: true,
@@ -107,13 +110,15 @@ impl SceneBuilderApp {
             let mut exported = 0usize;
             let mut last_root = PathBuf::new();
             let mut failures: Vec<String> = Vec::new();
+            let mut report = project::ExportReport::default();
 
             progress.set_message("Writing the selected project…");
             progress.set_fraction(constants::PROGRESS_EXPORT_WRITING);
-            match export_pack(&pack, &parent, kind) {
-                Ok(root) => {
+            match export_pack(&pack, &parent, kind, &export_opts) {
+                Ok((root, r)) => {
                     exported += 1;
                     last_root = root;
+                    report.merge(r);
                 }
                 Err(e) => failures.push(format!("{}: {e}", pack.pack_name)),
             }
@@ -127,11 +132,12 @@ impl SceneBuilderApp {
                 );
                 let result =
                     project::package::Package::import_slal_pack_with(path.clone(), None, &options)
-                        .and_then(|other| export_pack(&other, &parent, kind));
+                        .and_then(|other| export_pack(&other, &parent, kind, &export_opts));
                 match result {
-                    Ok(root) => {
+                    Ok((root, r)) => {
                         exported += 1;
                         last_root = root;
+                        report.merge(r);
                     }
                     Err(e) => failures.push(format!("{name}: {e}")),
                 }
@@ -139,6 +145,19 @@ impl SceneBuilderApp {
 
             progress.set_fraction(1.0);
             progress.set_message("Done");
+            let hkx_note = if export_opts.include_hkx.is_some() {
+                let mut note = format!(" {} animation file(s) included.", report.hkx_copied);
+                if !report.hkx_missing.is_empty() {
+                    note.push_str(&format!(
+                        " No .hkx found for {} event(s): {}.",
+                        report.hkx_missing.len(),
+                        summarize_missing(&report.hkx_missing),
+                    ));
+                }
+                note
+            } else {
+                String::new()
+            };
             let event = if !failures.is_empty() {
                 JobEvent::Finished {
                     ok: false,
@@ -150,12 +169,15 @@ impl SceneBuilderApp {
             } else if total == 1 {
                 JobEvent::Finished {
                     ok: true,
-                    message: format!("Exported to {}", last_root.display()),
+                    message: format!("Exported to {}.{hkx_note}", last_root.display()),
                 }
             } else {
                 JobEvent::Finished {
                     ok: true,
-                    message: format!("Exported {total} projects to {}", parent.display()),
+                    message: format!(
+                        "Exported {total} projects to {}.{hkx_note}",
+                        parent.display()
+                    ),
                 }
             };
             let _ = tx.send(event);
@@ -493,8 +515,19 @@ fn export_pack(
     pack: &project::package::Package,
     parent: &std::path::Path,
     kind: project::ExportKind,
-) -> Result<PathBuf, String> {
+    opts: &project::ExportOptions,
+) -> Result<(PathBuf, project::ExportReport), String> {
     let (root, _) = pack.resolve_export_paths(parent, kind);
-    pack.export_into(&root, kind)?;
-    Ok(root)
+    let report = pack.export_into(&root, kind, opts)?;
+    Ok((root, report))
+}
+
+fn summarize_missing(missing: &[String]) -> String {
+    const SHOWN: usize = 3;
+    let head = missing.iter().take(SHOWN).cloned().collect::<Vec<_>>().join(", ");
+    if missing.len() > SHOWN {
+        format!("{head} and {} more (see log)", missing.len() - SHOWN)
+    } else {
+        head
+    }
 }

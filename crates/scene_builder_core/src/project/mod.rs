@@ -8,4 +8,4 @@ pub mod package;
 pub mod slal;
 
 pub use constants::VERSION;
-pub use io::{EnrichSummary, ExportKind, dir_nonempty};
+pub use io::{EnrichSummary, ExportKind, ExportOptions, ExportReport, dir_nonempty};
