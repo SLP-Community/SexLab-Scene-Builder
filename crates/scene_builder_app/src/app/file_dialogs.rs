@@ -21,7 +21,7 @@ impl SceneBuilderApp {
     pub(crate) fn spawn_slal_import_dialog(&self) {
         let tx = self.dialog_tx.clone();
         thread::spawn(move || {
-            let path = FileDialog::new().set_title("Import SLAL").pick_folder();
+            let path = FileDialog::new().set_title("Import SLAL Dir").pick_folder();
             let _ = match path {
                 Some(p) => tx.send(DialogResult::OpenSLALPath(p)),
                 None => tx.send(DialogResult::Cancelled),

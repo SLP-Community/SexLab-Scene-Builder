@@ -180,7 +180,7 @@ impl SceneBuilderApp {
         let tx = self.job_tx.clone();
         self.job = JobUi {
             active: true,
-            title: "Import SLAL".into(),
+            title: "Import SLAL Dir".into(),
             message: if is_dir {
                 "Scanning folder…".into()
             } else {
@@ -190,7 +190,7 @@ impl SceneBuilderApp {
         };
         thread::spawn(move || {
             let progress = ChannelProgress::new(tx.clone());
-            progress.set_title("Import SLAL");
+            progress.set_title("Import SLAL Dir");
 
             let candidates: Vec<(PathBuf, String)> = if is_dir {
                 progress.set_message("Scanning folder…");
@@ -262,13 +262,13 @@ impl SceneBuilderApp {
         let tx = self.job_tx.clone();
         self.job = JobUi {
             active: true,
-            title: "Import SLAL".into(),
+            title: "Import SLAL Dir".into(),
             message: "Reading SLAL JSON…".into(),
             fraction: constants::PROGRESS_IMPORT_INITIAL,
         };
         thread::spawn(move || {
             let progress = ChannelProgress::new(tx.clone());
-            progress.set_title("Import SLAL");
+            progress.set_title("Import SLAL Dir");
             progress.set_message("Reading SLAL JSON…");
             match project::package::Package::import_slal_pack_with(path, Some(&progress), &options)
             {
