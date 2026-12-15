@@ -142,7 +142,7 @@ impl SceneBuilderApp {
                     has_offsets,
                     egui::Button::new(RichText::new("Reset").small()).small(),
                 );
-                let tip = "Reset furniture offsets: sets X, Y, Z and rotation back to 0.";
+                let tip = "Reset furniture offsets: sets Side, Forward, Up and Rotate back to 0.";
                 if btn.on_hover_text(tip).on_disabled_hover_text(tip).clicked() {
                     if let Some(scene) = self.package.get_scene_mut(&scene_id) {
                         let o = &mut scene.furniture.offset;
@@ -219,7 +219,6 @@ impl SceneBuilderApp {
             let none_selected = furniture.furni_types.iter().any(|t| t == "None");
 
             ui.add_space(sizing::FURN_OFFSET_SPACING);
-            // Two rows of two fields, each in its own column.
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(
                     sizing::FURN_OFFSET_GRID_SPACING.0,
@@ -233,7 +232,7 @@ impl SceneBuilderApp {
                                         range: std::ops::RangeInclusive<f32>,
                                         clamp: bool| {
                     ui.horizontal(|ui| {
-                        ui.label(label);
+                        common::offset_label(ui, label);
                         let reserve = sizing::FURN_OFFSET_VALUE_BOX_W + ui.spacing().item_spacing.x;
                         ui.spacing_mut().slider_width =
                             (ui.available_width() - reserve).max(sizing::FURN_OFFSET_SLIDER_MIN_W);
@@ -253,18 +252,12 @@ impl SceneBuilderApp {
                 } else {
                     offset.r
                 };
-                let mut rot_changed = false;
-                ui.columns(2, |cols| {
-                    offset_field(&mut cols[0], "X", &mut offset.x, -r..=r, false);
-                    offset_field(&mut cols[1], "Y", &mut offset.y, -r..=r, false);
-                });
-                ui.columns(2, |cols| {
-                    offset_field(&mut cols[0], "Z", &mut offset.z, -r..=r, false);
-                    let before = rot;
-                    offset_field(&mut cols[1], "R", &mut rot, -180.0..=180.0_f32, true);
-                    rot_changed = rot != before;
-                });
-                if rot_changed {
+                offset_field(ui, "Side", &mut offset.x, -r..=r, false);
+                offset_field(ui, "Forward", &mut offset.y, -r..=r, false);
+                offset_field(ui, "Up", &mut offset.z, -r..=r, false);
+                let before = rot;
+                offset_field(ui, "Rotate", &mut rot, -180.0..=180.0_f32, true);
+                if rot != before {
                     offset.r = rot.rem_euclid(360.0);
                 }
             });

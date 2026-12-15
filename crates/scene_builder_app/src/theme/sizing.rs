@@ -265,6 +265,7 @@ pub const FURN_GROUP_HEADING_FONT_SIZE: f32 = 13.0; // Furniture dropdown group 
 pub const SLIDER_RAIL_H: f32 = 2.0; // Slider rail thickness (thin line).
 pub const SLIDER_RAIL_FADE: f32 = 0.35; // Rail colour = text colour * this (faded out line).
 pub const SLIDER_HANDLE_ASPECT: f32 = 0.45; // Slider handle width/height (<1 = vertical rectangle).
+pub const OFFSET_LABEL_W: f32 = 52.0; // Shared label width so offset sliders line up (fits "Forward").
 pub const FURN_OFFSET_VALUE_BOX_W: f32 = 64.0; // Width reserved for a slider's number box (fits "-200.0").
 pub const FURN_OFFSET_SLIDER_MIN_W: f32 = 24.0; // Minimum rail width of a furniture offset slider.
 pub const FURN_GROUP_LABEL_SPACING: f32 = 2.0; // Furniture group label spacing.

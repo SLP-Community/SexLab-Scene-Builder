@@ -132,6 +132,18 @@ pub fn styled_input<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) 
     .inner
 }
 
+/// Fixed-width label in front of an offset slider.
+pub fn offset_label(ui: &mut egui::Ui, text: &str) {
+    ui.allocate_ui_with_layout(
+        egui::vec2(sizing::OFFSET_LABEL_W, ui.spacing().interact_size.y),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.set_min_width(sizing::OFFSET_LABEL_W);
+            ui.label(text);
+        },
+    );
+}
+
 /// Label whose explanation shows instantly on hover (no separate "Info" button).
 pub fn info_label(
     ui: &mut egui::Ui,
