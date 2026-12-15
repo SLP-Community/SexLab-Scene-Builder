@@ -149,6 +149,7 @@ impl Package {
                         &self.prefix_hash.0,
                         stage.extra.fixed_len > 0.0,
                         &split_anim_objs(&stage_position.anim_obj),
+                        &stage_position.slal_opts.fnis_opts,
                     );
                     insert_fnis_race_lines(&mut events, scene_position.race.as_str(), lines);
                 }
@@ -267,10 +268,11 @@ fn make_fnis_lines(
     hash: &str,
     fixed_len: bool,
     anim_obj: &[String],
+    extra: &[String],
 ) -> Vec<String> {
     // Single-event stages are plain `b` lines; sequenced stages are `s`/`+` chains.
     if events.len() == 1 {
-        let opts = slsb_fnis_options(fixed_len, !anim_obj.is_empty());
+        let opts = slsb_fnis_options(fixed_len, !anim_obj.is_empty(), extra);
         return vec![make_fnis_line(
             "b", &events[0], &files[0], hash, &opts, anim_obj,
         )];
@@ -281,19 +283,23 @@ fn make_fnis_lines(
         .enumerate()
         .map(|(i, event)| {
             let anim_type = if i == 0 { "s" } else { "+" };
-            let opts = slsb_fnis_options(fixed_len && i == last, !anim_obj.is_empty());
+            let opts = slsb_fnis_options(fixed_len && i == last, !anim_obj.is_empty(), extra);
             make_fnis_line(anim_type, event, &files[i], hash, &opts, anim_obj)
         })
         .collect()
 }
 
-fn slsb_fnis_options(fixed_len: bool, has_anim_obj: bool) -> String {
-    match (has_anim_obj, fixed_len) {
-        (false, false) => "md".into(),
-        (false, true) => "md,a,Tn".into(),
-        (true, false) => "o,md".into(),
-        (true, true) => "o,md,a,Tn".into(),
-    }
+fn slsb_fnis_options(fixed_len: bool, has_anim_obj: bool, extra: &[String]) -> String {
+    let base = match (has_anim_obj, fixed_len) {
+        (false, false) => "md",
+        (false, true) => "md,a,Tn",
+        (true, false) => "o,md",
+        (true, true) => "o,md,a,Tn",
+    };
+    std::iter::once(base)
+        .chain(extra.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 // SLAL animations: each actor is an `s` line followed by `+` lines, un-hashed.
