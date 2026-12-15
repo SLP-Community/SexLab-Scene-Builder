@@ -146,31 +146,6 @@ impl Position {
         self.tags.retain(|t| !t.eq_ignore_ascii_case(tag));
     }
 
-    pub fn import_offset(&mut self, yaml_obj: &serde_yaml::Mapping) -> Result<(), String> {
-        let loc = yaml_obj[&"Location".into()]
-            .as_sequence()
-            .ok_or("Location is not a sequence")?
-            .iter()
-            .filter_map(|it| it.as_f64())
-            .collect::<Vec<_>>();
-        if loc.len() != 3 {
-            return Err(format!(
-                "Invalid location vector, expected length 3 but got {}",
-                loc.len()
-            ));
-        }
-        let rot = yaml_obj[&"Rotation".into()]
-            .as_f64()
-            .ok_or("Rotation is not a float")?;
-
-        self.offset.x = loc[0] as f32;
-        self.offset.y = loc[1] as f32;
-        self.offset.z = loc[2] as f32;
-        self.offset.r = rot as f32;
-
-        Ok(())
-    }
-
     pub fn update_to_latest_version(&mut self, old_version: u8) -> Result<(), String> {
         if old_version <= 3 {
             self.climax = self.extra.climax;

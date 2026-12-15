@@ -29,19 +29,6 @@ impl SceneBuilderApp {
         });
     }
 
-    pub(crate) fn spawn_offset_dialog(&self) {
-        let tx = self.dialog_tx.clone();
-        thread::spawn(move || {
-            let path = FileDialog::new()
-                .add_filter("Offset YAML", &["yaml", "yml"])
-                .pick_file();
-            let _ = match path {
-                Some(p) => tx.send(DialogResult::OpenOffset(p)),
-                None => tx.send(DialogResult::Cancelled),
-            };
-        });
-    }
-
     pub(crate) fn spawn_position_hkx_dialog(&self, tab: usize, event_idx: usize) {
         let tx = self.dialog_tx.clone();
         thread::spawn(move || {

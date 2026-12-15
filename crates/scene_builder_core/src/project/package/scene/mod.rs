@@ -4,7 +4,6 @@ pub mod stage;
 
 use std::collections::HashMap;
 
-use log::warn;
 use position_info::PositionInfo;
 use serde::{Deserialize, Serialize};
 use stage::Stage;
@@ -39,26 +38,6 @@ impl Scene {
 
     pub fn get_stage_mut(&mut self, id: &NanoID) -> Option<&mut Stage> {
         self.stages.iter_mut().find(|it| &it.id == id)
-    }
-
-    pub fn import_offset(&mut self, yaml_obj: &serde_yaml::Mapping) -> Result<(), String> {
-        let self_id = self.id.0.clone();
-        for (scene_id_v, scene_obj) in yaml_obj {
-            let scene_id = scene_id_v
-                .as_str()
-                .ok_or(format!("Expected Stage id for Scene {}", self.id.0))?
-                .to_string();
-            let stage = self.get_stage_mut(&NanoID(scene_id.clone()));
-            if stage.is_none() {
-                warn!("Scene {} has no stage with id {}", self.id.0, scene_id);
-                continue;
-            }
-            stage.unwrap().import_offset(scene_obj.as_sequence().ok_or(format!(
-                "Expecting sequence in scene {} for stage {}",
-                self_id, scene_id
-            ))?)?;
-        }
-        Ok(())
     }
 
     pub fn update_to_latest_version(&mut self, old_version: u8) -> Result<&mut Self, String> {

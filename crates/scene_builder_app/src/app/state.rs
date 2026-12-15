@@ -26,7 +26,6 @@ use crate::widgets::toasts::Toasts;
 pub(crate) enum DialogResult {
     Open(PathBuf),
     OpenSLALPath(PathBuf),
-    OpenOffset(PathBuf),
     SaveAs(PathBuf),
     ExportDir {
         path: PathBuf,

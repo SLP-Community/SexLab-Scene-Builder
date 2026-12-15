@@ -641,10 +641,15 @@ pub(crate) fn render_graph_canvas_ui(
                 ),
                 (NodeHeaderButton::CloneTo, "Clone to…", true, false),
                 (NodeHeaderButton::Root, "Mark as root", !is_root, false),
-                (NodeHeaderButton::Unlink, "Remove connections", has_links, false),
+                (
+                    NodeHeaderButton::Unlink,
+                    "Remove connections",
+                    has_links,
+                    false,
+                ),
                 (NodeHeaderButton::Delete, "Delete", true, true),
             ];
-            let labels: Vec<&str> = items.iter().map(|(_, label, _, _)| *label).collect();
+            let labels: Vec<&str> = items.iter().map(|(_, label, ..)| *label).collect();
             let mut picked: Option<NodeHeaderButton> = None;
             let popup = egui::Area::new(egui::Id::unique("graph_node_ctx"))
                 .order(egui::Order::Foreground)

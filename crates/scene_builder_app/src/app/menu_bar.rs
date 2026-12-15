@@ -31,7 +31,7 @@ impl SceneBuilderApp {
                     ui.close();
                 }
                 ui.separator();
-                if ui.button("Import SLAL…").clicked() {
+                if ui.button("Import SLAL Dir…").clicked() {
                     self.request_if_clean(PendingAction::ImportSLAL);
                     ui.close();
                 }
@@ -67,10 +67,6 @@ impl SceneBuilderApp {
             ui.menu_button("Enrich", |ui| {
                 if ui.button("FNIS…").clicked() {
                     self.spawn_enrich_fnis();
-                    ui.close();
-                }
-                if ui.button("Offset…").clicked() {
-                    self.spawn_offset_dialog();
                     ui.close();
                 }
             });

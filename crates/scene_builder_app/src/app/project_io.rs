@@ -410,18 +410,6 @@ impl SceneBuilderApp {
                     }
                 },
                 DialogResult::OpenSLALPath(path) => self.start_slal_import(path),
-                DialogResult::OpenOffset(path) => {
-                    match self.package.import_offset_from_path(path) {
-                        Ok(()) => {
-                            self.mark_dirty();
-                            self.status = "Imported offsets".into();
-                        }
-                        Err(e) => {
-                            self.status = format!("Offset import failed: {e}");
-                            error!("{e}");
-                        }
-                    }
-                }
                 DialogResult::SaveAs(path) => match self.package.write(path) {
                     Ok(()) => {
                         self.mark_clean();
