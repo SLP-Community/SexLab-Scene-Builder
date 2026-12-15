@@ -30,6 +30,7 @@ pub struct GraphView {
     pub(crate) panning_bg: bool, // Whether user is currently panning the background (not a node).
     pub(crate) drag_snapshot: Option<GraphSnapshot>, // Snapshot taken at drag start (for undo if position changes).
     pub(crate) edge_menu: Option<((NanoID, NanoID), Pos2)>, // Right-click menu on a link ((source, destination) + screen pos).
+    pub(crate) node_menu: Option<(NanoID, Pos2)>, // Right-click menu on a node (stage ID + screen pos).
 }
 
 impl Default for GraphView {
@@ -55,6 +56,7 @@ impl Default for GraphView {
             panning_bg: false,
             drag_snapshot: None,
             edge_menu: None,
+            node_menu: None,
         }
     }
 }

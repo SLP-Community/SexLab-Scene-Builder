@@ -31,6 +31,7 @@ pub(crate) fn render_graph_canvas_ui(
     // Node moved by dragging: undoable, but a view change, not an unsaved edit.
     let mut moved = false;
     let mut opened_edge_menu = false;
+    let mut opened_node_menu = false;
     let (response, mut painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
     let is_dark = ui.visuals().dark_mode;
     let palette = colors::palette(is_dark);
@@ -214,10 +215,17 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
-    // Right-click: on a link opens the link menu; anywhere else closes it.
+    // Right-click: a node opens the node menu, a link the link menu; elsewhere closes them.
     if response.secondary_clicked() {
         view.edge_menu = None;
+        view.node_menu = None;
         if let Some(pos) = pointer_pos {
+            if !view.locked {
+                if let Some(id) = topmost_node_at(pos) {
+                    view.node_menu = Some((id, pos));
+                    opened_node_menu = true;
+                }
+            }
             if !view.locked && topmost_node_at(pos).is_none() {
                 let hit = edge_paths
                     .iter()
@@ -618,6 +626,63 @@ pub(crate) fn render_graph_canvas_ui(
         }
     }
 
+    if let Some((id, pos)) = view.node_menu.clone() {
+        if scene.stages.iter().any(|s| s.id == id) {
+            let is_root = scene.root == id;
+            let is_sink = scene.graph.get(&id).map(|n| n.dest.is_empty()).unwrap_or(true);
+            let has_links = !is_sink || scene.graph.values().any(|n| n.dest.contains(&id));
+            let items = [
+                (NodeHeaderButton::Edit, "Edit", true, false),
+                (
+                    NodeHeaderButton::Clone,
+                    if is_sink { "Add stage" } else { "Add branch" },
+                    true,
+                    false,
+                ),
+                (NodeHeaderButton::CloneTo, "Clone to…", true, false),
+                (NodeHeaderButton::Root, "Mark as root", !is_root, false),
+                (NodeHeaderButton::Unlink, "Remove connections", has_links, false),
+                (NodeHeaderButton::Delete, "Delete", true, true),
+            ];
+            let labels: Vec<&str> = items.iter().map(|(_, label, _, _)| *label).collect();
+            let mut picked: Option<NodeHeaderButton> = None;
+            let popup = egui::Area::new(egui::Id::unique("graph_node_ctx"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(pos)
+                .constrain(true)
+                .show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        ui.set_width(menu_width(ui, &labels));
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                            for (btn, label, enabled, danger) in items {
+                                let mut text = egui::RichText::new(label);
+                                if danger {
+                                    text = text.color(colors::BTN_DANGER);
+                                }
+                                if ui
+                                    .add_enabled_ui(enabled, |ui| ui.selectable_label(false, text))
+                                    .inner
+                                    .clicked()
+                                {
+                                    picked = Some(btn);
+                                }
+                            }
+                        });
+                    });
+                });
+            if let Some(btn) = picked {
+                button_hit = Some((id, btn));
+            }
+            // The RMB that opened the menu is "elsewhere" on this frame.
+            if picked.is_some() || (popup.response.clicked_elsewhere() && !opened_node_menu) {
+                view.node_menu = None;
+            }
+        } else {
+            view.node_menu = None;
+        }
+    }
+
     if let Some(edge) = clicked_edge {
         view.selected_edge = Some(edge);
         view.selected = None;
@@ -685,21 +750,7 @@ pub(crate) fn render_graph_canvas_ui(
             .constrain(true)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    let font = egui::TextStyle::Button.resolve(ui.style());
-                    let text_w = ["Reverse link", "Break link"]
-                        .iter()
-                        .map(|t| {
-                            ui.painter()
-                                .layout_no_wrap(
-                                    (*t).to_string(),
-                                    font.clone(),
-                                    egui::Color32::BLACK,
-                                )
-                                .size()
-                                .x
-                        })
-                        .fold(0.0, f32::max);
-                    ui.set_width(text_w + 2.0 * ui.spacing().button_padding.x + 2.0);
+                    ui.set_width(menu_width(ui, &["Reverse link", "Break link"]));
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
                         if ui
@@ -782,4 +833,19 @@ pub(crate) fn render_graph_canvas_ui(
     }
 
     action
+}
+
+/// Width that fits the widest of `labels` as selectable-label rows in a context menu.
+fn menu_width(ui: &egui::Ui, labels: &[&str]) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let text_w = labels
+        .iter()
+        .map(|t| {
+            ui.painter()
+                .layout_no_wrap((*t).to_string(), font.clone(), egui::Color32::BLACK)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max);
+    text_w + 2.0 * ui.spacing().button_padding.x + 2.0
 }
