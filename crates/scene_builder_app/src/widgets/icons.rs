@@ -4,48 +4,6 @@ use egui::{Color32, Pos2, Rect, Stroke, Vec2};
 
 use crate::theme::colors;
 
-/// Status dot for scene-list entries: diamond for OK, warning triangle otherwise.
-pub fn scene_status_icon(ui: &mut egui::Ui, warning: bool, size: f32) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
-    if ui.is_rect_visible(rect) {
-        let painter = ui.painter();
-        let c = rect.center();
-        let r = size * 0.42;
-        if warning {
-            // Warning triangle with exclamation mark
-            let col = colors::STATUS_YELLOW;
-            let top = c + Vec2::new(0.0, -r);
-            let bl = c + Vec2::new(-r * 0.95, r * 0.75);
-            let br = c + Vec2::new(r * 0.95, r * 0.75);
-            painter.add(egui::Shape::convex_polygon(
-                vec![top, br, bl],
-                col,
-                Stroke::NONE,
-            ));
-            painter.line_segment(
-                [c + Vec2::new(0.0, -r * 0.15), c + Vec2::new(0.0, r * 0.2)],
-                Stroke::new(1.4_f32, Color32::WHITE),
-            );
-            painter.circle_filled(c + Vec2::new(0.0, r * 0.48), 1.1, Color32::WHITE);
-        } else {
-            // OK diamond
-            let col = colors::EXTRA_DARK_GREEN;
-            let pts = vec![
-                c + Vec2::new(0.0, -r),
-                c + Vec2::new(r, 0.0),
-                c + Vec2::new(0.0, r),
-                c + Vec2::new(-r, 0.0),
-            ];
-            painter.add(egui::Shape::convex_polygon(pts, col, Stroke::NONE));
-        }
-    }
-    response.on_hover_text(if warning {
-        "This scene has warnings"
-    } else {
-        "No warnings"
-    })
-}
-
 /// Document icon with a red X (unsaved) or green check (saved) badge.
 pub fn dirty_icon(ui: &mut egui::Ui, dirty: bool, size: f32) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());

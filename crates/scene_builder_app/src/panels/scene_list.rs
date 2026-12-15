@@ -4,7 +4,6 @@ use scene_builder_core::definitions::NanoID;
 use crate::app::state::SceneBuilderApp;
 use crate::config::constants;
 use crate::theme::{colors, sizing};
-use crate::widgets::icons;
 use crate::widgets::panel_collapse::{self, Chevron};
 
 impl SceneBuilderApp {
@@ -114,44 +113,66 @@ impl SceneBuilderApp {
             words.join(" ").to_lowercase()
         });
 
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            egui::CollapsingHeader::new(RichText::new(header).strong())
-                .default_open(true)
-                .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = sizing::SCENE_LIST_ROW_GAP;
-                    ui.spacing_mut().button_padding.y = sizing::SCENE_LIST_PAD_Y;
-                    for (id, scene, label) in &scenes {
-                        let id = *id;
-                        let selected = self.selected_scene.as_ref() == Some(id);
-                        ui.horizontal(|ui| {
-                            // Long scene names get an ellipsis instead of widening the panel.
-                            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                            icons::scene_status_icon(
-                                ui,
-                                scene.has_warnings,
-                                sizing::SCENE_STATUS_ICON_SIZE,
-                            );
-                            let resp = ui.selectable_label(selected, label).on_hover_text(label);
-                            if resp.clicked() {
-                                to_select = Some(id.clone());
-                            }
-                            resp.context_menu(|ui| {
-                                if ui.button("Edit").clicked() {
+        let mut scroll_rect = ui.available_rect_before_wrap();
+        scroll_rect.max.x += f32::from(sizing::PANEL_MARGIN);
+        let mut scroll_ui =
+            ui.new_child(egui::UiBuilder::new().max_rect(scroll_rect).layout(*ui.layout()));
+        scroll_ui.set_clip_rect(scroll_rect);
+        scroll_ui.visuals_mut().indent_has_left_vline = false;
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, true])
+            .show(&mut scroll_ui, |ui| {
+                ui.set_max_width(ui.available_width() - f32::from(sizing::PANEL_MARGIN));
+                egui::CollapsingHeader::new(RichText::new(header).strong())
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = sizing::SCENE_LIST_ROW_GAP;
+                        ui.spacing_mut().button_padding.y = sizing::SCENE_LIST_PAD_Y;
+                        let top = ui.cursor().top();
+                        let mut row_centers = Vec::with_capacity(scenes.len());
+                        for (id, scene, label) in &scenes {
+                            let id = *id;
+                            let selected = self.selected_scene.as_ref() == Some(id);
+                            let tint_slot = ui.painter().add(egui::Shape::Noop);
+                            let row = ui.horizontal(|ui| {
+                                // Long scene names get an ellipsis instead of widening the panel.
+                                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                                let resp =
+                                    ui.selectable_label(selected, label).on_hover_text(label);
+                                if resp.clicked() {
                                     to_select = Some(id.clone());
-                                    ui.close();
                                 }
-                                if ui
-                                    .button(RichText::new("Delete").color(colors::BTN_DANGER))
-                                    .clicked()
-                                {
-                                    to_delete = Some(id.clone());
-                                    ui.close();
-                                }
+                                resp.context_menu(|ui| {
+                                    if ui.button("Edit").clicked() {
+                                        to_select = Some(id.clone());
+                                        ui.close();
+                                    }
+                                    if ui
+                                        .button(RichText::new("Delete").color(colors::BTN_DANGER))
+                                        .clicked()
+                                    {
+                                        to_delete = Some(id.clone());
+                                        ui.close();
+                                    }
+                                });
                             });
-                        });
-                    }
-                });
-        });
+                            if scene.has_warnings {
+                                let mut tint_rect = row.response.rect;
+                                tint_rect.max.x = ui.max_rect().right();
+                                ui.painter().set(
+                                    tint_slot,
+                                    egui::Shape::rect_filled(
+                                        tint_rect,
+                                        3.0,
+                                        colors::STATUS_YELLOW.gamma_multiply(0.14),
+                                    ),
+                                );
+                            }
+                            row_centers.push(row.response.rect.center().y);
+                        }
+                        paint_branches(ui, top, &row_centers);
+                    });
+            });
 
         if let Some(id) = to_select {
             self.select_scene(id);
@@ -214,5 +235,39 @@ impl SceneBuilderApp {
             self.switch_slal_candidate(idx);
         }
         ui.add_space(ui.spacing().item_spacing.y);
+    }
+}
+
+/// Draws the tree's vertical guide at the indent position plus a curved branch into each row.
+fn paint_branches(ui: &egui::Ui, top: f32, row_centers: &[f32]) {
+    let Some(&last) = row_centers.last() else {
+        return;
+    };
+    let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
+    let content_left = ui.max_rect().left();
+    let x = ui
+        .painter()
+        .round_to_pixel_center(content_left - ui.spacing().indent * 0.5);
+    let end_x = content_left - 1.0;
+    let radius = (end_x - x).max(2.0);
+    let painter = ui.painter();
+
+    painter.line_segment([egui::pos2(x, top), egui::pos2(x, last - radius)], stroke);
+    for &y in row_centers {
+        let start = egui::pos2(x, y - radius);
+        let ctrl = egui::pos2(x, y);
+        let end = egui::pos2(x + radius, y);
+        let mut points: Vec<egui::Pos2> = (0..=8)
+            .map(|i| {
+                let t = i as f32 / 8.0;
+                let u = 1.0 - t;
+                egui::pos2(
+                    u * u * start.x + 2.0 * u * t * ctrl.x + t * t * end.x,
+                    u * u * start.y + 2.0 * u * t * ctrl.y + t * t * end.y,
+                )
+            })
+            .collect();
+        points.push(egui::pos2(end_x, y));
+        painter.add(egui::Shape::line(points, stroke));
     }
 }

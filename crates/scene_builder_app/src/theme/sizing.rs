@@ -103,7 +103,7 @@ pub const ITEM_SPACING_Y: f32 = 6.0;
 pub const BUTTON_PAD_X: f32 = 10.0; // Button padding (x, y) for the global style.
 pub const BUTTON_PAD_Y: f32 = 4.0;
 pub const INDENT: f32 = 18.0; // Indent spacing.
-pub const SCENE_LIST_ROW_GAP: f32 = 2.0; // Vertical gap between scene list rows.
+pub const SCENE_LIST_ROW_GAP: f32 = 4.0; // Vertical gap between scene list rows.
 pub const SCENE_LIST_PAD_Y: f32 = 1.0; // Vertical padding inside a scene list row.
 pub const WINDOW_MARGIN: i8 = 10; // Window margin.
 pub const MENU_MARGIN: i8 = 4; // Menu margin.
@@ -222,8 +222,6 @@ pub const SCENE_NAME_FONT_SIZE: f32 = 16.0; // Scene name font size.
 pub const SCENE_NAME_WIDTH_PAD: f32 = 8.0; // Padding subtracted from available width for the scene name field.
 pub const SCENE_NAME_MIN_W: f32 = 60.0; // Minimum desired width for the scene name field.
 pub const REAL_CANVAS_MIN_W: f32 = 1.0; // Minimum canvas width to consider it "real" (for arrange).
-
-pub const SCENE_STATUS_ICON_SIZE: f32 = 13.0; // Scene status icon size.
 
 pub const POS_GAP_FEW: f32 = 12.0; // Gap for ≤2 position cards.
 pub const POS_GAP_MEDIUM: f32 = 10.0; // Gap for 3 position cards.

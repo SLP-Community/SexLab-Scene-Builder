@@ -23,7 +23,7 @@ pub(crate) fn render_position_form(
     common::assert_fill_width(ui);
     ui.spacing_mut().item_spacing.y = sizing::FORM_ROW_GAP;
 
-    // Left: HKX, Event Name, Anim Object, Climax, Offset. Right: Stripping and Position Tags.
+    // Left: HKX, Event Name, AnimObjects + Climax, Stripping. Right: Position Tags and Offset.
     let sp = ui.spacing().item_spacing.x;
     let sep = sizing::FORM_3COL_SEP_GAP;
     let avail = ui.available_width();
@@ -116,77 +116,46 @@ pub(crate) fn render_position_form(
                     pos.event.remove(i);
                 }
 
-                // Anim Object (label inline with the field)
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    common::info_label(
-                        ui,
-                        "AnimObjects",
+                card_gap(ui);
+
+                // AnimObjects and Climax: their own bordered section
+                section_box(
+                    ui,
+                    "AnimObjects",
+                    Some(
                         "Editor ID(s) of any AnimObject(s) to attach for this position. \
                          Spaces or commas both work as separators - normalized to commas on save.",
-                    );
-                    common::styled_input(ui, |ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut pos.anim_obj)
-                                .hint_text(common::hint_text(
-                                    ui,
-                                    "Editor ID(s), space or comma separated",
-                                ))
-                                .margin(egui::Margin::symmetric(
-                                    sizing::TEXT_EDIT_MARGIN_X,
-                                    sizing::TEXT_EDIT_MARGIN_Y,
-                                ))
-                                .desired_width(ui.available_width()),
-                        );
-                    });
-                });
-
-                ui.horizontal(|ui| {
-                    if chip::circle_chip(ui, pos.climax, "Climax", true).clicked() {
-                        pos.climax = !pos.climax;
-                    }
-                });
+                    ),
+                    false,
+                    None,
+                    |ui| {
+                        common::styled_input(ui, |ui| {
+                            ui.add(
+                                egui::TextEdit::singleline(&mut pos.anim_obj)
+                                    .hint_text(common::hint_text(
+                                        ui,
+                                        "Editor ID(s), space or comma separated",
+                                    ))
+                                    .margin(egui::Margin::symmetric(
+                                        sizing::TEXT_EDIT_MARGIN_X,
+                                        sizing::TEXT_EDIT_MARGIN_Y,
+                                    ))
+                                    .desired_width(ui.available_width()),
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            if chip::circle_chip(ui, pos.climax, "Climax", true).clicked() {
+                                pos.climax = !pos.climax;
+                            }
+                        });
+                    },
+                );
 
                 card_gap(ui);
 
-                // Offset: its own bordered section, same slider style as the furniture offsets
-                section_box(ui, "Offset", None, false, None, |ui| {
-                    ui.spacing_mut().item_spacing =
-                        egui::vec2(sizing::FURN_OFFSET_GRID_SPACING.0, sizing::FORM_ROW_GAP);
-                    let offset = &mut pos.offset;
-                    let r = constants::FURNITURE_OFFSET_RANGE;
-                    let offset_field = |ui: &mut egui::Ui,
-                                        label: &str,
-                                        value: &mut f32,
-                                        range: std::ops::RangeInclusive<f32>,
-                                        clamp: bool| {
-                        ui.horizontal(|ui| {
-                            common::offset_label(ui, label);
-                            let reserve =
-                                sizing::FURN_OFFSET_VALUE_BOX_W + ui.spacing().item_spacing.x;
-                            ui.spacing_mut().slider_width = (ui.available_width() - reserve)
-                                .max(sizing::FURN_OFFSET_SLIDER_MIN_W);
-                            let mut slider = egui::Slider::new(value, range).fixed_decimals(1);
-                            if !clamp {
-                                slider = slider.clamping(egui::SliderClamping::Never);
-                            }
-                            common::line_slider(ui, slider);
-                        });
-                    };
-                    // Rotation is stored as 0..360 but edited as -180..=180.
-                    let mut rot = if offset.r > 180.0 {
-                        offset.r - 360.0
-                    } else {
-                        offset.r
-                    };
-                    offset_field(ui, "Side", &mut offset.x, -r..=r, false);
-                    offset_field(ui, "Forward", &mut offset.y, -r..=r, false);
-                    offset_field(ui, "Up", &mut offset.z, -r..=r, false);
-                    let before = rot;
-                    offset_field(ui, "Rotate", &mut rot, -180.0..=180.0_f32, true);
-                    if rot != before {
-                        offset.r = rot.rem_euclid(360.0);
-                    }
+                // Stripping: its own bordered section
+                section_box(ui, "Stripping", Some(STRIPPING_INFO), true, None, |ui| {
+                    super::stripping::stripping_ui(ui, &mut pos.strip_data);
                 });
             },
         );
@@ -200,13 +169,6 @@ pub(crate) fn render_position_form(
             |ui| {
                 ui.set_width(right_w);
                 ui.set_max_width(right_w);
-
-                // Stripping: its own bordered section
-                section_box(ui, "Stripping", Some(STRIPPING_INFO), true, None, |ui| {
-                    super::stripping::stripping_ui(ui, &mut pos.strip_data);
-                });
-
-                card_gap(ui);
 
                 // Position Tags (InterType + Custom via unified tag card): its own section
                 let clear_tags = section_box(
@@ -239,6 +201,49 @@ pub(crate) fn render_position_form(
                 if clear_tags {
                     pos.tags.clear();
                 }
+
+                card_gap(ui);
+
+                // Offset: its own bordered section, same slider style as the furniture offsets
+                section_box(ui, "Offset", None, false, None, |ui| {
+                    ui.spacing_mut().item_spacing =
+                        egui::vec2(sizing::FURN_OFFSET_GRID_SPACING.0, sizing::FORM_ROW_GAP);
+                    let offset = &mut pos.offset;
+                    let r = constants::FURNITURE_OFFSET_RANGE;
+                    let offset_field = |ui: &mut egui::Ui,
+                                        label: &str,
+                                        value: &mut f32,
+                                        range: std::ops::RangeInclusive<f32>,
+                                        clamp: bool| {
+                        ui.horizontal(|ui| {
+                            common::offset_label(ui, label);
+                            ui.spacing_mut().interact_size.x = sizing::FURN_OFFSET_VALUE_BOX_W;
+                            let reserve =
+                                sizing::FURN_OFFSET_VALUE_BOX_W + ui.spacing().item_spacing.x;
+                            ui.spacing_mut().slider_width = (ui.available_width() - reserve)
+                                .max(sizing::FURN_OFFSET_SLIDER_MIN_W);
+                            let mut slider = egui::Slider::new(value, range).fixed_decimals(1);
+                            if !clamp {
+                                slider = slider.clamping(egui::SliderClamping::Never);
+                            }
+                            common::line_slider(ui, slider);
+                        });
+                    };
+                    // Rotation is stored as 0..360 but edited as -180..=180.
+                    let mut rot = if offset.r > 180.0 {
+                        offset.r - 360.0
+                    } else {
+                        offset.r
+                    };
+                    offset_field(ui, "Side", &mut offset.x, -r..=r, false);
+                    offset_field(ui, "Forward", &mut offset.y, -r..=r, false);
+                    offset_field(ui, "Up", &mut offset.z, -r..=r, false);
+                    let before = rot;
+                    offset_field(ui, "Rotate", &mut rot, -180.0..=180.0_f32, true);
+                    if rot != before {
+                        offset.r = rot.rem_euclid(360.0);
+                    }
+                });
             },
         );
     });
