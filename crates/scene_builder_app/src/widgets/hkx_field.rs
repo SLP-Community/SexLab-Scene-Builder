@@ -4,7 +4,7 @@ use egui::RichText;
 use scene_builder_core::behavior_gen::hkx::index::HkxIndex;
 
 use crate::theme::{colors, sizing};
-use crate::widgets::common;
+use crate::widgets::{common, icons};
 
 /// What happened on this frame's draw of the field, beyond the text edit itself.
 pub(crate) struct HkxFieldResponse {
@@ -109,11 +109,7 @@ pub(crate) fn hkx_filename_field(
     stem: &mut String,
     index: &HkxIndex,
 ) -> HkxFieldResponse {
-    let pick_clicked = ui
-        .add(
-            egui::Button::new(RichText::new("\u{1F4C2}").monospace())
-                .min_size(egui::vec2(0.0, field_height(ui))),
-        )
+    let pick_clicked = icons::folder_button(ui, field_height(ui))
         .on_hover_text("Browse for the .hkx file\u{2026}")
         .clicked();
 
@@ -122,7 +118,7 @@ pub(crate) fn hkx_filename_field(
     let (badge_color, badge_tip) = if trimmed.is_empty() {
         (
             colors::text_muted(dark),
-            "Type a name, pick a suggestion, or use \u{1F4C2} to browse",
+            "Type a name, pick a suggestion, or use the folder button to browse",
         )
     } else if index.lookup(trimmed).is_some() {
         (colors::STATUS_GREEN, "Found: this .HKX file exists")

@@ -69,3 +69,31 @@ pub fn dirty_icon(ui: &mut egui::Ui, dirty: bool, size: f32) -> egui::Response {
         "All changes saved"
     })
 }
+
+/// Folder button for picking a file, painted so no emoji font is needed.
+pub fn folder_button(ui: &mut egui::Ui, height: f32) -> egui::Response {
+    let (rect, resp) =
+        ui.allocate_exact_size(Vec2::new(height * 1.3, height), egui::Sense::click());
+    if ui.is_rect_visible(rect) {
+        let v = ui.style().interact(&resp);
+        let painter = ui.painter();
+        painter.rect(
+            rect,
+            v.corner_radius,
+            v.weak_bg_fill,
+            v.bg_stroke,
+            egui::StrokeKind::Inside,
+        );
+        let w = height * 0.5;
+        let h = w * 0.78;
+        let body = Rect::from_center_size(rect.center() + Vec2::new(0.0, h * 0.1), Vec2::new(w, h));
+        let tab = Rect::from_min_size(
+            Pos2::new(body.min.x, body.min.y - h * 0.2),
+            Vec2::new(w * 0.42, h * 0.2 + 1.0),
+        );
+        let stroke = Stroke::new(1.3_f32, v.fg_stroke.color);
+        painter.rect_stroke(tab, 1.0, stroke, egui::StrokeKind::Inside);
+        painter.rect_stroke(body, 1.5, stroke, egui::StrokeKind::Inside);
+    }
+    resp
+}
