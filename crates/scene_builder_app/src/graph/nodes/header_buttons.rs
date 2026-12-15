@@ -29,26 +29,28 @@ pub(crate) fn draw_node_header_buttons(
 ) -> Vec<(Rect, NodeHeaderButton)> {
     let mut buttons: Vec<(Rect, NodeHeaderButton)> = Vec::new();
     let header_h = (sizing::NODE_HEADER_H * z).max(1.0);
-    let pad = (6.0 * z).max(2.0);
+    let pad = (6.0 * z).max(1.0);
     let gap = (3.0 * z).max(1.0);
-    let mut btn_size = (sizing::NODE_ICON_HIT * z).max(7.0).min(header_h - 2.0).max(6.0);
-    let mut edit_font_sz = (12.0 * z).max(8.0);
+    let mut btn_size = (sizing::NODE_ICON_HIT * z).min(header_h - 2.0).max(4.0);
+    let mut edit_font_sz = (12.0 * z).max(4.0);
     let bold = FontFamily::Name(fonts::BOLD_FAMILY.into());
     let mut edit_font = FontId::new(edit_font_sz, bold.clone());
     let mut edit_w = painter
         .layout_no_wrap("EDIT".to_string(), edit_font.clone(), Color32::BLACK)
         .size()
         .x
-        + (6.0 * z).max(4.0);
+        + (6.0 * z).max(2.0);
     edit_w = edit_w.max(btn_size);
 
     let strip_w = btn_size * 5.0 + edit_w + gap * 5.0;
     let max_strip = (node_rect.width() * 0.62).max(btn_size);
-    if strip_w > max_strip {
-        let s = max_strip / strip_w;
-        btn_size = (btn_size * s).max(6.0);
+    // Too small for every button: keep only Edit, shrunk to fit.
+    let compact = strip_w > max_strip;
+    if compact && edit_w > max_strip {
+        let s = max_strip / edit_w;
+        btn_size = (btn_size * s).max(3.0);
         edit_w = (edit_w * s).max(btn_size);
-        edit_font_sz = (edit_font_sz * s).max(7.0);
+        edit_font_sz = (edit_font_sz * s).max(3.0);
         edit_font = FontId::new(edit_font_sz, bold);
     }
 
@@ -78,7 +80,11 @@ pub(crate) fn draw_node_header_buttons(
     ];
 
     let mut right = node_rect.right() - pad;
-    for (btn, tip, color) in entries.iter().rev() {
+    for (btn, tip, color) in entries
+        .iter()
+        .rev()
+        .filter(|(b, ..)| !compact || *b == NodeHeaderButton::Edit)
+    {
         let w = if *btn == NodeHeaderButton::Edit {
             edit_w
         } else {
@@ -117,7 +123,12 @@ pub(crate) fn draw_node_header_buttons(
                     *color,
                 );
             }
-            other => draw_node_header_icon(painter, *other, btn_rect.shrink(2.0), *color),
+            other => draw_node_header_icon(
+                painter,
+                *other,
+                btn_rect.shrink(2.0_f32.min(h * 0.15)),
+                *color,
+            ),
         }
         buttons.push((btn_rect, *btn));
         right -= w + gap;

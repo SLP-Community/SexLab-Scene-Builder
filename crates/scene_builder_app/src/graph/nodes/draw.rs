@@ -116,7 +116,7 @@ pub(crate) fn draw_graph_node(
             "Fixed Length Stage",
         ));
     }
-    let icon_draw = (sizing::NODE_ICON_HIT * z.max(0.55)).max(14.0);
+    let icon_draw = (sizing::NODE_ICON_HIT * z).max(4.0);
     let icon_y = node_rect.top() + sizing::NODE_HEADER_H * 0.5 * z;
     let mut icon_x = node_rect.left() + 10.0 * z;
     for (kind, color, tip) in &status {
@@ -138,7 +138,7 @@ pub(crate) fn draw_graph_node(
                 });
             }
         }
-        icon_x = icon_rect.right() + 6.0 * z.max(0.5);
+        icon_x = icon_rect.right() + 6.0 * z;
     }
 
     // Unedited copy: hint to edit it, over the card body only.
