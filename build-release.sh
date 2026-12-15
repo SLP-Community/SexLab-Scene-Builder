@@ -6,12 +6,12 @@
 #   Windows scene_builder_app-windows-<arch>.exe      (icon embedded by build.rs)
 #           scene_builder_cli-windows-<arch>.exe
 #
-# Usage:  ./build-release.sh [--skip-build] [--target <triple>]
+# Usage:  ./build-release.sh [--skip-build] [--target <triple>] [--windows]
 #   --skip-build      package binaries that were already built with `cargo build --release`
 #   --target <triple> build for this target (default: the machine's own, using target/release/)
 #
-# On Linux without --target, the Windows binaries are cross-compiled too if MinGW-w64 and the
-# x86_64-pc-windows-gnu rustup target are installed.
+#   --windows         on Linux, also cross-compile the Windows binaries (needs MinGW-w64 and the
+#                     x86_64-pc-windows-gnu rustup target)
 #
 # On Windows run it from Git Bash. The Linux AppImage
 # uses `appimagetool` from PATH if installed, otherwise downloads it once into target/appimage/.
@@ -41,15 +41,22 @@ fi
 
 skip_build=0
 triple=""
+windows=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) skip_build=1 ;;
+    --windows) windows=1 ;;
     --target) triple="${2:?--target needs a value}"; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
 done
+
+if [ "$windows" -eq 1 ] && { [ -n "$triple" ] || [ "$(uname -s)" != Linux ]; }; then
+  echo "--windows is for Linux and cannot be combined with --target" >&2
+  exit 1
+fi
 
 # An explicit --target builds into target/<triple>/release/ (a separate, fully rebuilt tree);
 # without it we use plain target/release/, shared with ordinary `cargo build --release`.
@@ -135,20 +142,15 @@ chmod +x "$dist"/* 2>/dev/null || true
 echo "Artifacts in $root/$dist:"
 ls -1 "$dist"
 
-# A plain run on Linux also cross-compiles the Windows binaries.
-if [ "$os" = linux ] && [ ${#target_args[@]} -eq 0 ]; then
+if [ "$windows" -eq 1 ]; then
   win=x86_64-pc-windows-gnu
   win_args=(--target "$win")
   if [ "$skip_build" -eq 1 ]; then
     win_args+=(--skip-build)
-    if [ ! -f "target/$win/release/scene_builder_app.exe" ]; then
-      echo "Skipping Windows: no binaries in target/$win/release/"
-      exit 0
-    fi
   elif ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 \
       || ! rustup target list --installed 2>/dev/null | grep -x "$win" >/dev/null; then
-    echo "Skipping Windows: needs MinGW-w64 and 'rustup target add $win'"
-    exit 0
+    echo "Windows build needs MinGW-w64 and 'rustup target add $win'" >&2
+    exit 1
   fi
   # CI=1 and the empty variable stop the second run from opening a terminal or pausing.
   CI=1 BUILD_RELEASE_IN_TERMINAL= bash "$root/build-release.sh" "${win_args[@]}"
