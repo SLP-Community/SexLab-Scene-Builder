@@ -55,6 +55,7 @@ fn draw_figure(
         if p >= 0
             && (p as usize) < joints.len()
             && !fit.hidden.get(p as usize).copied().unwrap_or(false)
+            && !fit.unlinked.get(i).copied().unwrap_or(false)
         {
             if let (Some(a), Some(b)) = (
                 proj.to_screen(joints[p as usize]),

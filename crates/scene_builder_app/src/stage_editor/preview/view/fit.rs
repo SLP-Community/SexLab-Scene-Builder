@@ -10,6 +10,8 @@ pub struct Fit {
     pub(super) floor_z: f32,
     /// Bones that are not drawn: helpers (weapon mounts, cameras, ...).
     pub(super) hidden: Vec<bool>,
+    /// Bones whose line to their parent is not drawn.
+    pub(super) unlinked: Vec<bool>,
     /// 1 = left, 2 = right, 0 = middle.
     pub(super) side: Vec<u8>,
 }
@@ -41,6 +43,19 @@ impl Fit {
     pub fn from_poses(skel: &Skeleton, poses: &[Vec<V3>]) -> Self {
         let lower: Vec<String> = skel.names.iter().map(|n| n.to_ascii_lowercase()).collect();
         let hidden: Vec<bool> = lower.iter().map(|n| is_helper(n)).collect();
+        let unlinked: Vec<bool> = lower
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                n.contains("npc com")
+                    && skel
+                        .parents
+                        .get(i)
+                        .and_then(|&p| usize::try_from(p).ok())
+                        .and_then(|p| lower.get(p))
+                        .is_some_and(|parent| parent.contains("npc root"))
+            })
+            .collect();
         let side: Vec<u8> = lower
             .iter()
             .map(|n| {
@@ -90,6 +105,7 @@ impl Fit {
             extent,
             floor_z: lo[2],
             hidden,
+            unlinked,
             side,
         }
     }
