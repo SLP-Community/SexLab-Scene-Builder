@@ -155,8 +155,7 @@ impl SceneBuilderApp {
                 .with_min_inner_size(size)
                 .with_max_inner_size(size)
                 .with_resizable(false)
-                .with_maximize_button(false)
-                .with_always_on_top(),
+                .with_maximize_button(false),
             move |ui, _class| {
                 // Deferred and embedded viewports both need content drawn.
                 let ctx = ui.ctx().clone();
@@ -255,14 +254,22 @@ impl SceneBuilderApp {
             }
         });
         let screen = ctx.content_rect();
+        let child = self.stage_editor_viewport_id.or(self.prefs_viewport_id);
         egui::Area::new(egui::Id::unique("stage_editor_input_blocker"))
             .order(egui::Order::Middle)
             .fixed_pos(screen.min)
             .constrain(false)
             .interactable(true)
             .show(ctx, |ui| {
-                ui.allocate_response(screen.size(), egui::Sense::click_and_drag())
+                let blocker = ui
+                    .allocate_response(screen.size(), egui::Sense::click_and_drag())
                     .on_hover_cursor(egui::CursorIcon::NotAllowed);
+                if blocker.clicked()
+                    && let Some(vp) = child
+                {
+                    ctx.send_viewport_cmd_to(vp, ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd_to(vp, ViewportCommand::Focus);
+                }
             });
     }
 

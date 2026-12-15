@@ -62,8 +62,7 @@ impl SceneBuilderApp {
                 .with_min_inner_size(size)
                 .with_max_inner_size(size)
                 .with_resizable(false)
-                .with_maximize_button(false)
-                .with_always_on_top(),
+                .with_maximize_button(false),
             move |ui, _class| {
                 let ctx = ui.ctx().clone();
                 if close_signal.load(Ordering::Relaxed) {
