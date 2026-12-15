@@ -13,7 +13,7 @@ use crate::widgets::common;
 /// Body of the collapsible "SLAL Compatibility" card.
 pub(crate) fn render_slal_section(ui: &mut egui::Ui, state: &mut StageEditorState) {
     // Stage-level SLAL setting first, in the left half so it lines up with the grid below.
-    common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
+    common::columns_with_gap(ui, sizing::SE_STAGE_COL_GAP, |cols| {
         header::sound_row(&mut cols[0], state)
     });
     ui.add_space(sizing::FORM_CARD_GAP);
@@ -37,7 +37,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
     // One label width for both columns, so the fields beside them are equal.
     let label_w = label_width(ui, &["Event Name", "SOS Angle", "Add Cum"]);
 
-    common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
+    common::columns_with_gap(ui, sizing::SE_STAGE_COL_GAP, |cols| {
         // Event Name
         cols[0].horizontal(|ui| {
             slal_label(
@@ -97,7 +97,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
         });
     });
 
-    common::columns_with_gap(ui, sizing::COL_PAIR_GAP, |cols| {
+    common::columns_with_gap(ui, sizing::SE_STAGE_COL_GAP, |cols| {
         // SOS Angle (same slider style as the offsets)
         cols[0].horizontal(|ui| {
             slal_label(

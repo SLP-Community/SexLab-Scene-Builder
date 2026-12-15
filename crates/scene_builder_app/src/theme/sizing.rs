@@ -290,7 +290,7 @@ pub const SE_SCROLLBAR_ALLOWANCE: f32 = 14.0; // Width reserved for the body scr
 pub const SE_LABEL_COL_W: f32 = 96.0; // Stage fields: label column width.
 pub const SE_TAGS_MAX_H: f32 = 300.0; // Stage Tags card: max height of the tag area before it scrolls.
 pub const SE_BEFORE_ERROR: f32 = 4.0; // Spacing before error label.
-pub const SE_STAGE_COL_GAP: f32 = 8.0; // Gap between the two boxes inside the Stage section.
+pub const SE_STAGE_COL_GAP: f32 = 8.0; // Gap between columns in the Stage, Position and SLAL sections.
 pub const SE_SECTION_GAP: f32 = 8.0; // Vertical gap between the editor's stacked section cards.
 
 pub const SECTION_CARD_RADIUS: f32 = 8.0; // Section card corner radius.
@@ -308,10 +308,8 @@ pub const SE_STAGE_SWITCHER_W: f32 = 180.0; // Stage switcher dropdown width (st
 pub const FORM_ROW_GAP: f32 = 6.0; // Position form: vertical gap between stacked rows (one rhythm everywhere).
 pub const FORM_CARD_GAP: f32 = 10.0; // Position form: total vertical gap between stacked cards.
 pub const SOS_VALUE_BOX_W: f32 = 44.0; // Position form: width reserved for the SOS angle number box (single digit).
-pub const COL_PAIR_GAP: f32 = 28.0; // Gap between the left/right halves of a two-column row (Nav Text | Fixed Length, Animation Type | Add Cum, ...).
 pub const FORM_SECTION_SPACING: f32 = 4.0; // Generic small spacing before a labelled section.
 pub const FORM_3COL_MIN_W: f32 = 90.0; // 3-column minimum column width.
-pub const FORM_3COL_SEP_GAP: f32 = 5.0; // Half-gap before separator in 3-col layout.
 pub const ITEM_SPACING_CHIP: (f32, f32) = (6.0, 4.0); // Generic chip row item spacing (6, 4) used for sex chips, state flags, etc.
 
 pub const DEFAULT_LEFT_PANEL_W: f32 = 260.0; // Default left panel width.

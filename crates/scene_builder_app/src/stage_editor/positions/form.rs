@@ -23,22 +23,21 @@ pub(crate) fn render_position_form(
     common::assert_fill_width(ui);
     ui.spacing_mut().item_spacing.y = sizing::FORM_ROW_GAP;
 
-    // Left: HKX, Event Name, AnimObjects + Climax box, Stripping. Right: Position Tags and Offset.
+    // Left: HKX, Event Name, AnimObjects + Climax box, Stripping. Right: Offset, then Position Tags.
     let sp = ui.spacing().item_spacing.x;
-    let sep = sizing::FORM_3COL_SEP_GAP;
+    let gap = sizing::SE_STAGE_COL_GAP;
     let avail = ui.available_width();
-    // left, 3 item spacings, 2 separator gaps, right.
-    let col_w = ((avail - sep * 2.0 - sp * 3.0) / 2.0)
-        .floor()
-        .max(sizing::FORM_3COL_MIN_W);
+    let col_w = ((avail - gap) / 2.0).floor().max(sizing::FORM_3COL_MIN_W);
     let left_w = col_w;
     let right_w = col_w;
 
     ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
         ui.allocate_ui_with_layout(
             egui::vec2(left_w, 0.0),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
+                ui.spacing_mut().item_spacing.x = sp;
                 ui.set_width(left_w);
                 ui.set_max_width(left_w);
 
@@ -162,49 +161,13 @@ pub(crate) fn render_position_form(
             },
         );
 
-        ui.add_space(sep);
-        ui.add_space(sep);
-
         ui.allocate_ui_with_layout(
             egui::vec2(right_w, 0.0),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
+                ui.spacing_mut().item_spacing.x = sp;
                 ui.set_width(right_w);
                 ui.set_max_width(right_w);
-
-                // Position Tags (InterType + Custom via unified tag card): its own section
-                let clear_tags = section_box(
-                    ui,
-                    "Position Tags",
-                    Some(
-                        "This participant's role in this position (e.g. penetrating vs. \
-                          penetrated). Official InterType tags and your own custom tags \
-                          are managed through the tag picker below.",
-                    ),
-                    false,
-                    Some((
-                        !pos.tags.is_empty(),
-                        "Remove every tag applied to this position",
-                    )),
-                    |ui| {
-                        let result = tag_card::render_position_tags_card(
-                            ui,
-                            &format!("pos_tags_{tab}"),
-                            tag_state,
-                            &mut pos.tags,
-                            custom_pos_tags,
-                            &[],
-                        );
-                        if result.custom_changed {
-                            *custom_changed = true;
-                        }
-                    },
-                );
-                if clear_tags {
-                    pos.tags.clear();
-                }
-
-                card_gap(ui);
 
                 // Offsets: their own bordered box, same slider style as the furniture offsets
                 let offset_fill = colors::palette(ui.visuals().dark_mode)
@@ -250,6 +213,40 @@ pub(crate) fn render_position_form(
                         offset.r = rot.rem_euclid(360.0);
                     }
                 });
+
+                card_gap(ui);
+
+                // Position Tags (InterType + Custom via unified tag card): its own section
+                let clear_tags = section_box(
+                    ui,
+                    "Position Tags",
+                    Some(
+                        "This participant's role in this position (e.g. penetrating vs. \
+                          penetrated). Official InterType tags and your own custom tags \
+                          are managed through the tag picker below.",
+                    ),
+                    false,
+                    Some((
+                        !pos.tags.is_empty(),
+                        "Remove every tag applied to this position",
+                    )),
+                    |ui| {
+                        let result = tag_card::render_position_tags_card(
+                            ui,
+                            &format!("pos_tags_{tab}"),
+                            tag_state,
+                            &mut pos.tags,
+                            custom_pos_tags,
+                            &[],
+                        );
+                        if result.custom_changed {
+                            *custom_changed = true;
+                        }
+                    },
+                );
+                if clear_tags {
+                    pos.tags.clear();
+                }
             },
         );
     });
