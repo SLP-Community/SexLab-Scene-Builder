@@ -7,7 +7,7 @@ use scene_builder_core::definitions::{NanoID, Sex};
 use scene_builder_core::project::fnis::{
     flush_fnis_lists, strip_actor_stage_suffix, write_fnis_line,
 };
-use scene_builder_core::project::io::export::{dir_nonempty, merge_dir_contents};
+use scene_builder_core::project::io::export::{ExportOptions, dir_nonempty, merge_dir_contents};
 use scene_builder_core::project::package::Package;
 use scene_builder_core::project::package::scene::Scene;
 use scene_builder_core::project::package::scene::position::Position;
@@ -109,7 +109,7 @@ fn slr_uses_pack_name_and_optional_version() {
     let out = std::env::temp_dir().join(format!("slsb_pack_paths_{}", std::process::id()));
     let _ = fs::remove_dir_all(&out);
     fs::create_dir_all(&out).unwrap();
-    pack.build(out.clone()).unwrap();
+    pack.build(out.clone(), &ExportOptions::default()).unwrap();
     let slr = out
         .join("SKSE")
         .join("SexLab")
@@ -710,7 +710,7 @@ fn billy_human_build_writes_detectable_layout() {
     let project = Package::from_file(file).unwrap();
     let out = std::env::temp_dir().join(format!("slsb_billy_build_{}", std::process::id()));
     let _ = fs::remove_dir_all(&out);
-    project.build(out.clone()).unwrap();
+    project.build(out.clone(), &ExportOptions::default()).unwrap();
 
     let list = out
         .join("meshes")
