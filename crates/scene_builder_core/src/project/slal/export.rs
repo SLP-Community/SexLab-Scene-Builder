@@ -284,17 +284,17 @@ pub fn scene_to_slal_animation_with(
                     stage_obj[key] = slal_number(value);
                 }
             }
-            if pos.strap_on || strap_on {
+            if pos.slal_opts.strap_on || strap_on {
                 stage_obj["strap_on"] = serde_json::json!(true);
             }
-            if pos.open_mouth {
+            if pos.slal_opts.open_mouth {
                 stage_obj["open_mouth"] = serde_json::json!(true);
             }
-            if pos.silent {
+            if pos.slal_opts.silent {
                 stage_obj["silent"] = serde_json::json!(true);
             }
-            if pos.schlong != 0 {
-                stage_obj["sos"] = serde_json::json!(pos.schlong as i64);
+            if pos.slal_opts.schlong != 0 {
+                stage_obj["sos"] = serde_json::json!(pos.slal_opts.schlong as i64);
             }
             if pos.event.len() > 1 {
                 log::warn!(

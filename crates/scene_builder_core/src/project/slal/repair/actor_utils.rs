@@ -14,14 +14,14 @@ use crate::project::package::scene::stage::Stage;
 pub fn actor_has_schlong(stages: &[Stage], pos_num: usize) -> bool {
     stages
         .iter()
-        .any(|s| s.positions.get(pos_num).is_some_and(|p| p.schlong != 0))
+        .any(|s| s.positions.get(pos_num).is_some_and(|p| p.slal_opts.schlong != 0))
 }
 
 /// True if any stage has `strap_on` set for the actor at `pos_num`.
 pub fn actor_has_strap_on(stages: &[Stage], pos_num: usize) -> bool {
     stages
         .iter()
-        .any(|s| s.positions.get(pos_num).is_some_and(|p| p.strap_on))
+        .any(|s| s.positions.get(pos_num).is_some_and(|p| p.slal_opts.strap_on))
 }
 
 /// `ActorUtils.process_pos_flag_futa_1`. `event_name` is lowercased internally.

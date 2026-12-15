@@ -255,7 +255,7 @@ fn flexible_futa_skips_futa_tagged_scenes_and_level_zero() {
 #[test]
 fn flexible_futa_level_two_only_flags_strap_on_positions() {
     let mut strapped = position("Ev_A2_S1", Sex::female(), "Human");
-    strapped.strap_on = true;
+    strapped.slal_opts.strap_on = true;
     let mut scene = make_scene(
         "Strap",
         &[],

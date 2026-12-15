@@ -209,8 +209,8 @@ impl Package {
                         event,
                         self.hkx_path(&file),
                         split_anim_objs(&pos.anim_obj),
-                        pos.foot_ik_disable,
-                        pos.fnis_options.clone(),
+                        pos.slal_opts.foot_ik_disable,
+                        pos.slal_opts.fnis_opts.clone(),
                     ));
                 }
                 if stage_rows.is_empty() {

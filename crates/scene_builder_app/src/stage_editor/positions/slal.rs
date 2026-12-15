@@ -44,10 +44,8 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
                 ui,
                 label_w,
                 "Event Name",
-                "Only used for SLAL export/import. If every position in \
-                 the scene has a unique Event Name, SLAL export uses these as the stage ids \
-                 instead of the .hkx filename; leave it blank otherwise. Not read by the native \
-                 SLSB/FNIS writer or the behavior generator.",
+                "Event id for this position. Used by FNIS and SLAL export. Blank falls back to \
+                 the .hkx name.",
             );
             common::styled_input(ui, |ui| {
                 ui.add(
@@ -83,7 +81,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
             ];
             let current_label = ADD_CUM_OPTIONS
                 .iter()
-                .find(|(v, _)| *v == pos.add_cum)
+                .find(|(v, _)| *v == pos.slal_opts.add_cum)
                 .map(|(_, l)| *l)
                 .unwrap_or("None");
             egui::ComboBox::from_id_salt(("add_cum", tab))
@@ -91,7 +89,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
                 .selected_text(current_label)
                 .show_ui(ui, |ui| {
                     for (value, label) in ADD_CUM_OPTIONS {
-                        ui.selectable_value(&mut pos.add_cum, value, label);
+                        ui.selectable_value(&mut pos.slal_opts.add_cum, value, label);
                     }
                 });
         });
@@ -110,23 +108,23 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
             let reserve = sizing::SOS_VALUE_BOX_W + ui.spacing().item_spacing.x;
             ui.spacing_mut().slider_width =
                 (ui.available_width() - reserve).max(sizing::FURN_OFFSET_SLIDER_MIN_W);
-            let mut schlong: i32 = pos.schlong as i32;
+            let mut schlong: i32 = pos.slal_opts.schlong as i32;
             if common::line_slider(ui, egui::Slider::new(&mut schlong, -9..=9)).changed() {
-                pos.schlong = schlong.clamp(-9, 9) as i8;
+                pos.slal_opts.schlong = schlong.clamp(-9, 9) as i8;
             }
         });
         // Open Mouth / Strap-on / Silent
         cols[1].horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing =
                 egui::vec2(sizing::FURN_FLAGS_ITEM_SPACING.0, sizing::FORM_ROW_GAP);
-            if chip::circle_chip(ui, pos.open_mouth, "Open Mouth", true).clicked() {
-                pos.open_mouth = !pos.open_mouth;
+            if chip::circle_chip(ui, pos.slal_opts.open_mouth, "Open Mouth", true).clicked() {
+                pos.slal_opts.open_mouth = !pos.slal_opts.open_mouth;
             }
-            if chip::circle_chip(ui, pos.strap_on, "Strap-on", true).clicked() {
-                pos.strap_on = !pos.strap_on;
+            if chip::circle_chip(ui, pos.slal_opts.strap_on, "Strap-on", true).clicked() {
+                pos.slal_opts.strap_on = !pos.slal_opts.strap_on;
             }
-            if chip::circle_chip(ui, pos.silent, "Silent", true).clicked() {
-                pos.silent = !pos.silent;
+            if chip::circle_chip(ui, pos.slal_opts.silent, "Silent", true).clicked() {
+                pos.slal_opts.silent = !pos.slal_opts.silent;
             }
         });
     });

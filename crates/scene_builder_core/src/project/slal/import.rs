@@ -302,7 +302,7 @@ fn apply_event_to_position(
     // `event` is repointed at the real .hkx later on pack import
     edit_position.event_name = id.clone();
     edit_position.event = vec![id];
-    edit_position.add_cum = actor_add_cum;
+    edit_position.slal_opts.add_cum = actor_add_cum;
 
     // SLAL stage offsets (Skyrim: X=side, Y=forward, Z=up)
     if let Some(v) = evt.get("side").and_then(|v| v.as_f64()) {
@@ -318,21 +318,21 @@ fn apply_event_to_position(
         edit_position.offset.r = v as f32;
     }
     if evt.get("open_mouth").and_then(|v| v.as_bool()) == Some(true) {
-        edit_position.open_mouth = true;
+        edit_position.slal_opts.open_mouth = true;
     }
     if evt.get("silent").and_then(|v| v.as_bool()) == Some(true) {
-        edit_position.silent = true;
+        edit_position.slal_opts.silent = true;
     }
     if let Some(sos) = evt.get("sos").and_then(|v| v.as_i64()) {
         // Persist in project JSON (not .slr).
-        edit_position.schlong = sos.clamp(i8::MIN as i64, i8::MAX as i64) as i8;
+        edit_position.slal_opts.schlong = sos.clamp(i8::MIN as i64, i8::MAX as i64) as i8;
     }
     // strap_on may be bool or string in the wild
     if evt.get("strap_on").and_then(|v| v.as_bool()) == Some(true)
         || evt.get("strap_on").and_then(|v| v.as_str()) == Some("True")
         || evt.get("strap_on").and_then(|v| v.as_str()) == Some("true")
     {
-        edit_position.strap_on = true;
+        edit_position.slal_opts.strap_on = true;
     }
 
     match sex {

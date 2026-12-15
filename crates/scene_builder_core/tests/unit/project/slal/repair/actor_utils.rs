@@ -11,8 +11,8 @@ fn pos() -> PositionInfo {
 
 fn stage_with(schlong: i8, strap_on: bool) -> Stage {
     let mut p = Position::new(None);
-    p.schlong = schlong;
-    p.strap_on = strap_on;
+    p.slal_opts.schlong = schlong;
+    p.slal_opts.strap_on = strap_on;
     Stage {
         id: NanoID("s".into()),
         name: "Stage 1".into(),

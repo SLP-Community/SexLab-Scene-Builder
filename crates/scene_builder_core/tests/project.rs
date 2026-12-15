@@ -271,11 +271,11 @@ fn slal_import_reads_zero_based_stage_numbers() {
 #[test]
 fn slal_export_emits_position_flags_and_sos() {
     let mut female = test_pos("TestAnim_A1_S1");
-    female.open_mouth = true;
-    female.silent = true;
+    female.slal_opts.open_mouth = true;
+    female.slal_opts.silent = true;
     let mut male = test_pos("TestAnim_A2_S1");
-    male.strap_on = true;
-    male.schlong = 4;
+    male.slal_opts.strap_on = true;
+    male.slal_opts.schlong = 4;
 
     let stage = test_stage("stg1", vec![female, male], "");
     let scene = Scene {
@@ -795,8 +795,8 @@ fn slal_footik_flag_round_trips_from_fnis_list_to_slal_export_only() {
     .unwrap();
     pack.enrich_from_fnis_animlists(&[src]).unwrap();
     let scene = pack.scenes.values().next().unwrap();
-    assert!(scene.stages[0].positions[0].foot_ik_disable);
-    assert!(!scene.stages[1].positions[0].foot_ik_disable);
+    assert!(scene.stages[0].positions[0].slal_opts.foot_ik_disable);
+    assert!(!scene.stages[1].positions[0].slal_opts.foot_ik_disable);
 
     let out = tmp.join("out");
     pack.write_fnis_files_slal(&out).unwrap();
@@ -982,7 +982,7 @@ fn import_slal_specific_json_from_multi_pack_mod_resolves_root_and_enriches() {
     let h_scene = human_pack.scenes.values().next().unwrap();
     assert_eq!(h_scene.name, "Human Scene");
     assert_eq!(h_scene.stages[0].positions[0].anim_obj, "AOBed");
-    assert!(h_scene.stages[0].positions[0].foot_ik_disable);
+    assert!(h_scene.stages[0].positions[0].slal_opts.foot_ik_disable);
     assert_eq!(h_scene.stages[0].positions[0].event, vec!["HScene_A1_S1"]);
 
     // Importing Anub_Creature.json (no source file, and character/animations only has "Anub")

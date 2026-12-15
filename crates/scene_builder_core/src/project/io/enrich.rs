@@ -322,7 +322,7 @@ impl Package {
                             continue;
                         };
                         if lookup_fnis_objects_in(&footik, &footik_tails, event).is_some() {
-                            pos.foot_ik_disable = true;
+                            pos.slal_opts.foot_ik_disable = true;
                         }
                     }
                 }
@@ -360,7 +360,7 @@ impl Package {
                             self.hkx_dirs.insert(stem, file.dir.clone());
                         }
                         if i == 0 {
-                            pos.fnis_options = file.options.clone();
+                            pos.slal_opts.fnis_opts = file.options.clone();
                         }
                     }
                 }

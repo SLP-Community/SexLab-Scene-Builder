@@ -41,6 +41,24 @@ where
     deserializer.deserialize_any(DeserializeVecOrString)
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+pub struct SlalOpts {
+    #[serde(default)]
+    pub schlong: i8,
+    #[serde(default)]
+    pub add_cum: i32,
+    #[serde(default)]
+    pub open_mouth: bool,
+    #[serde(default)]
+    pub silent: bool,
+    #[serde(default)]
+    pub strap_on: bool,
+    #[serde(default)]
+    pub foot_ik_disable: bool,
+    #[serde(default)]
+    pub fnis_opts: Vec<String>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Position {
     #[serde(deserialize_with = "deserialize_vec_or_string")]
@@ -57,19 +75,7 @@ pub struct Position {
 
     // Not used in .slr; kept for JSON/SLAL round-trip.
     #[serde(default)]
-    pub schlong: i8,
-    #[serde(default)]
-    pub add_cum: i32,
-    #[serde(default)]
-    pub open_mouth: bool,
-    #[serde(default)]
-    pub silent: bool,
-    #[serde(default)]
-    pub strap_on: bool,
-    #[serde(default)]
-    pub foot_ik_disable: bool,
-    #[serde(default)]
-    pub fnis_options: Vec<String>,
+    pub slal_opts: SlalOpts,
     #[serde(skip_serializing, default)]
     pub extra: Extra,
     #[serde(skip_serializing, default)]
@@ -93,13 +99,10 @@ impl Position {
             // Unused in binary
             sex: Default::default(),
             race: "Human".into(),
-            schlong: reference.map_or(0, |pos| pos.schlong),
-            add_cum: reference.map_or(0, |pos| pos.add_cum),
-            open_mouth: reference.map_or(false, |pos| pos.open_mouth),
-            silent: reference.map_or(false, |pos| pos.silent),
-            strap_on: reference.map_or(false, |pos| pos.strap_on),
-            foot_ik_disable: reference.map_or(false, |pos| pos.foot_ik_disable),
-            fnis_options: Default::default(),
+            slal_opts: reference.map_or_else(SlalOpts::default, |pos| SlalOpts {
+                fnis_opts: Default::default(),
+                ..pos.slal_opts.clone()
+            }),
             extra: Default::default(),
             scale: 1.0,
         }
@@ -162,7 +165,7 @@ impl Position {
             submissive: self.extra.submissive,
             vampire: self.extra.vampire,
             dead: self.extra.dead,
-            add_cum: self.add_cum,
+            add_cum: self.slal_opts.add_cum,
         }
     }
 }
