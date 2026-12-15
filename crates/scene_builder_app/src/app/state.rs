@@ -216,8 +216,9 @@ impl SceneBuilderApp {
     ) -> scene_builder_core::project::slal::import::SlalImportOptions {
         scene_builder_core::project::slal::import::SlalImportOptions {
             extra_slate_dirs: self.prefs.slate_log_dirs.iter().map(PathBuf::from).collect(),
-            fix_tags: self.prefs.fix_tags_on_import,
+            enforce_official_tags: self.prefs.enforce_official_tags,
             apply_slate: self.prefs.apply_slate_tags,
+            improve_action_tags: self.prefs.improve_action_tags,
         }
     }
 

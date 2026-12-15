@@ -159,21 +159,27 @@ fn general(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
 fn import(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {
     switch(
         ui,
-        "Fix tags on import",
-        "Runs the built-in tag-repair heuristics (submissive, vampire, futa, toys, etc.) on SLAL import.",
-        &mut state.draft.fix_tags_on_import,
+        "Enforce official tags",
+        "Renames and corrects tags to the official standards with built-in heuristics. May change tags the pack author chose. Doesn't rely on SLATE logs.",
+        &mut state.draft.enforce_official_tags,
     );
     switch(
         ui,
-        "Apply SLATE tags",
-        "Applies SLATE action-log tag additions and removals to matching scenes on SLAL import. Logs are read from the pack and from the folders below.",
+        "Improve action tags",
+        "Update action/interaction tags for a stage/position based on HentaiRim/ASL tags, when present.",
+        &mut state.draft.improve_action_tags,
+    );
+    switch(
+        ui,
+        "Insert SLATE tags",
+        "Adds and removes the tags listed in SLATE action logs on matching scenes. Logs are read from the directories added below.",
         &mut state.draft.apply_slate_tags,
     );
     ui.add_enabled_ui(state.draft.apply_slate_tags, |ui| {
         folder_list(
             ui,
             "SLATE log folders",
-            "Extra places to look for SLATE action logs when importing a SLAL pack.",
+            "Folders to read SLATE action logs from when importing an SLAL pack.",
             &mut state.draft.slate_log_dirs,
             action,
         );
@@ -239,8 +245,8 @@ fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
                 "pref_export_scope",
                 &mut state.draft.export_scope,
                 &[
-                    (ExportScope::Selected, "Selected pack only"),
-                    (ExportScope::All, "All packs"),
+                    (ExportScope::Selected, "Selected pack"),
+                    (ExportScope::All, "All packs (separate)"),
                     (ExportScope::AllUnified, "All packs (unified)"),
                 ],
             );

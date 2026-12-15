@@ -183,33 +183,6 @@ fn repair_package_processes_every_scene() {
 }
 
 #[test]
-fn repair_slal_pack_loads_action_logs_from_disk() {
-    let dir = std::env::temp_dir().join(format!("slsb_pipeline_actionlog_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("slate_actionlog.json"),
-        r#"{"stringList":{"slate.actionlog":["addtag,My Scene,fromdisk"]}}"#,
-    )
-    .unwrap();
-
-    let mut pkg = Package::new();
-    pkg.pack_name = "pack".into();
-    pkg.save_scene(make_scene(
-        "My Scene",
-        &[],
-        vec![position("ev", Sex::male(), "Human")],
-    ));
-
-    let result = repair_slal_pack(&mut pkg, &dir);
-    let _ = std::fs::remove_dir_all(&dir);
-
-    assert!(result.is_ok());
-    let scene = pkg.scenes.values().next().unwrap();
-    assert!(scene.tags.contains(&"fromdisk".to_string()));
-}
-
-#[test]
 fn flexible_futa_adds_futa_to_every_human_and_keeps_existing_sex() {
     let mut scene = make_scene(
         "Plain",

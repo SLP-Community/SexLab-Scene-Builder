@@ -13,7 +13,7 @@ use super::discovery;
 use super::offsets::{
     apply_legacy_center_adjust, invisfurn_furniture_offset, invisfurn_furniture_types,
 };
-use super::repair::pipeline::repair_package_with;
+use super::repair::pipeline::{RepairOptions, repair_package_with};
 use super::repair::slate::{SlateEntry, load_slate_actionlogs_dir};
 use crate::Progress;
 use crate::definitions::racekeys::map_legacy_to_racekey;
@@ -23,19 +23,21 @@ use crate::definitions::{NanoID, Node, Sex};
 /// Extra inputs for a SLAL import beyond the pack itself.
 #[derive(Debug, Clone)]
 pub struct SlalImportOptions {
+    /// The only places SLATE logs are read from.
     pub extra_slate_dirs: Vec<PathBuf>,
-    /// Whether to run the internal (non-SLATE) tag-fixing heuristics during the repair pass.
-    pub fix_tags: bool,
-    /// Whether to read and apply SLATE action logs.
+    pub enforce_official_tags: bool,
+    /// Insert tags from the SLATE logs in `extra_slate_dirs`.
     pub apply_slate: bool,
+    pub improve_action_tags: bool,
 }
 
 impl Default for SlalImportOptions {
     fn default() -> Self {
         Self {
             extra_slate_dirs: Vec::new(),
-            fix_tags: true,
+            enforce_official_tags: true,
             apply_slate: true,
+            improve_action_tags: true,
         }
     }
 }
@@ -124,8 +126,12 @@ impl Package {
             p.set_message("Repairing SLAL tags & positions…");
             p.set_fraction(0.8);
         }
-        let slate_entries = collect_slate_entries(pack_dir.as_deref(), options);
-        repair_package_with(&mut prjct, &slate_entries, options.fix_tags);
+        let slate_entries = collect_slate_entries(options);
+        let repair = RepairOptions {
+            enforce_official_tags: options.enforce_official_tags,
+            improve_action_tags: options.improve_action_tags,
+        };
+        repair_package_with(&mut prjct, &slate_entries, repair);
         log::info!("import timing: repair {:?}", t0.elapsed());
         prjct.canonicalize_tag_casing();
 
@@ -493,18 +499,12 @@ fn locate_json_and_pack_dir(path: PathBuf) -> Result<(PathBuf, Option<PathBuf>),
     }
 }
 
-/// SLATE/HentaiRim action logs from the pack folder plus any extra folders in `options`.
-fn collect_slate_entries(pack_dir: Option<&Path>, options: &SlalImportOptions) -> Vec<SlateEntry> {
+fn collect_slate_entries(options: &SlalImportOptions) -> Vec<SlateEntry> {
     let mut entries = Vec::new();
     if !options.apply_slate {
         return entries;
     }
-    let extra_dirs = options
-        .extra_slate_dirs
-        .iter()
-        .map(PathBuf::as_path)
-        .filter(|d| Some(*d) != pack_dir);
-    for dir in pack_dir.into_iter().chain(extra_dirs) {
+    for dir in options.extra_slate_dirs.iter().map(PathBuf::as_path) {
         match load_slate_actionlogs_dir(dir) {
             Ok(found) => {
                 log::info!(
