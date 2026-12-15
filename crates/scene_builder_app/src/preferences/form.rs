@@ -1,13 +1,12 @@
-//! Preferences form: one card per topic, plus the Reset / Apply / Cancel / OK footer.
+//! Preferences form: a sidebar of pages, plus the Apply / Cancel / OK footer.
 
-use egui::{Key, RichText};
+use egui::{Color32, Key, RichText};
 
-use super::state::{PrefsAction, PrefsEditorState};
+use super::state::{PrefsAction, PrefsEditorState, PrefsPage};
 use crate::config::constants;
 use crate::config::prefs::{ExportScope, Prefs};
 use crate::theme::mode::ThemePref;
 use crate::theme::{colors, sizing};
-use crate::widgets::common;
 
 /// Renders the form. Call inside a `CentralPanel` of the Preferences window's own viewport.
 pub(crate) fn prefs_form(ui: &mut egui::Ui, state: &mut PrefsEditorState) -> PrefsAction {
@@ -17,115 +16,110 @@ pub(crate) fn prefs_form(ui: &mut egui::Ui, state: &mut PrefsEditorState) -> Pre
         return PrefsAction::Cancel;
     }
 
-    // Footer first, so the scroll area takes the space that is left.
+    egui::Panel::left("prefs_sidebar")
+        .resizable(false)
+        .exact_size(sizing::PREFERENCES_SIDEBAR_W)
+        .show(ui, |ui| {
+            ui.spacing_mut().button_padding.y = sizing::PREFERENCES_NAV_PAD_Y;
+            ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
+                for page in PrefsPage::ALL {
+                    ui.selectable_value(&mut state.page, page, page.title());
+                }
+            });
+        });
+
     let dirty = state.is_dirty();
     egui::Panel::bottom("prefs_footer")
         .resizable(false)
-        .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(0, 8)))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                if ui
-                    .button(RichText::new("Reset all settings…").color(colors::BTN_DANGER))
-                    .on_hover_text(
-                        "Delete saved preferences and restore every default, including panel \
-                         and window sizes. Your project files are not touched.",
-                    )
-                    .clicked()
-                {
-                    state.confirm_reset = true;
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("OK").clicked() {
-                        action = PrefsAction::ApplyAndClose;
-                    }
-                    if ui.button("Cancel").clicked() {
-                        action = PrefsAction::Cancel;
-                    }
-                    if ui.add_enabled(dirty, egui::Button::new("Apply")).clicked() {
-                        action = PrefsAction::Apply;
-                    }
-                });
-            });
-        });
-    ui.separator();
+        .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 8)))
+        .show(ui, |ui| footer(ui, dirty, &mut action));
 
-    let body_w = ui.available_width().max(1.0);
-    egui::ScrollArea::vertical()
-        .id_salt("preferences_scroll")
-        .auto_shrink([false, false])
-        .hscroll(false)
-        .max_width(body_w)
-        .show(ui, |ui| {
-            let content_w = (body_w - sizing::SE_SCROLLBAR_ALLOWANCE).max(1.0);
-            let mut clip = ui.clip_rect();
-            clip.min.x = clip.min.x.max(ui.max_rect().min.x);
-            clip.max.x = clip.max.x.min(ui.max_rect().max.x);
-            ui.set_clip_rect(clip);
-            ui.allocate_ui_with_layout(
-                egui::vec2(content_w, 0.0),
-                egui::Layout::top_down(egui::Align::Min),
-                |ui| {
-                    ui.set_width(content_w);
-                    ui.set_max_width(content_w);
-                    let dark = ui.visuals().dark_mode;
-                    let accent = ui.visuals().text_color();
-                    card(ui, "Appearance", true, accent, dark, |ui| {
-                        appearance(ui, state)
-                    });
-                    card(ui, "Tags Fixing", true, accent, dark, |ui| {
-                        tags_fixing(ui, state, &mut action)
-                    });
-                    card(ui, "Export", true, accent, dark, |ui| export(ui, state));
-                    card(ui, "Stage Editor", true, accent, dark, |ui| {
-                        stage_editor(ui, state, &mut action)
-                    });
-                    card(ui, "Logs & Debug", false, accent, dark, |ui| {
-                        logs_debug(ui, state, &mut action)
-                    });
-                    card(ui, "About", false, accent, dark, about);
-                },
-            );
-        });
+    egui::CentralPanel::default().show(ui, |ui| {
+        ui.heading(state.page.title());
+        ui.add_space(sizing::PREFERENCES_ROW_GAP);
+        egui::ScrollArea::vertical()
+            .id_salt(("preferences_scroll", state.page.title()))
+            .auto_shrink([false, false])
+            .show(ui, |ui| match state.page {
+                PrefsPage::General => general(ui, state),
+                PrefsPage::Import => import(ui, state, &mut action),
+                PrefsPage::Export => export(ui, state),
+                PrefsPage::StageEditor => stage_editor(ui, state, &mut action),
+                PrefsPage::Advanced => advanced(ui, state, &mut action),
+                PrefsPage::About => about(ui),
+            });
+    });
 
     action
 }
 
-/// One collapsible section card followed by the standard gap.
-fn card(
-    ui: &mut egui::Ui,
-    title: &str,
-    default_open: bool,
-    accent: egui::Color32,
-    dark: bool,
-    add_contents: impl FnOnce(&mut egui::Ui),
-) {
-    common::draw_section_card(
-        ui,
-        title,
-        accent,
-        egui::Color32::TRANSPARENT,
-        dark,
-        default_open,
-        add_contents,
-    );
-    ui.add_space(sizing::SE_SECTION_GAP);
+fn footer(ui: &mut egui::Ui, dirty: bool, action: &mut PrefsAction) {
+    let accent = colors::palette(ui.visuals().dark_mode).accent;
+    let size = egui::vec2(sizing::PREFERENCES_BUTTON_W, ui.spacing().interact_size.y);
+    ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let ok = egui::Button::new(RichText::new("OK").color(Color32::WHITE))
+                .fill(accent)
+                .min_size(size);
+            if ui.add(ok).clicked() {
+                *action = PrefsAction::ApplyAndClose;
+            }
+            if ui.add(egui::Button::new("Cancel").min_size(size)).clicked() {
+                *action = PrefsAction::Cancel;
+            }
+            let apply = egui::Button::new("Apply").min_size(size);
+            if ui.add_enabled(dirty, apply).clicked() {
+                *action = PrefsAction::Apply;
+            }
+            if dirty {
+                ui.label(RichText::new("Unsaved changes").small().weak());
+            }
+        });
+    });
 }
 
-/// A labelled setting; the fixed label width keeps the controls in one column.
-fn row(ui: &mut egui::Ui, label: &str, tip: &str, add_control: impl FnOnce(&mut egui::Ui)) {
-    ui.horizontal(|ui| {
-        let size = egui::vec2(sizing::PREFERENCES_LABEL_W, ui.spacing().interact_size.y);
-        ui.allocate_ui_with_layout(
-            size,
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| {
-                ui.set_min_width(size.x);
-                if !label.is_empty() {
-                    common::info_label(ui, label, tip);
-                }
-            },
-        );
+/// A setting: title and explanation on the left, its control on the right.
+fn row(ui: &mut egui::Ui, title: &str, description: &str, add_control: impl FnOnce(&mut egui::Ui)) {
+    let muted = colors::palette(ui.visuals().dark_mode).text_muted;
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
         add_control(ui);
+        ui.add_space(sizing::PREFERENCES_ROW_GAP);
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.add(egui::Label::new(title).wrap());
+            ui.add(egui::Label::new(RichText::new(description).small().color(muted)).wrap());
+        });
+    });
+    ui.add_space(sizing::PREFERENCES_ROW_GAP / 2.0);
+    ui.separator();
+    ui.add_space(sizing::PREFERENCES_ROW_GAP / 2.0);
+}
+
+/// A row with an on/off switch.
+fn switch(ui: &mut egui::Ui, title: &str, description: &str, on: &mut bool) {
+    row(ui, title, description, |ui| {
+        let size = egui::vec2(sizing::PREFERENCES_TOGGLE_W, sizing::PREFERENCES_TOGGLE_H);
+        let (rect, mut response) = ui.allocate_exact_size(size, egui::Sense::click());
+        if response.clicked() {
+            *on = !*on;
+            response.mark_changed();
+        }
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), *on, title)
+        });
+        let p = colors::palette(ui.visuals().dark_mode);
+        let t = ui.ctx().animate_bool(response.id, *on);
+        let radius = rect.height() / 2.0;
+        let track = p.border_strong.lerp_to_gamma(p.accent, t);
+        ui.painter().rect_filled(rect, radius, track);
+        if response.has_focus() || response.hovered() {
+            let stroke = egui::Stroke::new(1.0_f32, p.accent_hover);
+            ui.painter()
+                .rect_stroke(rect, radius, stroke, egui::StrokeKind::Outside);
+        }
+        let x = egui::lerp((rect.left() + radius)..=(rect.right() - radius), t);
+        ui.painter()
+            .circle_filled(egui::pos2(x, rect.center().y), radius - 3.0, Color32::WHITE);
     });
 }
 
@@ -150,7 +144,7 @@ fn dropdown<T: Copy + PartialEq>(
         });
 }
 
-fn appearance(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
+fn general(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
     row(
         ui,
         "Theme",
@@ -162,27 +156,27 @@ fn appearance(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
     );
 }
 
-fn tags_fixing(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {
-    ui.checkbox(&mut state.draft.fix_tags_on_import, "Fix tags on import")
-        .on_hover_text(
-            "Runs the built-in tag-repair heuristics (submissive, vampire, futa, toys, etc.) on \
-             SLAL import.",
-        );
-    ui.checkbox(&mut state.draft.apply_slate_tags, "Apply SLATE tags")
-        .on_hover_text(
-            "Applies SLATE action-log tag additions and removals to the matching scenes on \
-             SLAL import. Logs are read from the pack and from the folders below.",
-        );
+fn import(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {
+    switch(
+        ui,
+        "Fix tags on import",
+        "Runs the built-in tag-repair heuristics (submissive, vampire, futa, toys, etc.) on SLAL import.",
+        &mut state.draft.fix_tags_on_import,
+    );
+    switch(
+        ui,
+        "Apply SLATE tags",
+        "Applies SLATE action-log tag additions and removals to matching scenes on SLAL import. Logs are read from the pack and from the folders below.",
+        &mut state.draft.apply_slate_tags,
+    );
     ui.add_enabled_ui(state.draft.apply_slate_tags, |ui| {
-        ui.indent("slate_dirs", |ui| {
-            folder_list(
-                ui,
-                "SLATE log folders",
-                "Extra places to look for SLATE action logs when importing a SLAL pack.",
-                &mut state.draft.slate_log_dirs,
-                action,
-            );
-        });
+        folder_list(
+            ui,
+            "SLATE log folders",
+            "Extra places to look for SLATE action logs when importing a SLAL pack.",
+            &mut state.draft.slate_log_dirs,
+            action,
+        );
     });
 }
 
@@ -209,7 +203,7 @@ fn folder_list(
     action: &mut PrefsAction,
 ) {
     ui.horizontal(|ui| {
-        common::info_label(ui, RichText::new(title).strong(), tip);
+        ui.label(title).on_hover_text(tip);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.small_button("Add folder…").clicked() {
                 *action = PrefsAction::PickSlateDir;
@@ -237,11 +231,8 @@ fn folder_list(
 fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
     row(
         ui,
-        "Export",
-        "For folder imports with several packs.\n\
-         Selected: only the open pack.\n\
-         All packs: each pack in its own folder.\n\
-         Unified: all packs in one folder, installed once.",
+        "Packs to export",
+        "For folder imports with several packs. All packs puts each in its own folder; unified puts them in one, installed once.",
         |ui| {
             dropdown(
                 ui,
@@ -255,42 +246,37 @@ fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
             );
         },
     );
-    ui.checkbox(
+    switch(
+        ui,
+        "Include animation .hkx files",
+        "Makes a standalone pack by copying each event’s animation next to its AnimList. Files come from the HKX folders you imported or browsed to; missing ones are skipped and reported.",
         &mut state.draft.include_hkx,
-        "Include animation .hkx files (standalone pack)",
-    )
-    .on_hover_text(
-        "Copies the animation .hkx file for every event the exported AnimLists use into the pack, \
-         next to its list, so the pack works without the original clips. Files are found through \
-         the HKX folders you imported or browsed to; events with no file are skipped and reported.",
     );
-    ui.checkbox(
-        &mut state.draft.include_slsb_json,
+    switch(
+        ui,
         "Include project .json",
-    )
-    .on_hover_text(
-        "Writes the project as SKSE/SexLab/Registry/Source/{PackName}.slsb.json inside SLSB exports.",
+        "Writes SKSE/SexLab/Registry/Source/{PackName}.slsb.json inside SLSB exports.",
+        &mut state.draft.include_slsb_json,
     );
-    ui.checkbox(
+    switch(
+        ui,
+        "Show the animation-clips tip",
+        "Before exporting, reminds you that .hkx clips aren’t written. Not shown when they are included.",
         &mut state.draft.show_export_clip_tip,
-        "Show the animation-clips tip before exporting",
-    )
-    .on_hover_text(
-        "Reminds you that export writes AnimLists and behaviors, not your .hkx clips. \
-         Not shown when animation .hkx files are included in the export.",
     );
-    ui.checkbox(
+    switch(
+        ui,
+        "Warn before merging",
+        "Ask before exporting into a non-empty folder. Matching files are overwritten.",
         &mut state.draft.warn_export_merge,
-        "Warn before merging into a non-empty folder",
-    )
-    .on_hover_text("Export soft-merges with what is already there and overwrites matching files.");
+    );
 }
 
 fn stage_editor(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {
     row(
         ui,
         "HKX preview",
-        "How the preview starts: expanded, or as a slim rail on the side of the stage editor.",
+        "How the preview starts in the stage editor.",
         |ui| {
             dropdown(
                 ui,
@@ -305,43 +291,61 @@ fn stage_editor(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut Pr
         "Skeleton",
         "Human skeleton.hkx used by the HKX preview.",
         |ui| {
-            if ui.button("Browse…").clicked() {
-                *action = PrefsAction::PickSkeleton;
-            }
             let chosen = state.draft.skeleton_hkx.is_some();
             if ui.add_enabled(chosen, egui::Button::new("Clear")).clicked() {
                 state.draft.skeleton_hkx = None;
             }
+            if ui.button("Browse…").clicked() {
+                *action = PrefsAction::PickSkeleton;
+            }
         },
     );
-    row(ui, "", "", |ui| match &state.draft.skeleton_hkx {
+    match &state.draft.skeleton_hkx {
         Some(path) => path_label(ui, path, std::path::Path::new(path).is_file()),
         None => {
             ui.label(RichText::new("No skeleton selected.").small().weak());
         }
-    });
+    }
 }
 
-fn logs_debug(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {
+fn advanced(ui: &mut egui::Ui, state: &mut PrefsEditorState, action: &mut PrefsAction) {
     #[cfg(windows)]
-    ui.checkbox(&mut state.draft.show_console, "Show console window")
-        .on_hover_text("Attaches a console for log output (also available as the --console flag).");
-    ui.checkbox(
+    switch(
+        ui,
+        "Show console window",
+        "Attaches a console for log output (also available as the --console flag).",
+        &mut state.draft.show_console,
+    );
+    switch(
+        ui,
+        "Keep decompiled Behavior XML",
+        "Writes a readable .xml beside every Behavior .hkx the export generates.",
         &mut state.draft.keep_behavior_xml,
-        "Keep decompiled Behavior XML next to generated .hkx",
-    )
-    .on_hover_text("Writes a readable .xml beside every Behavior .hkx the export generates.");
-    if let Some(dir) = Prefs::data_dir() {
-        ui.label(RichText::new(dir.display().to_string()).small().weak());
-    }
-    ui.horizontal(|ui| {
-        if ui.button("Open settings folder").clicked() {
-            *action = PrefsAction::OpenDataDir;
-        }
-        if ui.button("Open log file").clicked() {
-            *action = PrefsAction::OpenLogFile;
-        }
-    });
+    );
+    let data_dir = Prefs::data_dir().map(|d| d.display().to_string());
+    row(
+        ui,
+        "Files",
+        data_dir.as_deref().unwrap_or("Settings and logs."),
+        |ui| {
+            if ui.button("Open log file").clicked() {
+                *action = PrefsAction::OpenLogFile;
+            }
+            if ui.button("Open folder").clicked() {
+                *action = PrefsAction::OpenDataDir;
+            }
+        },
+    );
+    row(
+        ui,
+        "Reset all settings",
+        "Restores every default, including panel and window sizes. Project files are not touched.",
+        |ui| {
+            if ui.button(RichText::new("Reset…").color(colors::BTN_DANGER)).clicked() {
+                state.confirm_reset = true;
+            }
+        },
+    );
 }
 
 fn about(ui: &mut egui::Ui) {

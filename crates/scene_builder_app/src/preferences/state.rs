@@ -85,8 +85,41 @@ pub(crate) enum PrefsAction {
     OpenLogFile,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PrefsPage {
+    General,
+    Import,
+    Export,
+    StageEditor,
+    Advanced,
+    About,
+}
+
+impl PrefsPage {
+    pub const ALL: [PrefsPage; 6] = [
+        Self::General,
+        Self::Import,
+        Self::Export,
+        Self::StageEditor,
+        Self::Advanced,
+        Self::About,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::General => "General",
+            Self::Import => "Import",
+            Self::Export => "Export",
+            Self::StageEditor => "Stage Editor",
+            Self::Advanced => "Advanced",
+            Self::About => "About",
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct PrefsEditorState {
+    pub page: PrefsPage,
     /// The settings as last applied; the draft is "dirty" when it differs.
     original: PrefsDraft,
     pub draft: PrefsDraft,
@@ -100,6 +133,7 @@ impl PrefsEditorState {
     pub fn new(prefs: &Prefs) -> Self {
         let draft = PrefsDraft::from_prefs(prefs);
         Self {
+            page: PrefsPage::General,
             original: draft.clone(),
             draft,
             confirm_close: false,

@@ -75,9 +75,14 @@ mod stage_editor_window {
     pub const PREVIEW_W: f32 = 420.0;
 }
 
-pub const PREFERENCES_WINDOW_W: f32 = 560.0; // Fixed size of the Preferences window.
-pub const PREFERENCES_WINDOW_H: f32 = 640.0;
-pub const PREFERENCES_LABEL_W: f32 = 110.0;
+pub const PREFERENCES_WINDOW_W: f32 = 700.0; // Fixed size of the Preferences window.
+pub const PREFERENCES_WINDOW_H: f32 = 500.0;
+pub const PREFERENCES_SIDEBAR_W: f32 = 150.0;
+pub const PREFERENCES_NAV_PAD_Y: f32 = 7.0;
+pub const PREFERENCES_ROW_GAP: f32 = 10.0;
+pub const PREFERENCES_TOGGLE_W: f32 = 34.0;
+pub const PREFERENCES_TOGGLE_H: f32 = 18.0;
+pub const PREFERENCES_BUTTON_W: f32 = 72.0;
 pub const PREFERENCES_DROPDOWN_W: f32 = 180.0;
 
 pub const MAIN_WINDOW_W: f32 = 1280.0; // Default inner size for the main application window.
