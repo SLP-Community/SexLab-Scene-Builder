@@ -7,6 +7,11 @@ use crate::theme::{colors, sizing};
 use crate::widgets::panel_collapse;
 
 impl App for SceneBuilderApp {
+    // Panel strokes and separators blend over this, so it must match the theme.
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        visuals.panel_fill.to_normalized_gamma_f32()
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
@@ -95,7 +100,6 @@ impl App for SceneBuilderApp {
         let left_range = sizing::left_sidebar_range(screen_w);
         let left_frame = egui::Frame::side_top_panel(&ctx.global_style())
             .fill(panel_fill)
-            .stroke(panel_stroke)
             .inner_margin(egui::Margin::same(sizing::PANEL_MARGIN));
         let left_open = ctx.animate_bool_with_time(
             egui::Id::unique("left_panel_open"),
@@ -110,7 +114,6 @@ impl App for SceneBuilderApp {
                 .frame(
                     egui::Frame::side_top_panel(&ctx.global_style())
                         .fill(panel_fill)
-                        .stroke(panel_stroke)
                         .inner_margin(egui::Margin::same(3)),
                 )
                 .show(ui, |ui| {

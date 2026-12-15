@@ -112,6 +112,7 @@ pub struct SceneBuilderApp {
     pub(crate) status: String,
     pub(crate) clone_to: Option<NanoID>,
     pub(crate) clone_to_search: String,
+    pub(crate) scene_search: String,
     /// "Clone to…" target project: index into `slal_candidates`, or `None` = current project.
     pub(crate) clone_to_pack: Option<usize>,
     /// Target project's package once loaded (scenes listed as clone targets).
@@ -192,6 +193,7 @@ impl SceneBuilderApp {
             status: String::new(),
             clone_to: None,
             clone_to_search: String::new(),
+            scene_search: String::new(),
             clone_to_pack: None,
             clone_to_loaded: None,
             clone_to_loading: None,

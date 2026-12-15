@@ -76,8 +76,15 @@ impl SceneBuilderApp {
         ui.separator();
 
         if ui.add(egui::Button::new("+  New Scene").frame(false)).clicked() {
+            self.scene_search.clear();
             self.add_blank_scene();
         }
+
+        ui.add(
+            egui::TextEdit::singleline(&mut self.scene_search)
+                .hint_text(RichText::new("Search scenes").color(muted).italics())
+                .desired_width(full),
+        );
 
         let mut to_delete: Option<NanoID> = None;
         let mut to_select: Option<NanoID> = None;
@@ -87,17 +94,35 @@ impl SceneBuilderApp {
         } else {
             "Scenes".to_string()
         };
+        let query = self.scene_search.to_lowercase();
+        let mut scenes: Vec<_> = self
+            .package
+            .scenes
+            .iter()
+            .map(|(id, scene)| {
+                let label = if scene.name.is_empty() {
+                    id.0.clone()
+                } else {
+                    scene.name.clone()
+                };
+                (id, scene, label)
+            })
+            .filter(|(_, _, label)| label.to_lowercase().contains(&query))
+            .collect();
+        scenes.sort_by_cached_key(|(_, _, label)| {
+            let words: Vec<_> = label.split_whitespace().collect();
+            words.join(" ").to_lowercase()
+        });
+
         egui::ScrollArea::vertical().show(ui, |ui| {
             egui::CollapsingHeader::new(RichText::new(header).strong())
                 .default_open(true)
                 .show(ui, |ui| {
-                    for (id, scene) in &self.package.scenes {
+                    ui.spacing_mut().item_spacing.y = sizing::SCENE_LIST_ROW_GAP;
+                    ui.spacing_mut().button_padding.y = sizing::SCENE_LIST_PAD_Y;
+                    for (id, scene, label) in &scenes {
+                        let id = *id;
                         let selected = self.selected_scene.as_ref() == Some(id);
-                        let label = if scene.name.is_empty() {
-                            id.0.clone()
-                        } else {
-                            scene.name.clone()
-                        };
                         ui.horizontal(|ui| {
                             // Long scene names get an ellipsis instead of widening the panel.
                             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
@@ -106,7 +131,7 @@ impl SceneBuilderApp {
                                 scene.has_warnings,
                                 sizing::SCENE_STATUS_ICON_SIZE,
                             );
-                            let resp = ui.selectable_label(selected, &label).on_hover_text(&label);
+                            let resp = ui.selectable_label(selected, label).on_hover_text(label);
                             if resp.clicked() {
                                 to_select = Some(id.clone());
                             }
