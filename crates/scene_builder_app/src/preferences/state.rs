@@ -12,6 +12,7 @@ pub(crate) struct PrefsDraft {
     pub keep_behavior_xml: bool,
     pub export_scope: ExportScope,
     pub include_hkx: bool,
+    pub include_slsb_json: bool,
     pub show_export_clip_tip: bool,
     pub warn_export_merge: bool,
     pub hkx_preview_open: bool,
@@ -29,6 +30,7 @@ impl PrefsDraft {
             keep_behavior_xml: p.keep_behavior_xml,
             export_scope: p.export_scope,
             include_hkx: p.include_hkx,
+            include_slsb_json: p.include_slsb_json,
             show_export_clip_tip: !p.hide_export_clip_tip,
             warn_export_merge: !p.hide_export_merge_warn,
             hkx_preview_open: p.hkx_preview_open,
@@ -46,6 +48,7 @@ impl PrefsDraft {
         p.keep_behavior_xml = self.keep_behavior_xml;
         p.export_scope = self.export_scope;
         p.include_hkx = self.include_hkx;
+        p.include_slsb_json = self.include_slsb_json;
         p.hide_export_clip_tip = !self.show_export_clip_tip;
         p.hide_export_merge_warn = !self.warn_export_merge;
         p.hkx_preview_open = self.hkx_preview_open;

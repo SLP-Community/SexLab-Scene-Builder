@@ -263,6 +263,13 @@ fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
          the HKX folders you imported or browsed to; events with no file are skipped and reported.",
     );
     ui.checkbox(
+        &mut state.draft.include_slsb_json,
+        "Include project .json",
+    )
+    .on_hover_text(
+        "Writes the project as SKSE/SexLab/Registry/Source/{PackName}.slsb.json inside SLSB exports.",
+    );
+    ui.checkbox(
         &mut state.draft.show_export_clip_tip,
         "Show the animation-clips tip before exporting",
     )

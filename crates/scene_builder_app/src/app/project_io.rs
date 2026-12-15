@@ -94,6 +94,7 @@ impl SceneBuilderApp {
         let options = self.slal_import_options();
         let export_opts = project::ExportOptions {
             include_hkx: self.prefs.include_hkx.then(|| self.hkx_index.clone()),
+            include_slsb_json: self.prefs.include_slsb_json,
         };
         let tx = self.job_tx.clone();
         self.job = JobUi {

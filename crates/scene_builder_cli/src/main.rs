@@ -48,6 +48,8 @@ enum Commands {
         hkx_roots: Vec<PathBuf>,
         #[arg(long = "include-hkx", requires = "hkx_roots")]
         include_hkx: bool,
+        #[arg(long = "include-slsb-json")]
+        include_slsb_json: bool,
     },
     /// Export classic SLAL JSON from an SLSB project (refuses branching scenes)
     #[command(name = "export-slal")]
@@ -169,6 +171,7 @@ fn build(
     with_slal: bool,
     hkx_roots: &[PathBuf],
     include_hkx: bool,
+    include_slsb_json: bool,
 ) -> Result<(), String> {
     validate_io(&in_path, &out_dir, "input project file")?;
 
@@ -178,7 +181,7 @@ fn build(
     warn_unresolved_hkx(&project, index.as_ref());
     let opts = ExportOptions {
         include_hkx: if include_hkx { index } else { None },
-        ..Default::default()
+        include_slsb_json,
     };
     project.build(out_dir.clone(), &opts).map_err(|e| e.to_string())?;
     if with_slal {
@@ -276,7 +279,15 @@ fn main() -> ExitCode {
             slal,
             hkx_roots,
             include_hkx,
-        } => build(in_path, out_dir, slal, &hkx_roots, include_hkx),
+            include_slsb_json,
+        } => build(
+            in_path,
+            out_dir,
+            slal,
+            &hkx_roots,
+            include_hkx,
+            include_slsb_json,
+        ),
         Commands::ExportSLAL {
             in_path,
             out_dir,

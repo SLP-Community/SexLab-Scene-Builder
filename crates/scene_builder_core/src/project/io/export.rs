@@ -1,6 +1,8 @@
 use std::fs;
+use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
+use super::super::constants::SLSB_SOURCE_DIR;
 use super::super::package::Package;
 use crate::behavior_gen::hkx::include::copy_animation_hkx_under;
 use crate::behavior_gen::hkx::index::HkxIndex;
@@ -16,6 +18,7 @@ pub enum ExportKind {
 #[derive(Clone, Default)]
 pub struct ExportOptions {
     pub include_hkx: Option<HkxIndex>,
+    pub include_slsb_json: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -127,6 +130,9 @@ impl Package {
         let mut report = ExportReport::default();
         self.write_pack_merged(&root_dir, |staging| {
             self.write_binary_file(staging)?;
+            if opts.include_slsb_json {
+                self.write_slsb_json(staging)?;
+            }
             self.write_fnis_files_slsb(staging)?;
             self.generate_behaviors(staging)?;
             bundle_hkx(staging, opts, &mut report)?;
@@ -137,6 +143,15 @@ impl Package {
             root_dir.to_str().unwrap_or_default()
         );
         Ok(report)
+    }
+
+    fn write_slsb_json(&self, root_dir: &Path) -> Result<(), std::io::Error> {
+        let target_dir = root_dir.join(SLSB_SOURCE_DIR);
+        fs::create_dir_all(&target_dir)?;
+        let file =
+            fs::File::create(target_dir.join(format!("{}.slsb.json", self.fnis_mod_name())))?;
+        serde_json::to_writer_pretty(BufWriter::new(file), self)?;
+        Ok(())
     }
 
     pub(crate) fn generate_behaviors(&self, root_dir: &Path) -> Result<(), std::io::Error> {
