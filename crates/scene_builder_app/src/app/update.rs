@@ -342,10 +342,10 @@ impl App for SceneBuilderApp {
                     });
             });
 
+        self.poll_stage_editor_actions(ctx);
         self.maybe_render_stage_editor_viewport(ctx);
         self.maybe_render_preferences_viewport(ctx);
         self.block_input_behind_child_windows(ctx);
-        self.poll_stage_editor_actions(ctx);
         self.poll_preferences_actions(ctx);
         self.poll_hkx_preview();
         self.modals(ctx);

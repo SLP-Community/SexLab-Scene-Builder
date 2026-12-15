@@ -160,6 +160,7 @@ impl SceneBuilderApp {
                 // Deferred and embedded viewports both need content drawn.
                 let ctx = ui.ctx().clone();
                 if close_signal.load(Ordering::Relaxed) {
+                    ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                     ctx.request_repaint_of(ViewportId::ROOT);
                     return;
                 }
@@ -171,6 +172,7 @@ impl SceneBuilderApp {
                         b.editor.confirm_close = true;
                     } else {
                         b.pending_action = Some(StageEditorAction::Cancel);
+                        ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                         ctx.request_repaint_of(egui::ViewportId::ROOT);
                     }
                     return;
@@ -273,7 +275,7 @@ impl SceneBuilderApp {
             });
     }
 
-    /// Polls the bridge for actions from the child viewport's callback. Called from the main update, after
+    /// Polls the bridge for actions from the child viewport's callback. Called from the main update, before
     /// `maybe_render_stage_editor_viewport`.
     pub(crate) fn poll_stage_editor_actions(&mut self, ctx: &Context) {
         let bridge = match &self.stage_editor_bridge {

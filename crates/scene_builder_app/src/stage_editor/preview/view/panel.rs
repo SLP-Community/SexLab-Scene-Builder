@@ -54,7 +54,7 @@ pub fn advance(ctx: &Context, st: &mut PreviewState) {
             st.playing = false;
         }
     }
-    ctx.request_repaint();
+    ctx.request_repaint_after(std::time::Duration::from_millis(16));
 }
 
 /// Returns true when the user asked to pick another skeleton.
