@@ -13,6 +13,7 @@ pub enum ExportScope {
     #[default]
     Selected,
     All,
+    AllUnified,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

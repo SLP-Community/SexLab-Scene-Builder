@@ -238,9 +238,10 @@ fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
     row(
         ui,
         "Export",
-        "Applies when a folder import found several packs (the dropdown in the left panel). \
-         The selected pack is exported with your edits; All packs also exports the others, \
-         each as imported from its SLAL files.",
+        "For folder imports with several packs.\n\
+         Selected: only the open pack.\n\
+         All packs: each pack in its own folder.\n\
+         Unified: all packs in one folder, installed once.",
         |ui| {
             dropdown(
                 ui,
@@ -249,6 +250,7 @@ fn export(ui: &mut egui::Ui, state: &mut PrefsEditorState) {
                 &[
                     (ExportScope::Selected, "Selected pack only"),
                     (ExportScope::All, "All packs"),
+                    (ExportScope::AllUnified, "All packs (unified)"),
                 ],
             );
         },

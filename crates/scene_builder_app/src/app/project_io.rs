@@ -65,7 +65,16 @@ impl SceneBuilderApp {
     }
 
     pub(crate) fn export_dir_chosen(&mut self, path: PathBuf, kind: project::ExportKind) {
-        let (_, write_roots) = self.package.resolve_export_paths(&path, kind);
+        // Unified export checks the one shared folder, not each pack's own.
+        let write_roots = if self.prefs.export_scope == ExportScope::AllUnified {
+            let root = self.unified_root(&path);
+            match kind {
+                project::ExportKind::Both => vec![root.join("SLSB"), root.join("SLAL")],
+                _ => vec![root],
+            }
+        } else {
+            self.package.resolve_export_paths(&path, kind).1
+        };
         let would_merge = write_roots.iter().any(|p| project::dir_nonempty(p));
         if would_merge && !self.prefs.hide_export_merge_warn {
             self.export_confirm = Some(ExportConfirm::Merge {
@@ -78,10 +87,18 @@ impl SceneBuilderApp {
         }
     }
 
+    // Shared folder for the unified export: {parent}/SLSB Conversions.
+    fn unified_root(&self, parent: &std::path::Path) -> PathBuf {
+        parent.join("SLSB Conversions")
+    }
+
     pub(crate) fn start_export(&mut self, parent: PathBuf, kind: project::ExportKind) {
         let pack = self.package.clone();
+        let unified = self.prefs.export_scope == ExportScope::AllUnified;
+        // Unified: every pack soft-merges into this one folder instead of its own.
+        let shared_root = unified.then(|| self.unified_root(&parent));
         // With "All projects", the other entries of the project dropdown are exported too.
-        let others: Vec<(PathBuf, String)> = if self.prefs.export_scope == ExportScope::All {
+        let others: Vec<(PathBuf, String)> = if self.prefs.export_scope != ExportScope::Selected {
             self.slal_candidates
                 .iter()
                 .enumerate()
@@ -115,7 +132,7 @@ impl SceneBuilderApp {
 
             progress.set_message("Writing the selected project…");
             progress.set_fraction(constants::PROGRESS_EXPORT_WRITING);
-            match export_pack(&pack, &parent, kind, &export_opts) {
+            match export_pack(&pack, &parent, shared_root.as_deref(), kind, &export_opts) {
                 Ok((root, r)) => {
                     exported += 1;
                     last_root = root;
@@ -133,7 +150,9 @@ impl SceneBuilderApp {
                 );
                 let result =
                     project::package::Package::import_slal_pack_with(path.clone(), None, &options)
-                        .and_then(|other| export_pack(&other, &parent, kind, &export_opts));
+                        .and_then(|other| {
+                            export_pack(&other, &parent, shared_root.as_deref(), kind, &export_opts)
+                        });
                 match result {
                     Ok((root, r)) => {
                         exported += 1;
@@ -177,7 +196,7 @@ impl SceneBuilderApp {
                     ok: true,
                     message: format!(
                         "Exported {total} projects to {}.{hkx_note}",
-                        parent.display()
+                        shared_root.as_deref().unwrap_or(&parent).display()
                     ),
                 }
             };
@@ -515,10 +534,15 @@ impl SceneBuilderApp {
 fn export_pack(
     pack: &project::package::Package,
     parent: &std::path::Path,
+    shared_root: Option<&std::path::Path>,
     kind: project::ExportKind,
     opts: &project::ExportOptions,
 ) -> Result<(PathBuf, project::ExportReport), String> {
-    let (root, _) = pack.resolve_export_paths(parent, kind);
+    // Shared root if given, else the usual parent/{PackName}.
+    let root = match shared_root {
+        Some(r) => r.to_path_buf(),
+        None => pack.resolve_export_paths(parent, kind).0,
+    };
     let report = pack.export_into(&root, kind, opts)?;
     Ok((root, report))
 }
