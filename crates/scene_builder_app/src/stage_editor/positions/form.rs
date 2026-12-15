@@ -23,7 +23,7 @@ pub(crate) fn render_position_form(
     common::assert_fill_width(ui);
     ui.spacing_mut().item_spacing.y = sizing::FORM_ROW_GAP;
 
-    // Left: HKX, Event Name, AnimObjects + Climax, Stripping. Right: Position Tags and Offset.
+    // Left: HKX, Event Name, AnimObjects + Climax box, Stripping. Right: Position Tags and Offset.
     let sp = ui.spacing().item_spacing.x;
     let sep = sizing::FORM_3COL_SEP_GAP;
     let avail = ui.available_width();
@@ -118,17 +118,19 @@ pub(crate) fn render_position_form(
 
                 card_gap(ui);
 
-                // AnimObjects and Climax: their own bordered section
-                section_box(
-                    ui,
-                    "AnimObjects",
-                    Some(
-                        "Editor ID(s) of any AnimObject(s) to attach for this position. \
-                         Spaces or commas both work as separators - normalized to commas on save.",
-                    ),
-                    false,
-                    None,
-                    |ui| {
+                // AnimObjects and Climax: their own bordered box
+                let box_fill = colors::palette(ui.visuals().dark_mode)
+                    .tag_group
+                    .section_inner
+                    .wash;
+                plain_box(ui, box_fill, |ui| {
+                    ui.horizontal(|ui| {
+                        common::info_label(
+                            ui,
+                            "AnimObjects",
+                            "Editor ID(s) of any AnimObject(s) to attach for this position. \
+                             Spaces or commas both work as separators - normalized to commas on save.",
+                        );
                         common::styled_input(ui, |ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut pos.anim_obj)
@@ -143,13 +145,13 @@ pub(crate) fn render_position_form(
                                     .desired_width(ui.available_width()),
                             );
                         });
-                        ui.horizontal(|ui| {
-                            if chip::circle_chip(ui, pos.climax, "Climax", true).clicked() {
-                                pos.climax = !pos.climax;
-                            }
-                        });
-                    },
-                );
+                    });
+                    ui.horizontal(|ui| {
+                        if chip::circle_chip(ui, pos.climax, "Climax", true).clicked() {
+                            pos.climax = !pos.climax;
+                        }
+                    });
+                });
 
                 card_gap(ui);
 

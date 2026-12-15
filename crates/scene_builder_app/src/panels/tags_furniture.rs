@@ -233,6 +233,7 @@ impl SceneBuilderApp {
                                         clamp: bool| {
                     ui.horizontal(|ui| {
                         common::offset_label(ui, label);
+                        ui.spacing_mut().interact_size.x = sizing::FURN_OFFSET_VALUE_BOX_W;
                         let reserve = sizing::FURN_OFFSET_VALUE_BOX_W + ui.spacing().item_spacing.x;
                         ui.spacing_mut().slider_width =
                             (ui.available_width() - reserve).max(sizing::FURN_OFFSET_SLIDER_MIN_W);
