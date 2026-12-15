@@ -34,7 +34,7 @@ impl SceneBuilderApp {
                         self.add_blank_scene();
                     }
                     ui.add_space(sizing::NO_SCENE_BTN_GAP);
-                    let import_slal = egui::Button::new("Import SLAL…")
+                    let import_slal = egui::Button::new("Import SLAL Dir")
                         .stroke(egui::Stroke::new(
                             sizing::PANEL_STROKE,
                             colors::border(dark),

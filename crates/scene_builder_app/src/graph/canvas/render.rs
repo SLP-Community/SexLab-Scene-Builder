@@ -641,12 +641,7 @@ pub(crate) fn render_graph_canvas_ui(
                 ),
                 (NodeHeaderButton::CloneTo, "Clone to…", true, false),
                 (NodeHeaderButton::Root, "Mark as root", !is_root, false),
-                (
-                    NodeHeaderButton::Unlink,
-                    "Remove connections",
-                    has_links,
-                    false,
-                ),
+                (NodeHeaderButton::Unlink, "Remove links", has_links, false),
                 (NodeHeaderButton::Delete, "Delete", true, true),
             ];
             let labels: Vec<&str> = items.iter().map(|(_, label, ..)| *label).collect();

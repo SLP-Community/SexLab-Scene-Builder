@@ -206,8 +206,12 @@ pub(crate) fn render_position_form(
 
                 card_gap(ui);
 
-                // Offset: its own bordered section, same slider style as the furniture offsets
-                section_box(ui, "Offset", None, false, None, |ui| {
+                // Offsets: their own bordered box, same slider style as the furniture offsets
+                let offset_fill = colors::palette(ui.visuals().dark_mode)
+                    .tag_group
+                    .section_inner
+                    .wash;
+                plain_box(ui, offset_fill, |ui| {
                     ui.spacing_mut().item_spacing =
                         egui::vec2(sizing::FURN_OFFSET_GRID_SPACING.0, sizing::FORM_ROW_GAP);
                     let offset = &mut pos.offset;

@@ -71,7 +71,7 @@ pub(crate) fn draw_node_header_buttons(
         ),
         (
             NodeHeaderButton::Unlink,
-            "Remove connections",
+            "Remove links",
             colors::GRAPH_NODE_TEXT,
         ),
         (NodeHeaderButton::Delete, "Delete", colors::BTN_DANGER),

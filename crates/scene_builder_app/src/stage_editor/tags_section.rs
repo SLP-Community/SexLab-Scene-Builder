@@ -23,6 +23,7 @@ pub(crate) fn render_stage_tags(
             let result = egui::ScrollArea::vertical()
                 .id_salt("stage_tags_scroll")
                 .max_height(sizing::SE_TAGS_MAX_H)
+                .min_scrolled_height(sizing::SE_TAGS_MAX_H)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     tag_card::render_scene_tags_card(

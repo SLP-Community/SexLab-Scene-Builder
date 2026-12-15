@@ -288,7 +288,7 @@ pub const TOAST_GLYPH_SIZE: f32 = 15.0; // Toast glyph (emoji) size.
 
 pub const SE_SCROLLBAR_ALLOWANCE: f32 = 14.0; // Width reserved for the body scrollbar.
 pub const SE_LABEL_COL_W: f32 = 96.0; // Stage fields: label column width.
-pub const SE_TAGS_MAX_H: f32 = 170.0; // Stage Tags card: max height of the tag area before it scrolls.
+pub const SE_TAGS_MAX_H: f32 = 300.0; // Stage Tags card: max height of the tag area before it scrolls.
 pub const SE_BEFORE_ERROR: f32 = 4.0; // Spacing before error label.
 pub const SE_STAGE_COL_GAP: f32 = 8.0; // Gap between the two boxes inside the Stage section.
 pub const SE_SECTION_GAP: f32 = 8.0; // Vertical gap between the editor's stacked section cards.

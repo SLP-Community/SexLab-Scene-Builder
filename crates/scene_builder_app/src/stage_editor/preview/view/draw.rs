@@ -89,7 +89,7 @@ fn problem_text(a: &Actor) -> Option<String> {
     }
     a.parts.iter().find_map(|p| match &p.state {
         ActorState::Missing => Some(format!(
-            "Can't find \"{}.hkx\".\nImport its SLAL pack, or pick the file with Choose\u{2026}.",
+            "Can't find \"{}.hkx\".\nImport its SLAL Dir, or pick the file with Choose\u{2026}.",
             p.event
         )),
         ActorState::Loading => Some("Loading animation\u{2026}".into()),

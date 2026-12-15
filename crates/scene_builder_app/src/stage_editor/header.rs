@@ -220,6 +220,7 @@ fn length_row(ui: &mut egui::Ui, state: &mut StageEditorState) {
         );
         // Seconds in the UI, milliseconds in the data. Same slider style as the Scale control.
         let mut secs = (state.draft.extra.fixed_len / 1000.0) as f64;
+        ui.spacing_mut().interact_size.x = sizing::FURN_OFFSET_VALUE_BOX_W;
         let reserve = sizing::FURN_OFFSET_VALUE_BOX_W + ui.spacing().item_spacing.x;
         ui.spacing_mut().slider_width =
             (ui.available_width() - reserve).max(sizing::FURN_OFFSET_SLIDER_MIN_W);
