@@ -300,7 +300,7 @@ fn apply_event_to_position(
 ) -> Result<(), String> {
     let id: String = evt["id"].as_str().ok_or("Missing id attribute")?.into();
     // `event` is repointed at the real .hkx later on pack import
-    edit_position.event_name = id.clone();
+    edit_position.slal_opts.event_name = id.clone();
     edit_position.event = vec![id];
     edit_position.slal_opts.add_cum = actor_add_cum;
 

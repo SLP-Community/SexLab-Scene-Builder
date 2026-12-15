@@ -10,7 +10,7 @@ fn tags(items: &[&str]) -> Vec<String> {
 fn position(event: &str, sex: Sex, race: &str) -> Position {
     let mut p = Position::new(None);
     p.event = vec![event.to_string()];
-    p.event_name = event.to_string();
+    p.slal_opts.event_name = event.to_string();
     p.sex = sex;
     p.race = race.to_string();
     p

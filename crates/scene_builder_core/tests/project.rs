@@ -381,7 +381,7 @@ fn slal_import_sets_event_name_from_stage_id() {
     let names: Vec<_> = scene
         .stages
         .iter()
-        .flat_map(|s| s.positions.iter().map(|p| p.event_name.clone()))
+        .flat_map(|s| s.positions.iter().map(|p| p.slal_opts.event_name.clone()))
         .collect();
     assert_eq!(
         names,
@@ -394,7 +394,7 @@ fn slal_import_sets_event_name_from_stage_id() {
     );
     for stage in &scene.stages {
         for pos in &stage.positions {
-            assert_eq!(pos.event, vec![pos.event_name.clone()]);
+            assert_eq!(pos.event, vec![pos.slal_opts.event_name.clone()]);
         }
     }
     let _ = fs::remove_dir_all(&tmp);
@@ -402,7 +402,7 @@ fn slal_import_sets_event_name_from_stage_id() {
 
 fn named_pos(event: &str, name: &str) -> Position {
     let mut p = test_pos(event);
-    p.event_name = name.into();
+    p.slal_opts.event_name = name.into();
     p
 }
 
@@ -496,7 +496,7 @@ fn resolve_events_rewrites_prefixed_ids_to_real_hkx_names() {
     .unwrap();
 
     let mut p1 = test_pos("Anubs_ABG_A1_S1");
-    p1.event_name = "Anubs_ABG_A1_S1".into();
+    p1.slal_opts.event_name = "Anubs_ABG_A1_S1".into();
     let mut s1 = test_stage("s1", vec![p1], "");
     s1.name = "Anubs_ABG_S1".into();
     let s2 = test_stage("s2", vec![test_pos("Anubs_ABG_A1_S2")], "");
@@ -515,7 +515,10 @@ fn resolve_events_rewrites_prefixed_ids_to_real_hkx_names() {
     let scene = pack.scenes.values().next().unwrap();
     let ev = |i: usize| scene.stages[i].positions[0].event[0].clone();
     assert_eq!(ev(0), "ABG_A1_S1");
-    assert_eq!(scene.stages[0].positions[0].event_name, "Anubs_ABG_A1_S1");
+    assert_eq!(
+        scene.stages[0].positions[0].slal_opts.event_name,
+        "Anubs_ABG_A1_S1"
+    );
     assert_eq!(ev(1), "ABG_A1_S2");
     assert_eq!(ev(2), "Solo_A1_S1");
     assert_eq!(ev(3), "Anubs_Missing_A1_S1");
@@ -751,19 +754,14 @@ fn billy_human_build_writes_detectable_layout() {
 
 #[test]
 fn slal_export_writes_add_cum_only_when_set() {
-    let mut set = female_slot();
-    set.add_cum = 3;
-    let unset = female_slot();
-    let stage = test_stage(
-        "stg1",
-        vec![test_pos("CumAnim_A1_S1"), test_pos("CumAnim_A2_S1")],
-        "",
-    );
+    let mut set_pos = test_pos("CumAnim_A1_S1");
+    set_pos.slal_opts.add_cum = 3;
+    let stage = test_stage("stg1", vec![set_pos, test_pos("CumAnim_A2_S1")], "");
     let scene = Scene {
         name: "Cum Test".into(),
         tags: vec!["Vaginal".into(), "Creampie".into()],
         stages: vec![stage],
-        positions: vec![set, unset],
+        positions: vec![female_slot(), female_slot()],
         ..Default::default()
     };
     let anim = scene_to_slal_animation(&scene).unwrap();

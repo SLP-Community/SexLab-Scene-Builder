@@ -148,7 +148,7 @@ impl Package {
         }
         let tail_listed = |key: &str| key.get(4..).is_some_and(|t| listed.contains(t));
         let present = |pos: &Position| -> bool {
-            let name = pos.event_name.trim().to_ascii_lowercase();
+            let name = pos.slal_opts.event_name.trim().to_ascii_lowercase();
             let first = pos
                 .event
                 .first()
@@ -194,7 +194,7 @@ impl Package {
             let ids: Vec<String> = removed
                 .iter()
                 .filter_map(|st| st.positions.first())
-                .map(|p| p.event_name.clone())
+                .map(|p| p.slal_opts.event_name.clone())
                 .collect();
             log::warn!(
                 "Scene '{}': dropped {} trailing stage(s) with no animation in the pack: {}",
@@ -216,7 +216,7 @@ impl Package {
         for scene in self.scenes.values() {
             for stage in &scene.stages {
                 for pos in &stage.positions {
-                    let ev = pos.event_name.trim();
+                    let ev = pos.slal_opts.event_name.trim();
                     if !ev.is_empty() {
                         pack_events.insert(ev.to_ascii_lowercase());
                     }
@@ -342,7 +342,7 @@ impl Package {
         for scene in self.scenes.values_mut() {
             for stage in &mut scene.stages {
                 for pos in &mut stage.positions {
-                    let name = pos.event_name.trim().to_ascii_lowercase();
+                    let name = pos.slal_opts.event_name.trim().to_ascii_lowercase();
                     for (i, event) in pos.event.iter().enumerate() {
                         let key = event.trim().to_ascii_lowercase();
                         let file = (i == 0)

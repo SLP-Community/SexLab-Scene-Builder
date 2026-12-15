@@ -44,6 +44,8 @@ where
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 pub struct SlalOpts {
     #[serde(default)]
+    pub event_name: String,
+    #[serde(default)]
     pub schlong: i8,
     #[serde(default)]
     pub add_cum: i32,
@@ -63,8 +65,6 @@ pub struct SlalOpts {
 pub struct Position {
     #[serde(deserialize_with = "deserialize_vec_or_string")]
     pub event: Vec<String>,
-    #[serde(default)]
-    pub event_name: String,
     pub anim_obj: String,
     pub offset: Offset,
     pub strip_data: Stripping,
@@ -90,7 +90,6 @@ impl Position {
     pub fn new(reference: Option<&Position>) -> Self {
         Self {
             event: Default::default(),
-            event_name: reference.map_or_else(String::new, |pos| pos.event_name.clone()),
             offset: reference.map_or_else(|| Offset::default(), |pos| pos.offset.clone()),
             anim_obj: reference.map_or_else(|| String::new(), |pos| pos.anim_obj.clone()),
             strip_data: reference.map_or_else(|| Stripping::default(), |p| p.strip_data.clone()),
@@ -165,7 +164,6 @@ impl Position {
             submissive: self.extra.submissive,
             vampire: self.extra.vampire,
             dead: self.extra.dead,
-            add_cum: self.slal_opts.add_cum,
         }
     }
 }

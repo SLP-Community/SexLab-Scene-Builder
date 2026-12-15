@@ -49,7 +49,7 @@ fn slal_position_form(ui: &mut egui::Ui, pos: &mut Position, tab: usize) {
             );
             common::styled_input(ui, |ui| {
                 ui.add(
-                    egui::TextEdit::singleline(&mut pos.event_name)
+                    egui::TextEdit::singleline(&mut pos.slal_opts.event_name)
                         .hint_text(common::hint_text(ui, "e.g. MyPack_Vaginal_A1"))
                         .margin(egui::Margin::symmetric(
                             sizing::TEXT_EDIT_MARGIN_X,

@@ -92,7 +92,7 @@ impl Package {
             let names: Vec<String> = stages
                 .iter()
                 .flat_map(|s| s.positions.iter())
-                .map(|p| p.event_name.trim().to_ascii_lowercase())
+                .map(|p| p.slal_opts.event_name.trim().to_ascii_lowercase())
                 .collect();
             for n in &names {
                 *counts.entry(n.clone()).or_default() += 1;
@@ -112,7 +112,7 @@ pub(crate) fn scene_has_unique_event_names(stages: &[&Stage]) -> bool {
     let mut seen = HashSet::new();
     for stage in stages {
         for pos in &stage.positions {
-            let name = pos.event_name.trim();
+            let name = pos.slal_opts.event_name.trim();
             if name.is_empty() || !seen.insert(name.to_ascii_lowercase()) {
                 return false;
             }
@@ -124,7 +124,7 @@ pub(crate) fn scene_has_unique_event_names(stages: &[&Stage]) -> bool {
 /// Event Name when `use_names`, else the first event (the `.hkx` stem).
 pub(crate) fn position_slal_event(pos: &Position, use_names: bool) -> Option<String> {
     if use_names {
-        let name = pos.event_name.trim();
+        let name = pos.slal_opts.event_name.trim();
         if !name.is_empty() {
             return Some(name.to_string());
         }
@@ -257,6 +257,7 @@ pub fn scene_to_slal_animation_with(
         }
 
         let mut actor_stages = Vec::new();
+        let mut add_cum = 0;
         for (stage_idx, stage) in stages.iter().enumerate() {
             let pos = stage.positions.get(actor_idx).ok_or_else(|| {
                 format!(
@@ -270,6 +271,10 @@ pub fn scene_to_slal_animation_with(
                 format!("{}_A{}_S{}", anim_id, actor_idx + 1, actor_stages.len() + 1)
             });
 
+            // SLAL keeps add_cum per actor: first non-zero value across the actor's stages.
+            if add_cum == 0 {
+                add_cum = pos.slal_opts.add_cum;
+            }
             let mut stage_obj = serde_json::json!({ "id": event_id });
             let off = &pos.offset;
             let forward = off.y + stage_forward_comp[stage_idx];
@@ -307,8 +312,8 @@ pub fn scene_to_slal_animation_with(
         }
 
         let mut actor = serde_json::json!({});
-        if info.add_cum != 0 {
-            actor["add_cum"] = serde_json::json!(info.add_cum as i64);
+        if add_cum != 0 {
+            actor["add_cum"] = serde_json::json!(add_cum as i64);
         }
         if let Some(race) = race_legacy {
             actor["race"] = serde_json::json!(race);

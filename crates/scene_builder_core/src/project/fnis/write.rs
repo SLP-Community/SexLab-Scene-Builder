@@ -138,13 +138,8 @@ impl Package {
                     control.insert(event);
                     let files: Vec<String> =
                         stage_position.event.iter().map(|e| self.hkx_path(e)).collect();
-                    let mut event_ids = stage_position.event.clone();
-                    let event_name = stage_position.event_name.trim();
-                    if !event_ids.is_empty() && !event_name.is_empty() {
-                        event_ids[0] = event_name.to_string();
-                    }
                     let lines = make_fnis_lines(
-                        &event_ids,
+                        &stage_position.event,
                         &files,
                         &self.prefix_hash.0,
                         stage.extra.fixed_len > 0.0,
