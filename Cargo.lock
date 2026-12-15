@@ -3503,6 +3503,7 @@ dependencies = [
  "clap",
  "log",
  "scene_builder_core",
+ "serde_json",
 ]
 
 [[package]]

@@ -42,11 +42,15 @@ chmod +x scene_builder_app-linux-x86_64.AppImage
 
 ## CLI
 
-```bash
+Convert packs, generate behavior files and convert `.hkx` from the terminal:
 
+```bash
+# SLAL folder -> ready-to-install SLSB packs (one folder per pack)
+scene_builder_cli convert ./packs -o ./out
 ```
 
-Run `scene_builder_cli --help` for all options.
+All commands and options are documented in the [CLI README](crates/scene_builder_cli/README.md),
+or run `scene_builder_cli --help`.
 
 ## Build from source
 
@@ -107,7 +111,7 @@ Then build both Linux and Windows files:
 | Crate | Role |
 |-------|------|
 | [`scene_builder_app`](crates/scene_builder_app/README.md) | Desktop UI (egui) |
-| `scene_builder_cli` | Command line |
+| [`scene_builder_cli`](crates/scene_builder_cli/README.md) | Command line |
 | `scene_builder_core` | Package model, import/export, behavior generation |
 
 More: [Behavior generation spec](docs/behavior-gen-interop.md) ·
