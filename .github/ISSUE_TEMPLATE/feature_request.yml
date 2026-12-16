@@ -8,7 +8,7 @@ body:
       value: |
         Describe the capability you want in **SexLab Scene Builder**.
 
-        Runtime SexLab P+ features belong in [SexLabpp](https://github.com/Scrabx3/SexLabpp). Pack content / wiki docs belong in the wiki or the pack's own tracker.
+        Runtime SexLab P+ features belong in [SexLabpp](https://github.com/SLP-Community/SexLabpp). Pack content / wiki docs belong in the wiki or the pack's own tracker.
 
   - type: dropdown
     id: area

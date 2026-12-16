@@ -14,18 +14,22 @@ Skip generating Behavior for `*_canine_List.txt` (alias list only; dog/wolf carr
 
 Players continue to run **Pandora** on these FNIS-format packs.
 
-## v1 AnimList support (P+ / SLSB)
+## AnimList support
 
-Lines: `b [-options] <AnimEvent> <AnimFile.hkx> [AnimObject ...]`
+Lines: `<type> [-options] <AnimEvent> <AnimFile.hkx> [AnimObject ...]`, with type `b` (basic) or
+`s` / `+` (sequence start / next stage).
 
 | Option | Effect in graph |
 |--------|-----------------|
-| `md` | P+ default. Simple clip→state graph (no `BSIsActiveModifier` / `hkbModifierGenerator`) |
-| `o` | AnimObjects: enter `AnimObjLoad`+`AnimObjDraw` with string payloads; exit `AnimObjectUnequip` |
+| `md` | P+ default |
+| `o` | AnimObjects: load and draw on enter, unequip on exit |
 | `a` | Clip `mode` = `MODE_SINGLE_PLAY` |
-| `Tn` | With `a`: empty `hkbClipTriggerArray` on the clip (FNIS fixed-length marker) |
+| `Tn` | With `a`: empty `hkbClipTriggerArray` (FNIS fixed-length marker) |
+| `T<event>/<seconds>` | Clip trigger; negative seconds count from the end (sequences only) |
+| `ac`, `ac0`, `ac1` | Animated camera start and/or end (sequences only) |
+| `AV<variable>` | Forces a behavior variable during the stage (sequences only) |
 
-**Out of v1:** classic `s`/`+` sequences, FootIK `AVbHumanoidFootIKDisable`, non-`md` IsActive wrappers, gender splits, ping-pong `p`.
+The graph, event and naming notes below describe `b` lines.
 
 ## Graph skeleton (`b -md`)
 
@@ -106,22 +110,13 @@ Variables: `bAnimationDriven` (bool), `IsFNIS` (int32). Attribute: `AttrWM`.
 
 ## HKX toolchain
 
-XML graph authored by SLSB → packed SSE `hk_2010.2.0-r1` in-process via the [serde-hkx](https://github.com/SARDONYX-sard/serde-hkx) `serde_hkx_features` crate (MIT OR Apache-2.0; `tag = 1.0.1`). Requires Rust **1.95+**. Conversion runs on a dedicated large-stack thread to avoid the known debug-build stack overflow.
+XML graph authored by SLSB → packed SSE `hk_2010.2.0-r1` in-process via the [serde-hkx](https://github.com/SARDONYX-sard/serde-hkx) `serde_hkx_features` crate (MIT OR Apache-2.0; `tag = 3.0.0`). Requires Rust **1.95+**. Conversion runs on a dedicated large-stack thread to avoid the known debug-build stack overflow.
 
 ## Exact-match smoke test
 
-Against SLAL Packs reference Behaviors:
+Compares generated Behaviors with a local corpus of reference packs:
 
 ```bash
-python3 research/behavior_smoke_test.py --corpus '/mnt/Data/Coding/SLAL Packs/Billy SLP'
+SLSB_BEHAVIOR_CORPUS='/path/to/packs' \
+  cargo test -p scene_builder_core billy_slp_corpus_byte_identical -- --nocapture
 ```
-
-Or:
-
-```bash
-SLSB_BEHAVIOR_CORPUS='/mnt/Data/Coding/SLAL Packs/Billy SLP' \
-  cargo test --manifest-path src-tauri/Cargo.toml --bin scene_builder billy_slp_corpus_byte_identical -- --nocapture
-```
-
-Fixture unit tests (always on): `chaurus_matches_reference_hkx`, `lesbiandd_matches_reference_hkx`.
-

@@ -8,7 +8,7 @@ body:
       value: |
         Thanks for filing a bug. Please fill out as much as you can — incomplete reports are harder to reproduce.
 
-        Use this form only for **SexLab Scene Builder** (the editor / exporter). Issues with SexLab P+ in-game playback belong in [SexLabpp](https://github.com/Scrabx3/SexLabpp).
+        Use this form only for **SexLab Scene Builder** (the editor / exporter). Issues with SexLab P+ in-game playback belong in [SexLabpp](https://github.com/SLP-Community/SexLabpp).
 
   - type: input
     id: version

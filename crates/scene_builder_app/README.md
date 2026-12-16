@@ -1,41 +1,42 @@
 # scene_builder_app
 
-Native egui + eframe UI for SexLab Scene Builder. This is the primary desktop app.
+The desktop UI (egui + eframe). Run with `cargo run -p scene_builder_app`.
 
-## Run
+## Layout
 
-From the repository root:
+| Area | Contents |
+|------|----------|
+| Left | Pack info and scene list |
+| Center | Scene graph |
+| Right | Scene tags and furniture |
+| Bottom | Scene positions |
 
-```bash
-cargo run -p scene_builder_app
-```
+## Canvas
 
-Release build:
+| Action | Mouse |
+|--------|-------|
+| Pan | Drag empty space, or middle-drag |
+| Zoom | Scroll |
+| Move a stage | Drag its card |
+| Link stages | Drag from a card's border to another card |
+| Re-route a link | Drag its arrowhead |
+| Insert a stage | `+` on a link |
+| Edit a stage | Double-click |
+| More actions | Right-click a stage or link |
 
-```bash
-cargo build -p scene_builder_app --release
-```
+The stage editor opens in its own window: Stage, Positions and SLAL Specific sections, plus an
+HKX preview. The preview needs an XPMSSE `skeleton.hkx` or `skeleton_female.hkx`.
 
-## Features
+## Shortcuts
 
-| Area | Status |
-|------|--------|
-| Menu bar (File / Tools / View / Help) | Implemented |
-| Import SLAL pack (folder) | Locates JSON, walks FNIS_*_List.txt + sources*.txt for AnimObjects |
-| Package load / save / dirty title | Implemented |
-| Background export with progress | Implemented |
-| Pack metadata + scene list | Implemented |
-| Scene tags + furniture flags | Implemented |
-| Stage editor (tags / positions tabs / Extra / validation) | Master parity (SFW/NSFW presets, Basic/Sequence, SLAL flags) |
-| Graph canvas (pan / zoom / select / drag) | Left-drag empty pans; drag card moves; zoom-to-cursor |
-| Graph edge connect + orth routing | Implemented (L/Z bends, wrap vertices, arrowheads) |
-| Graph toolbox (undo/redo, center/fit/arrange, lock, zoom) | Implemented |
-| Soft grid | Major lines + dots, low contrast |
-| Stage editor | Blocking in-app modal (dims/blocks main UI) |
-| Auto-arrange stacked / zeroed imports | Implemented (`graph_layout`) |
-| Theme (charcoal / mint / antd accents) | Matched to former React `theme.js` / `App.css` |
-| Asset library | Not in core `Package` on this branch |
+| Action | Keys |
+|--------|------|
+| New / Open | `Ctrl+N` / `Ctrl+O` |
+| Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` |
+| Export Both (SLSB + SLAL) | `Ctrl+B` |
+| Preferences | `Ctrl+,` |
 
-## Linux notes
+## Logs
 
-Needs a working OpenGL/EGL stack and windowing (X11 or Wayland). File dialogs use GTK via `rfd`.
+Written to `scene_builder.log` in the `SexLabSceneBuilder` local data folder. On Windows,
+`--console` (`-c`) also shows them in a console.

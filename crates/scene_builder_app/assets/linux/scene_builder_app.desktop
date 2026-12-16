@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SexLab Scene Builder
+Comment=Desktop UI for building SexLab scene packs
+Exec=scene_builder_app
+Icon=scene_builder_app
+Terminal=false
+Categories=Utility;
+StartupWMClass=scene_builder_app
