@@ -60,10 +60,15 @@ fn event0_and_unequip(race_path: &str) -> (&'static str, &'static str) {
 pub fn race_path_from_list(list_path: &std::path::Path) -> Option<String> {
     // .../meshes/actors/<race_path>/animations/<pack>/FNIS_*_List.txt
     let components: Vec<&str> = list_path.iter().filter_map(|c| c.to_str()).collect();
-    let actors_idx = components.iter().position(|c| c.eq_ignore_ascii_case("actors"))?;
-    let anim_idx = components.iter().position(|c| c.eq_ignore_ascii_case("animations"))?;
-    if anim_idx <= actors_idx + 1 {
+    let meshes_idx = components.iter().position(|c| c.eq_ignore_ascii_case("meshes"))?;
+    let actors_idx = meshes_idx + 1;
+    if !components.get(actors_idx)?.eq_ignore_ascii_case("actors") {
         return None;
     }
-    Some(components[actors_idx + 1..anim_idx].join("/"))
+    let race = &components[actors_idx + 1..];
+    let anim_rel = race.iter().position(|c| c.eq_ignore_ascii_case("animations"))?;
+    if anim_rel == 0 {
+        return None;
+    }
+    Some(race[..anim_rel].join("/"))
 }

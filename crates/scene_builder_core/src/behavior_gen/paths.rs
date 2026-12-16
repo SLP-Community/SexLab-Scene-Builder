@@ -8,15 +8,22 @@ pub(super) fn is_fnis_animlist_layout(list_path: &Path) -> bool {
     let Some(meshes_idx) = components.iter().position(|c| c.eq_ignore_ascii_case("meshes")) else {
         return false;
     };
-    let Some(actors_idx) = components.iter().position(|c| c.eq_ignore_ascii_case("actors")) else {
+    let actors_idx = meshes_idx + 1;
+    if !components
+        .get(actors_idx)
+        .is_some_and(|c| c.eq_ignore_ascii_case("actors"))
+    {
         return false;
-    };
-    let Some(anim_idx) = components.iter().position(|c| c.eq_ignore_ascii_case("animations"))
+    }
+    let Some(anim_rel) = components[actors_idx + 1..]
+        .iter()
+        .position(|c| c.eq_ignore_ascii_case("animations"))
     else {
         return false;
     };
+    let anim_idx = actors_idx + 1 + anim_rel;
     // meshes/actors/<≥1 race components>/animations/<pack>/file
-    actors_idx == meshes_idx + 1 && anim_idx > actors_idx + 1 && components.len() == anim_idx + 3
+    anim_rel > 0 && components.len() == anim_idx + 3
 }
 
 /// Derive Behavior.hkx output path from an FNIS AnimList path.
