@@ -3477,7 +3477,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "scene_builder_app"
-version = "3.1.1"
+version = "3.1.2"
 dependencies = [
  "dirs",
  "eframe",
@@ -3498,7 +3498,7 @@ dependencies = [
 
 [[package]]
 name = "scene_builder_cli"
-version = "3.1.1"
+version = "3.1.2"
 dependencies = [
  "clap",
  "log",
@@ -3508,7 +3508,7 @@ dependencies = [
 
 [[package]]
 name = "scene_builder_core"
-version = "3.1.1"
+version = "3.1.2"
 dependencies = [
  "bitflags 2.13.2",
  "havok_classes",
