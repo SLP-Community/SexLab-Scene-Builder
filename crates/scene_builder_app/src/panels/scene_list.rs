@@ -51,12 +51,13 @@ impl SceneBuilderApp {
         }
 
         let mut changed = false;
-        for (value, hint) in [
-            (&mut self.package.pack_name, "Package Name"),
-            (&mut self.package.anim_dir_name, "AnimDir Name"),
-            (&mut self.package.pack_author, "Author Name"),
-            (&mut self.package.pack_version, "Pack Version"),
-        ] {
+        let mut fields = vec![(&mut self.package.pack_name, "Package Name")];
+        if !self.slal_candidates.is_empty() {
+            fields.push((&mut self.package.anim_dir_name, "AnimDir Name"));
+        }
+        fields.push((&mut self.package.pack_author, "Author Name"));
+        fields.push((&mut self.package.pack_version, "Pack Version"));
+        for (value, hint) in fields {
             if ui
                 .add(
                     egui::TextEdit::singleline(value)

@@ -10,11 +10,21 @@ use super::state::{DialogResult, ExportConfirm, SceneBuilderApp};
 use crate::config::constants;
 use crate::config::prefs::ExportScope;
 use crate::widgets::progress_track::{ChannelProgress, JobEvent, JobUi};
+use crate::widgets::toasts::ToastKind;
 
 impl SceneBuilderApp {
     /// The one project-wide save: validates every scene in the project, then writes the project
     /// (a never-saved project, or Save As, asks for a file first).
     pub(crate) fn save_project(&mut self, ctx: &Context, save_as: bool) {
+        if self.package.pack_name.trim().is_empty() {
+            self.toasts.push(
+                ctx,
+                ToastKind::Error,
+                "Missing Package Name",
+                "Give your package a name before saving.",
+            );
+            return;
+        }
         // The open scene is checked first; the first scene that fails blocks the save and is
         // opened, so the problem its toast reports is the one on screen.
         let mut scene_ids: Vec<NanoID> = self.package.scenes.keys().cloned().collect();
