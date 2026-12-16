@@ -2,7 +2,7 @@ pub mod position;
 pub mod position_info;
 pub mod stage;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use position_info::PositionInfo;
 use serde::{Deserialize, Serialize};
@@ -11,6 +11,12 @@ use stage::Stage;
 use crate::definitions::tags::{contains_tag, normalize_tag, reject_if_reserved, tags_equal};
 use crate::definitions::{FurnitureData, NanoID, Node};
 use crate::encode_binary::EncodeBinary;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphIssue {
+    MissingRoot,
+    UnreachableStages,
+}
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Scene {
@@ -38,6 +44,29 @@ impl Scene {
 
     pub fn get_stage_mut(&mut self, id: &NanoID) -> Option<&mut Stage> {
         self.stages.iter_mut().find(|it| &it.id == id)
+    }
+
+    pub fn graph_issue(&self) -> Option<GraphIssue> {
+        if !self.stages.iter().any(|s| s.id == self.root) {
+            return Some(GraphIssue::MissingRoot);
+        }
+        let mut visited = HashSet::from([&self.root]);
+        let mut queue = vec![&self.root];
+        while let Some(id) = queue.pop() {
+            let Some(node) = self.graph.get(id) else {
+                continue;
+            };
+            for dest in &node.dest {
+                if self.stages.iter().any(|s| &s.id == dest) && visited.insert(dest) {
+                    queue.push(dest);
+                }
+            }
+        }
+        (visited.len() < self.stages.len()).then_some(GraphIssue::UnreachableStages)
+    }
+
+    pub fn refresh_has_warnings(&mut self) {
+        self.has_warnings = self.graph_issue().is_some();
     }
 
     pub fn update_to_latest_version(&mut self, old_version: u8) -> Result<&mut Self, String> {

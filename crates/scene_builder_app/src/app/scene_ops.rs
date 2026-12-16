@@ -1,7 +1,7 @@
 use egui::{Context, Pos2, Vec2};
 use scene_builder_core::definitions::{NanoID, Node as GraphNode};
-use scene_builder_core::project::package::scene::Scene;
 use scene_builder_core::project::package::scene::stage::Stage;
+use scene_builder_core::project::package::scene::{GraphIssue, Scene};
 
 use super::state::SceneBuilderApp;
 use crate::config::constants;
@@ -227,40 +227,26 @@ impl SceneBuilderApp {
             );
             do_save = false;
         }
-        let root_exists = scene.stages.iter().any(|s| s.id == scene.root);
-        if !root_exists {
-            self.toasts.push(
-                ctx,
-                ToastKind::Warning,
-                "Missing Start Animation",
-                "Choose the stage which the scene is supposed to start at.",
-            );
-            has_warnings = true;
-        } else {
-            // BFS from root across graph destinations.
-            let mut visited = std::collections::HashSet::new();
-            let mut queue = vec![scene.root.clone()];
-            visited.insert(scene.root.clone());
-            while let Some(id) = queue.pop() {
-                if let Some(node) = scene.graph.get(&id) {
-                    for dest in &node.dest {
-                        if scene.stages.iter().any(|s| &s.id == dest)
-                            && visited.insert(dest.clone())
-                        {
-                            queue.push(dest.clone());
-                        }
-                    }
-                }
-            }
-            if visited.len() < scene.stages.len() {
+        match scene.graph_issue() {
+            Some(GraphIssue::MissingRoot) => {
                 self.toasts.push(
                     ctx,
-                    ToastKind::Error,
-                    "Unreachable Stages",
-                    "Some stages cannot be reached from the start animation. Connect or delete them before saving.",
+                    ToastKind::Warning,
+                    "Missing Start Animation",
+                    "Choose the stage which the scene is supposed to start at.",
                 );
-                do_save = false;
+                has_warnings = true;
             }
+            Some(GraphIssue::UnreachableStages) => {
+                self.toasts.push(
+                    ctx,
+                    ToastKind::Warning,
+                    "Unreachable Stages",
+                    "Some stages cannot be reached from the start animation. The scene is left out of exports until they are connected or deleted.",
+                );
+                has_warnings = true;
+            }
+            None => {}
         }
         if !do_save {
             return false;
