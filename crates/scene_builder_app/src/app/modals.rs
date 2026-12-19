@@ -1,10 +1,44 @@
-use super::{ExportConfirm, PendingAction, SceneBuilderApp, REPO_URL};
-use crate::io;
 use egui::{Context, RichText};
-use scene_builder_core::project::NanoID;
+use scene_builder_core::definitions::NanoID;
+
+use super::state::{ExportConfirm, PendingAction, SceneBuilderApp};
+use crate::config::constants;
+use crate::theme::{colors, sizing};
+use crate::widgets::toasts::ToastKind;
+
+/// Display name for a scene in the clone-target list (falls back to its id when unnamed).
+fn scene_label(id: &NanoID, name: &str) -> String {
+    if name.is_empty() {
+        id.0.clone()
+    } else {
+        name.to_string()
+    }
+}
+
+/// Body of the "required animation clips" tip shown before the first Pandora export.
+fn pandora_clip_warning(ui: &mut egui::Ui, fnis_mod: &str) {
+    ui.label(format!(
+        "Export writes into a subfolder named {fnis_mod} under the folder you pick.\n\n\
+        It writes AnimLists, behavior files, and registry data — not your animation .hkx animation clips.\n\n\
+        Copy your animation HKX files into:\n\
+        meshes/actors/<race>/animations/{fnis_mod}/\n\n\
+        For humans that is usually:\n\
+        meshes/actors/character/animations/{fnis_mod}/\n\n\
+        Pandora only plays clips that live in the folder the behavior references."
+    ));
+}
+
+/// Body of the "export merge" warning shown when the target folder is non-empty.
+fn export_overwrite_warning(ui: &mut egui::Ui, fnis_mod: &str) {
+    ui.label(format!(
+        "Export writes into a subfolder named {fnis_mod} and soft-merges with anything already there.\n\n\
+        Matching files are overwritten. Other files (such as .hkx animation clips) are kept.\n\n\
+        Continue?"
+    ));
+}
 
 impl SceneBuilderApp {
-    pub(super) fn modals(&mut self, ctx: &Context) {
+    pub(crate) fn modals(&mut self, ctx: &Context) {
         if self.show_close_confirm {
             egui::Window::new("Unsaved changes")
                 .collapsible(false)
@@ -15,7 +49,7 @@ impl SceneBuilderApp {
                     ui.horizontal(|ui| {
                         if ui.button("Discard").clicked() {
                             self.show_close_confirm = false;
-                            self.ws.dirty = false;
+                            self.dirty = false;
                             if let Some(action) = self.pending_after_confirm.take() {
                                 match action {
                                     PendingAction::Quit => {
@@ -33,31 +67,48 @@ impl SceneBuilderApp {
                 });
         }
 
+        if self.confirm_discard {
+            egui::Window::new("Discard changes")
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(
+                        "Discard all unsaved changes? The project goes back to how it was when \
+                         last saved or opened. This cannot be undone.",
+                    );
+                    ui.horizontal(|ui| {
+                        if ui
+                            .button(RichText::new("Discard").color(colors::BTN_DANGER))
+                            .clicked()
+                        {
+                            self.confirm_discard = false;
+                            self.discard_changes();
+                        }
+                        if ui.button("Cancel").clicked() {
+                            self.confirm_discard = false;
+                        }
+                    });
+                });
+        }
+
         if let Some(confirm) = self.export_confirm.take() {
-            let fnis_mod = self.ws.package.fnis_mod_name();
+            let fnis_mod = self.package.fnis_mod_name();
             let mut keep = Some(confirm);
             match keep.as_mut().unwrap() {
                 ExportConfirm::Tip { kind, dont_show } => {
                     let kind = *kind;
                     let mut decided: Option<bool> = None;
-                    egui::Window::new("Animation clips for Pandora")
+                    egui::Window::new("Required animation clips for Pandora")
                         .collapsible(false)
                         .resizable(false)
                         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                         .show(ctx, |ui| {
-                            ui.set_max_width(460.0);
-                            ui.label(format!(
-                                "Export writes into a subfolder named {fnis_mod} under the folder you pick.\n\n\
-                                 It writes AnimLists, Behavior files, and registry data — not your .hkx animation clips.\n\n\
-                                 Copy your animation HKX files into:\n\
-                                 meshes/actors/<race>/animations/{fnis_mod}/\n\n\
-                                 For humans that is usually:\n\
-                                 meshes/actors/character/animations/{fnis_mod}/\n\n\
-                                 Pandora only plays clips that live in the folder the Behavior references."
-                            ));
-                            ui.add_space(6.0);
-                            ui.checkbox(dont_show, "Don't show this tip again on export");
-                            ui.add_space(4.0);
+                            ui.set_max_width(sizing::MODAL_MAX_W);
+                            pandora_clip_warning(ui, &fnis_mod);
+                            ui.add_space(sizing::MODAL_BEFORE_CHECKBOX);
+                            ui.checkbox(dont_show, "Don't show this tip again on export.");
+                            ui.add_space(sizing::MODAL_AFTER_CHECKBOX);
                             ui.horizontal(|ui| {
                                 if ui.button("Continue").clicked() {
                                     decided = Some(true);
@@ -81,7 +132,7 @@ impl SceneBuilderApp {
                         }
                         keep = None;
                         if proceed {
-                            io::spawn_export(self.dialog_tx.clone(), kind);
+                            self.spawn_export_dialog(kind);
                         }
                     }
                 }
@@ -98,15 +149,11 @@ impl SceneBuilderApp {
                         .resizable(false)
                         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                         .show(ctx, |ui| {
-                            ui.set_max_width(460.0);
-                            ui.label(format!(
-                                "Export writes into a subfolder named {fnis_mod} and soft-merges with anything already there.\n\n\
-                                 Matching files are overwritten. Other files (such as .hkx animation clips) are kept.\n\n\
-                                 Continue?"
-                            ));
-                            ui.add_space(6.0);
-                            ui.checkbox(dont_show, "Don't warn about export overwrites again");
-                            ui.add_space(4.0);
+                            ui.set_max_width(sizing::MODAL_MAX_W);
+                            export_overwrite_warning(ui, &fnis_mod);
+                            ui.add_space(sizing::MODAL_BEFORE_CHECKBOX);
+                            ui.checkbox(dont_show, "Don't warn about export overwrites again.");
+                            ui.add_space(sizing::MODAL_AFTER_CHECKBOX);
                             ui.horizontal(|ui| {
                                 if ui.button("Continue").clicked() {
                                     decided = Some(true);
@@ -140,7 +187,6 @@ impl SceneBuilderApp {
 
         if let Some(scene_id) = self.confirm_delete_scene.clone() {
             let name = self
-                .ws
                 .package
                 .get_scene(&scene_id)
                 .map(|s| {
@@ -158,14 +204,12 @@ impl SceneBuilderApp {
                 .show(ctx, |ui| {
                     ui.label(format!("Delete \"{name}\"? This cannot be undone."));
                     ui.horizontal(|ui| {
-                        if ui
-                            .button(RichText::new("Delete").color(egui::Color32::RED))
-                            .clicked()
-                        {
-                            self.ws.package.discard_scene(&scene_id);
-                            if self.ws.selected_scene.as_ref() == Some(&scene_id) {
-                                self.ws.selected_scene = None;
-                                self.graph.selected = None;
+                        if ui.button(RichText::new("Delete").color(colors::BTN_DANGER)).clicked() {
+                            self.package.discard_scene(&scene_id);
+                            self.graph_views.remove(&scene_id);
+                            if self.selected_scene.as_ref() == Some(&scene_id) {
+                                self.selected_scene = None;
+                                self.selected_stage = None;
                             }
                             self.mark_dirty();
                             self.confirm_delete_scene = None;
@@ -175,6 +219,51 @@ impl SceneBuilderApp {
                         }
                     });
                 });
+        }
+
+        if let Some((scene_id, idx)) = self.confirm_delete_position.clone() {
+            let mut decided: Option<bool> = None;
+            egui::Window::new("Remove position")
+                .title_bar(false)
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.set_max_width(sizing::MODAL_MAX_W);
+                    ui.label(format!("Remove Position {} from this scene?", idx + 1));
+                    ui.add_space(sizing::MODAL_AFTER_CHECKBOX);
+                    ui.label(
+                        RichText::new(
+                            "It is removed from every stage in the scene, along with its tags, \
+                             offsets and animation files. This cannot be undone.",
+                        )
+                        .weak(),
+                    );
+                    ui.add_space(sizing::MODAL_BEFORE_CHECKBOX);
+                    ui.horizontal(|ui| {
+                        if ui.button(RichText::new("Remove").color(colors::BTN_DANGER)).clicked() {
+                            decided = Some(true);
+                        }
+                        if ui.button("Cancel").clicked() {
+                            decided = Some(false);
+                        }
+                    });
+                });
+            if let Some(confirm) = decided {
+                self.confirm_delete_position = None;
+                if confirm {
+                    if self.stage_editor.is_some() {
+                        self.toasts.push(
+                            ctx,
+                            ToastKind::Warning,
+                            "Can't remove position",
+                            "Close the stage editor first.",
+                        );
+                    } else {
+                        self.remove_scene_position(&scene_id, idx);
+                    }
+                }
+            }
         }
 
         if self.confirm_clear_canvas {
@@ -187,13 +276,14 @@ impl SceneBuilderApp {
                     ui.horizontal(|ui| {
                         if ui.button("Clear").clicked() {
                             self.confirm_clear_canvas = false;
-                            if let Some(id) = self.ws.selected_scene.clone() {
-                                if let Some(scene) = self.ws.package.get_scene_mut(&id) {
-                                    self.graph.push_undo(scene);
+                            if let Some(id) = self.selected_scene.clone() {
+                                if let Some(scene) = self.package.get_scene_mut(&id) {
+                                    Self::graph_view(&mut self.graph_views, &id).push_undo(scene);
                                     scene.stages.clear();
                                     scene.graph.clear();
                                     scene.root = NanoID::new_nanoid();
-                                    self.graph.selected = None;
+                                    self.selected_stage = None;
+                                    Self::graph_view(&mut self.graph_views, &id).selected = None;
                                     self.mark_dirty();
                                 }
                             }
@@ -206,99 +296,216 @@ impl SceneBuilderApp {
         }
 
         if let Some(stage_id) = self.clone_to.clone() {
+            const CLONE_DIALOG_W: f32 = 320.0;
             let mut close = false;
             let mut target: Option<NanoID> = None;
-            let src_n = self
-                .ws
-                .selected_scene
-                .as_ref()
-                .and_then(|sid| self.ws.package.get_scene(sid))
-                .and_then(|s| s.get_stage(&stage_id))
-                .map(|s| s.positions.len())
-                .unwrap_or(0);
+            let mut pick_pack: Option<Option<usize>> = None;
+            let mut save_now = false;
+
+            // Collect a finished background load of the chosen project.
+            if let Some((i, rx)) = self.clone_to_loading.take() {
+                match rx.try_recv() {
+                    Ok(Ok(pack)) => self.clone_to_loaded = Some((i, pack)),
+                    Ok(Err(e)) => {
+                        self.clone_to_pack = None;
+                        self.toasts
+                            .push(ctx, ToastKind::Error, "Couldn't open that project", &e);
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {
+                        self.clone_to_loading = Some((i, rx));
+                        ctx.request_repaint();
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => self.clone_to_pack = None,
+                }
+            }
+
+            // Scenes offered as targets: this project's (minus the source scene) or the
+            // chosen other project's once loaded. `None` while that one is still loading.
+            let entries: Option<Vec<(NanoID, String)>> =
+                {
+                    match self.clone_to_pack {
+                        None => Some(
+                            self.package
+                                .scenes
+                                .iter()
+                                .filter(|(id, _)| Some(*id) != self.selected_scene.as_ref())
+                                .map(|(id, sc)| (id.clone(), scene_label(id, &sc.name)))
+                                .collect(),
+                        ),
+                        Some(i) => self.clone_to_loaded.as_ref().filter(|(li, _)| *li == i).map(
+                            |(_, pack)| {
+                                pack.scenes
+                                    .iter()
+                                    .map(|(id, sc)| (id.clone(), scene_label(id, &sc.name)))
+                                    .collect()
+                            },
+                        ),
+                    }
+                };
+
+            let dirty = self.dirty;
+            let current_idx = self.slal_candidate_idx;
+            let chosen_idx = self.clone_to_pack.unwrap_or(current_idx);
+            let pack_names: Vec<String> =
+                self.slal_candidates.iter().map(|(_, n)| n.clone()).collect();
+
             egui::Window::new("Clone stage to…")
                 .collapsible(false)
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
+                    // Fixed width so the list (and its scrollbar) always spans the dialog and the
+                    // scrollbar stays on the right edge instead of following the row text.
+                    ui.set_width(CLONE_DIALOG_W);
+
+                    if pack_names.len() > 1 {
+                        ui.label("Project");
+                        egui::ComboBox::from_id_salt("clone_to_project")
+                            .selected_text(pack_names.get(chosen_idx).cloned().unwrap_or_default())
+                            .width(CLONE_DIALOG_W)
+                            .show_ui(ui, |ui| {
+                                for (i, name) in pack_names.iter().enumerate() {
+                                    // Other projects replace the open one, so they need a clean state.
+                                    let enabled = i == current_idx || !dirty;
+                                    let r = ui.add_enabled_ui(enabled, |ui| {
+                                        ui.selectable_label(chosen_idx == i, name)
+                                    });
+                                    let clicked = r.inner.clicked() && chosen_idx != i;
+                                    if !enabled {
+                                        r.response.on_disabled_hover_text(
+                                            "Save your changes before cloning into another project",
+                                        );
+                                    }
+                                    if clicked {
+                                        pick_pack = Some((i != current_idx).then_some(i));
+                                    }
+                                }
+                            });
+                        if dirty {
+                            // Why the other projects are greyed out, and the way out of it.
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(
+                                    RichText::new("Unsaved changes - save to switch project.")
+                                        .weak()
+                                        .small(),
+                                );
+                                if ui.small_button("Save now").clicked() {
+                                    save_now = true;
+                                }
+                            });
+                        }
+                        ui.add_space(sizing::MODAL_SEARCH_SPACING);
+                    }
+
                     ui.add(
                         egui::TextEdit::singleline(&mut self.clone_to_search)
-                            .hint_text("Search scenes"),
+                            .hint_text("Search scenes")
+                            .desired_width(f32::INFINITY),
                     );
-                    ui.add_space(4.0);
-                    ui.label(
-                        RichText::new(format!(
-                            "This stage has {src_n} position(s). The target scene will use that count."
-                        ))
-                        .small()
-                        .weak(),
-                    );
-                    ui.add_space(4.0);
+                    ui.add_space(sizing::MODAL_SEARCH_SPACING);
                     let needle = self.clone_to_search.to_lowercase();
-                    let mut rows: Vec<(NanoID, String, usize)> = self
-                        .ws
-                        .package
-                        .scenes
-                        .iter()
-                        .filter(|(id, _)| Some(*id) != self.ws.selected_scene.as_ref())
-                        .map(|(id, scene)| {
-                            let name = if scene.name.is_empty() {
-                                id.0.clone()
-                            } else {
-                                scene.name.clone()
-                            };
-                            (id.clone(), name, scene.positions.len())
-                        })
-                        .filter(|(_, name, _)| {
-                            needle.is_empty() || name.to_lowercase().contains(&needle)
-                        })
-                        .collect();
-                    rows.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
-                    egui::ScrollArea::vertical()
-                        .max_height(260.0)
-                        .show(ui, |ui| {
-                            for (id, name, n_pos) in &rows {
-                                let label = format!("{name}  ·  {n_pos} pos");
-                                if ui.selectable_label(false, label).clicked() {
-                                    target = Some(id.clone());
-                                }
-                            }
-                        });
-                    ui.add_space(4.0);
+                    match &entries {
+                        None => {
+                            ui.horizontal(|ui| {
+                                ui.spinner();
+                                ui.label("Loading project…");
+                            });
+                        }
+                        Some(entries) => {
+                            egui::ScrollArea::vertical()
+                                .max_height(sizing::MODAL_SCROLL_MAX_H)
+                                .auto_shrink([false, true])
+                                .show(ui, |ui| {
+                                    // Justified: rows fill the width, text stays left-aligned.
+                                    ui.with_layout(
+                                        egui::Layout::top_down_justified(egui::Align::Min),
+                                        |ui| {
+                                            ui.style_mut().wrap_mode =
+                                                Some(egui::TextWrapMode::Truncate);
+                                            for (id, name) in entries {
+                                                if !needle.is_empty()
+                                                    && !name.to_lowercase().contains(&needle)
+                                                {
+                                                    continue;
+                                                }
+                                                if ui.selectable_label(false, name).clicked() {
+                                                    target = Some(id.clone());
+                                                }
+                                            }
+                                        },
+                                    );
+                                });
+                        }
+                    }
+                    ui.add_space(sizing::MODAL_CANCEL_SPACING);
                     if ui.button("Cancel").clicked() {
                         close = true;
                     }
                 });
+
+            if save_now {
+                self.save_project(ctx, false);
+            }
+            if let Some(choice) = pick_pack {
+                self.clone_to_search.clear();
+                match choice {
+                    None => self.reset_clone_to_state(),
+                    Some(i) => self.start_clone_target_load(i),
+                }
+            }
             if let Some(to_scene) = target {
-                if let Some(from_scene) = self.ws.selected_scene.clone() {
-                    self.clone_stage_to_scene(ctx, &stage_id, &from_scene, &to_scene);
+                if let Some(from_scene) = self.selected_scene.clone() {
+                    match self.clone_to_pack {
+                        None => self.clone_stage_to_scene(ctx, &stage_id, &from_scene, &to_scene),
+                        Some(i) => self.clone_stage_to_other_pack(
+                            ctx,
+                            &stage_id,
+                            &from_scene,
+                            i,
+                            &to_scene,
+                        ),
+                    }
                 }
                 close = true;
             }
             if close {
                 self.clone_to = None;
+                self.reset_clone_to_state();
             }
         }
 
         if self.show_about {
-            egui::Window::new("About SexLab Scene Builder")
+            egui::Window::new(format!("About {}", constants::APP_TITLE))
                 .collapsible(false)
                 .resizable(false)
                 .open(&mut self.show_about)
                 .show(ctx, |ui| {
                     ui.label(format!(
-                        "SexLab Scene Builder {}",
+                        "{} {}",
+                        constants::APP_TITLE,
                         env!("CARGO_PKG_VERSION")
                     ));
                     ui.label("Apache-2.0 — Scrab and contributors");
-                    if ui.link(REPO_URL).clicked() {
-                        let _ = open::that(REPO_URL);
+                    if ui.link(constants::REPO_URL).clicked() {
+                        let _ = open::that(constants::REPO_URL);
                     }
                     ui.separator();
                     ui.label("Third-party: serde-hkx (MIT OR Apache-2.0) for Behavior.hkx packing");
                 });
         }
 
-        crate::ui_define::show_job_progress(ctx, &self.job);
+        if self.job.active {
+            egui::Window::new(&self.job.title)
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(&self.job.message);
+                    let progress = egui::ProgressBar::new(self.job.fraction)
+                        .show_percentage()
+                        .animate(true);
+                    ui.add(progress);
+                });
+        }
     }
 }

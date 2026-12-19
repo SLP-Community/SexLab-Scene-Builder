@@ -5,3 +5,12 @@ members = [
   "crates/scene_builder_cli",
   "crates/scene_builder_app",
 ]
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_hkx          = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+serde_hkx_features = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+havok_serde        = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+havok_classes      = { git = "https://github.com/SARDONYX-sard/serde-hkx", tag = "3.0.0" }
+log = "0.4"

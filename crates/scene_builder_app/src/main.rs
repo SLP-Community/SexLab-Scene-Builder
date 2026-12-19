@@ -1,45 +1,46 @@
-// Hide the console window on Windows GUI builds. Use View → Show console (or --console)
-// to attach one for log output.
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod app;
-mod app_prefs;
-#[cfg(windows)]
-mod console_win;
-mod furniture;
+mod catalog;
+mod config;
 mod graph;
-mod graph_layout;
-mod io;
-mod jobs;
-mod positions;
+mod panels;
+mod preferences;
 mod stage_editor;
-mod tags;
-mod toasts;
-mod ui_base;
-mod ui_define;
-mod workspace;
+mod theme;
+mod widgets;
 
-use app::SceneBuilderApp;
-use log::LevelFilter;
 use std::fs::OpenOptions;
 use std::path::PathBuf;
 
+use log::LevelFilter;
+
+use crate::app::state::SceneBuilderApp;
+use crate::config::constants;
+use crate::config::prefs::Prefs;
+
 fn main() -> eframe::Result<()> {
     let want_console = std::env::args().any(|a| a == "--console" || a == "-c");
-    let mut prefs = app_prefs::Prefs::load();
+    let mut prefs = Prefs::load();
     if want_console {
         prefs.show_console = true;
     }
 
     #[cfg(windows)]
     if prefs.show_console {
-        let _ = console_win::show();
+        let _ = app::console_win::show();
     }
 
     init_logging(prefs.show_console);
 
-    let mut viewport = prefs
-        .apply_viewport(egui::ViewportBuilder::default().with_title(SceneBuilderApp::APP_TITLE));
+    // Restore the persisted window geometry (size, position, maximized state).
+    let mut viewport = prefs.apply_viewport(
+        egui::ViewportBuilder::default()
+            .with_title(constants::APP_TITLE)
+            // Wayland / X11 match the window to its .desktop launcher (and so its icon)
+            // by this id; it must equal the .desktop file name and StartupWMClass.
+            .with_app_id("scene_builder_app"),
+    );
 
     if let Some(icon) = load_icon() {
         viewport = viewport.with_icon(icon);
@@ -51,11 +52,11 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        SceneBuilderApp::APP_TITLE,
+        constants::APP_TITLE,
         options,
         Box::new(move |cc| {
-            ui_base::configure_fonts(&cc.egui_ctx);
-            prefs.theme.apply(&cc.egui_ctx);
+            theme::fonts::configure_fonts(&cc.egui_ctx);
+            prefs.theme.apply_theme(&cc.egui_ctx);
             Ok(Box::new(SceneBuilderApp::new(prefs)))
         }),
     )
@@ -85,10 +86,9 @@ fn init_logging(also_console: bool) {
 
     #[cfg(windows)]
     {
-        // Always chain — ConsoleWriter no-ops until View → Show console / --console.
         let _ = also_console;
         dispatch = dispatch
-            .chain(Box::new(console_win::console_writer()) as Box<dyn std::io::Write + Send>);
+            .chain(Box::new(app::console_win::console_writer()) as Box<dyn std::io::Write + Send>);
     }
 
     #[cfg(not(windows))]
@@ -101,12 +101,11 @@ fn init_logging(also_console: bool) {
 }
 
 fn log_file_path() -> Option<PathBuf> {
-    dirs::data_local_dir().map(|d| d.join("SexLabSceneBuilder").join("scene_builder.log"))
+    dirs::data_local_dir().map(|d| d.join(constants::LOCAL_DIR_NAME).join("scene_builder.log"))
 }
 
 fn load_icon() -> Option<egui::IconData> {
-    // Embedded so shipped .exe does not depend on CWD.
-    const EMBEDDED: &[u8] = include_bytes!("../assets/app-icon-256.png");
+    const EMBEDDED: &[u8] = include_bytes!("../assets/icons/app-icon-256.png");
     if let Ok(img) = image::load_from_memory(EMBEDDED) {
         let rgba = img.into_rgba8();
         let (w, h) = rgba.dimensions();

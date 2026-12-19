@@ -1,0 +1,25 @@
+# cargo +nightly fmt --all
+
+edition = "2024"
+style_edition = "2024"
+unstable_features = true
+
+use_small_heuristics = "Default"
+newline_style = "Unix"
+chain_width = 70
+max_width = 100
+
+# imports
+imports_granularity = "Module"         # merge imports from the same crate
+group_imports = "StdExternalCrate"    # std / external crates / crate+super+self
+reorder_imports = true
+reorder_modules = true
+
+# comments and docs
+format_code_in_doc_comments = true
+normalize_doc_attributes = true
+
+# small cleanups
+use_field_init_shorthand = true
+condense_wildcard_suffixes = true
+merge_derives = true
